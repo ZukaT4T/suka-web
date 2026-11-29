@@ -1,5 +1,5 @@
 // GET /api/line/callback?code&state -> สร้างบัญชี/เซสชันห้องกราฟ แล้วกลับไป /chart/#lt=<token>
-import { randomToken } from "../../_lib.js";
+import { randomToken, lineLoginId } from "../../_lib.js";
 import { CALLBACK } from "./login.js";
 const BACK = "https://www.zuka-t4tacademy.com/chart/";
 
@@ -10,11 +10,11 @@ export async function onRequestGet({ request, env }) {
   await env.SUKA_KV.delete("lst:" + state);
   try {
     const tr = await fetch("https://api.line.me/oauth2/v2.1/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: CALLBACK, client_id: env.LINE_LOGIN_CHANNEL_ID, client_secret: env.LINE_LOGIN_CHANNEL_SECRET }) });
+      body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: CALLBACK, client_id: lineLoginId(env), client_secret: env.LINE_LOGIN_CHANNEL_SECRET }) });
     const tk = await tr.json();
     if (!tk.id_token) return Response.redirect(BACK + "#lerr", 302);
     const vr = await fetch("https://api.line.me/oauth2/v2.1/verify", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ id_token: tk.id_token, client_id: env.LINE_LOGIN_CHANNEL_ID }) });
+      body: new URLSearchParams({ id_token: tk.id_token, client_id: lineLoginId(env) }) });
     const p = await vr.json();
     if (!p.sub) return Response.redirect(BACK + "#lerr", 302);
     const uid = String(p.sub), name = String(p.name || "").slice(0, 60), pic = String(p.picture || "").slice(0, 300);

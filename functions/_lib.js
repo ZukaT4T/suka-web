@@ -160,3 +160,7 @@ export async function getChartSession(request, env) {
   return { s: { ...s, token }, rec, access, jkey, skey: s.uid ? "u:" + s.uid : "c:" + s.code };
 }
 export const thDate = (t) => new Date(t + 7 * 3600 * 1000).toISOString().slice(0, 10).split("-").reverse().join("/");
+
+// LINE Login channel "ห้องกราฟ สุขาสอนเทรด" (provider ZUKA AI OFFICE) — Channel ID ไม่ใช่ความลับ
+// Channel secret ต้องตั้งเป็น secret ใน Cloudflare: LINE_LOGIN_CHANNEL_SECRET
+export const lineLoginId = (env) => env.LINE_LOGIN_CHANNEL_ID || "2012856799";
