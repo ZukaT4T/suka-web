@@ -113,7 +113,8 @@ body:not([data-v=chart]) #chips{display:none!important}
 @media(max-width:600px){.day{min-height:54px;padding:3px}.day b{font-size:11px}.day small{display:none}.f3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.f3 .w2{grid-column:1/-1}
  .list thead{display:none}.list tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-bottom:1px solid var(--line)}.list td{border:0;padding:2px 4px}.list td.n{text-align:left}.list td.hm{display:none}}
 @media(max-width:820px){
- aside{display:none}#chips{display:flex}.seg{display:none}
+ aside{display:none}#chips{display:flex}#lay button[data-l="4"]{display:none}#lay{margin-left:auto}
+ .charts.l2{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);min-height:130vh}
  header{gap:8px}.ctas{order:4;flex-basis:100%}.cta{flex:1;justify-content:center}.search{order:3;max-width:none;flex-basis:100%}nav{order:2;margin-left:auto}
  #v-chart{flex-direction:column}.charts{min-height:68vh}
  .side{display:flex;width:auto;border:0}
@@ -228,7 +229,7 @@ const GROUPS=[
 ];
 let mine=store.get('mine',[]);
 let layout=store.get('layout',1);
-let syms=store.get('syms',['OANDA:XAUUSD','BINANCE:BTCUSDT','FX:EURUSD','FOREXCOM:SPXUSD']);
+let syms=store.get('syms',['OANDA:XAUUSD','OANDA:XAUUSD','OANDA:XAUUSD','OANDA:XAUUSD']);
 const IV=['60','240','D','15'];
 let act=0;
 const short=s=>s.split(':').pop();
@@ -258,7 +259,7 @@ function makeChart(i){
   backgroundColor:'#ffffff',gridColor:'rgba(0,0,0,0.06)'});
 }
 function renderCharts(){
- const n=window.innerWidth<=820?1:layout;
+ const n=window.innerWidth<=820?Math.min(layout,2):layout;
  if(act>=n)act=0;
  $('charts').className='charts l'+n;
  $('charts').innerHTML=Array.from({length:n},(_,i)=>`<div class="cell${i===act?' on':''}" data-c="${i}"><div class="bar">กราฟ ${i+1} · <b>${esc(short(syms[i]))}</b>${n>1?'<span style="margin-left:auto">แตะเพื่อเลือก</span>':''}</div><div class="tv" id="tv${i}"></div></div>`).join('');
