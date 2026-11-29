@@ -93,3 +93,40 @@ export async function sessionFromToken(token, env) {
   const a = await checkActive(s, env);
   return a.ok ? s : null;
 }
+
+// ---- ห้องกราฟ (สมาชิก) ----
+// รหัสห้องกราฟ: code:CHART-XXXX = { kind:"chart", tier:2|4, expiresAt, ... }  (99 บาท = 2 จอ, 199 บาท = 4 จอ, 30 วัน)
+// รหัสคอร์ส (ไม่มี kind) = นักเรียน ได้ 2 จอฟรี ไม่หมดอายุ
+// เซสชันห้องกราฟแยกจากห้องเรียน: csession:<token> และ rec.chartSession (เข้าได้ทีละ 1 เครื่อง)
+export const CHART_DAYS = 30;
+export const CHART_PLANS = { 99: { tier: 2, name: "สมาชิกห้องกราฟ 2 จอ" }, 199: { tier: 4, name: "สมาชิกห้องกราฟ 4 จอ" } };
+export function chartAccess(rec, now = Date.now()) {
+  if (!rec || rec.revoked) return { tier: 1, why: "revoked" };
+  if (rec.kind === "chart") {
+    if (!rec.expiresAt || rec.expiresAt < now) return { tier: 1, why: "expired", expiresAt: rec.expiresAt || 0, kind: "chart" };
+    return { tier: rec.tier === 4 ? 4 : 2, expiresAt: rec.expiresAt, kind: "chart" };
+  }
+  return { tier: 2, expiresAt: 0, kind: "student" };
+}
+// ต่ออายุ: นับต่อจากวันหมดอายุเดิมถ้ายังไม่หมด, ไม่งั้นนับจากวันนี้; ระดับ = แพ็กที่จ่ายล่าสุด
+export function extendChart(rec, tier, days = CHART_DAYS, now = Date.now()) {
+  const base = rec.expiresAt && rec.expiresAt > now ? rec.expiresAt : now;
+  rec.kind = "chart"; rec.tier = tier; rec.expiresAt = base + days * 86400000;
+  return rec;
+}
+export async function getChartSession(request, env) {
+  const h = request.headers.get("authorization") || "";
+  const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
+  if (!/^[0-9a-f]{48}$/.test(token)) return { s: null };
+  const s = await env.SUKA_KV.get("csession:" + token, "json");
+  if (!s) return { s: null };
+  if (s.kicked) return { s: null, kicked: true };
+  const rec = await env.SUKA_KV.get("code:" + s.code, "json");
+  if (!rec || rec.revoked) return { s: null, revoked: true };
+  if (rec.chartSession !== token) {
+    await env.SUKA_KV.put("csession:" + token, JSON.stringify({ kicked: true, code: s.code }), { expirationTtl: 7 * 86400 });
+    return { s: null, kicked: true };
+  }
+  return { s: { ...s, token }, rec, access: chartAccess(rec) };
+}
+export const thDate = (t) => new Date(t + 7 * 3600 * 1000).toISOString().slice(0, 10).split("-").reverse().join("/");

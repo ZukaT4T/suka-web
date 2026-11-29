@@ -5,18 +5,21 @@
 //   อื่นๆ / ไม่ผ่าน = ตอบว่าแอดมินจะตรวจให้ (ไม่ออกรหัส)
 // ต้องตั้งค่า secret: LINE_CHANNEL_SECRET, LINE_CHANNEL_TOKEN, EASYSLIP_KEY  และ KV: SUKA_KV
 // (ไม่บังคับ) SHEET_URL + SHEET_SECRET = ส่งผลตรวจสลิปลง Google Sheet "ออเดอร์และตรวจสลิป โค้ชสุขา"
-import { randomCode } from "../_lib.js";
+import { randomCode, CHART_PLANS, extendChart, thDate } from "../_lib.js";
 
 const PACKAGES = {
   1490: { key: "online", name: "คอร์สออนไลน์ 48 บท" },
   19999: { key: "pv2", name: "Private Coaching 2 เดือน" },
   39999: { key: "pv6", name: "Private Coaching 6 เดือน" },
-  3333: { key: "live", name: "คอร์สสด 1 เดือน" }, // คอร์สพิเศษประจำเดือน (ชื่อเดือนคำนวณตอนรับสลิป)
+  3333: { key: "live", name: "คอร์สสด 1 เดือน" },
+  99: { key: "chart", tier: 2, name: CHART_PLANS[99].name },   // ห้องกราฟ 2 จอ + บันทึกเทรด 30 วัน
+  199: { key: "chart", tier: 4, name: CHART_PLANS[199].name },  // ห้องกราฟ 4 จอ + บันทึกเทรด 30 วัน // คอร์สพิเศษประจำเดือน (ชื่อเดือนคำนวณตอนรับสลิป)
   // 79,999 (Private 12 เดือน) ปิดการขายแล้ว 27 ต.ค. 2569 — ถ้ามีคนโอนยอดนี้ บอทจะให้แอดมินตรวจเอง
 };
 // บัญชีรับเงิน: กสิกรไทย (004) ปุญภัช ภูธาราพงษ์ 746-2-43028-5
 const RECEIVER = { bankId: "004", nameTh: "ปุญภัช", nameEn: "PUNYAPHAT", acctDigits: "3028" };
 const LEARN_URL = "https://www.zuka-t4tacademy.com/learn/";
+const CHART_URL = "https://www.zuka-t4tacademy.com/chart/";
 const OPENCHAT_URL = "https://line.me/ti/g2/kBuvaK3DkYBc7DV2uh6_EhaHODiCe57RF7mKxQ?utm_source=invitation&utm_medium=link_copy&utm_campaign=default";
 
 export async function onRequestPost(context) {
@@ -79,6 +82,17 @@ const PICK = {
     reply: "Private Coaching 1:1 · 6 เดือน 39,999 บาท (BEST VALUE)\n\nดูรายละเอียดและสมัครได้ที่นี่ค่ะ 👉\n" + PAY_SITE + "/?buy=pv6#private\n\nโอนแล้วส่งรูปสลิปในแชตนี้ แอดมินจะนัดวันเริ่มเรียนกับโค้ชสุขาให้ค่ะ มีคำถามพิมพ์ถามได้เลยนะคะ 🙏" },
 };
 const norm = (x) => String(x || "").replace(/\s+/g, "").toLowerCase();
+// ห้องกราฟ: พิมพ์ "ห้องกราฟ" = ส่งรายละเอียดสมาชิก, ข้อความจากปุ่มในหน้าห้องกราฟ = ส่งวิธีโอน
+const CHART_WORDS = ["ห้องกราฟ", "สมาชิกห้องกราฟ", "สมัครห้องกราฟ"].map(norm);
+const CHART_PICK_WORDS = ["สมัครสมาชิกห้องกราฟ 99 บาท", "สมัครสมาชิกห้องกราฟ 199 บาท"].map(norm);
+const CHART_RESEND_WORDS = ["ขอรหัสห้องกราฟ", "รหัสห้องกราฟ", "ลืมรหัสห้องกราฟ"].map(norm);
+const CHART_INFO = "สมาชิกห้องกราฟ by สุขาสอนเทรด 📈\n\n" +
+  "• ฟรี: กราฟ 1 จอ + เครื่องคำนวณล็อต/RR/ฟีโบ\n" +
+  "• 99 บาท/30 วัน: กราฟ 2 จอ + บันทึกการเทรด (ใช้ได้ทุกเครื่อง)\n" +
+  "• 199 บาท/30 วัน: กราฟ 4 จอ + บันทึกการเทรด\n" +
+  "• นักเรียนคอร์สออนไลน์: ใช้รหัส VIP เดิมได้ 2 จอฟรี\n\n" +
+  "วิธีสมัคร: โอนยอด 99 หรือ 199 บาท\nธ.กสิกรไทย 746-2-43028-5\nชื่อ ปุญภัช ภูธาราพงษ์\nแล้วส่งรูปสลิปในแชตนี้ ระบบจะส่งรหัสสมาชิกให้ทันทีค่ะ\n" +
+  "(โอนซ้ำด้วยบัญชี LINE เดิม = ต่ออายุรหัสเดิมอีก 30 วัน)\n\nเข้าห้องกราฟ 👉 " + "https://www.zuka-t4tacademy.com/chart/";
 const PICK_BY_TEXT = Object.fromEntries(Object.values(PICK).map((p) => [norm(p.text), p]));
 const cards = () => [liveCard(), ...Object.values(PICK)];
 
@@ -147,6 +161,8 @@ async function handleEvent(ev, env) {
   const userId = ev.source?.userId || "";
   if (ev.message?.type === "text") {
     const t = norm(ev.message.text);
+    if (CHART_RESEND_WORDS.includes(t)) return resendChartCode(ev, env, userId);
+    if (CHART_WORDS.includes(t) || CHART_PICK_WORDS.includes(t)) return reply(ev.replyToken, env, CHART_INFO);
     if (RESEND_WORDS.includes(t)) return resendCode(ev, env, userId);
     if (COURSE_WORDS.includes(t)) return sendCourseCards(ev, env);
     const pick = PICK_BY_TEXT[t];
@@ -222,6 +238,29 @@ async function handleEvent(ev, env) {
   }
 
   if (transRef) await env.SUKA_KV.put("slip:" + transRef, JSON.stringify({ at: Date.now(), userId, amount }));
+
+  if (pk.key === "chart") {
+    // ต่ออายุรหัสเดิมของบัญชี LINE นี้ (ถ้ามี) ไม่งั้นออกรหัสใหม่
+    let code = userId ? await env.SUKA_KV.get("chartuser:" + userId) : null;
+    let rec = code ? await env.SUKA_KV.get("code:" + code, "json") : null;
+    const renew = !!(rec && !rec.revoked && rec.kind === "chart");
+    if (!renew) {
+      do { code = randomCode("CHART"); } while (await env.SUKA_KV.get("code:" + code));
+      rec = { createdAt: Date.now(), note: `อัตโนมัติ · LINE: ${name} · ${transRef}`, lineUserId: userId, auto: true };
+    } else rec.note = (rec.note || "") + ` · ต่ออายุ ${transRef}`;
+    extendChart(rec, pk.tier);
+    await env.SUKA_KV.put("code:" + code, JSON.stringify(rec));
+    if (userId) await env.SUKA_KV.put("chartuser:" + userId, code);
+    await logSlip(env, { at: Date.now(), userId, name, result: renew ? "chart_renewed" : "chart_issued", amount, transRef, code, pkg: `${pk.name} ถึง ${thDate(rec.expiresAt)}` }, d);
+    return reply(ev.replyToken, env,
+      `ได้รับยอด ${amount} บาทเรียบร้อยค่ะ ขอบคุณที่สมัครสมาชิกห้องกราฟนะคะ 🙏\n\n` +
+      `แพ็กเกจ: ${pk.name} (กราฟ ${pk.tier} จอ + บันทึกการเทรด)\n` +
+      (renew ? `ต่ออายุรหัสเดิมแล้ว ใช้ได้ถึง ${thDate(rec.expiresAt)}\n\n` : `ใช้ได้ถึง ${thDate(rec.expiresAt)}\n\n`) +
+      `รหัสสมาชิก: ${code}\n\n` +
+      `เข้าใช้ที่ ${CHART_URL}\nกดปุ่ม "เข้าสู่ระบบสมาชิก" แล้วกรอกชื่อ + รหัส ครั้งเดียวค่ะ\n\n` +
+      `* รหัสนี้ใช้ได้ 1 คน ทีละ 1 เครื่อง กรุณาอย่าแชร์นะคะ\n* ลืมรหัส พิมพ์ "ขอรหัสห้องกราฟ"`,
+      code);
+  }
 
   if (pk.key === "online") {
     let code; do { code = randomCode(); } while (await env.SUKA_KV.get("code:" + code));
@@ -299,6 +338,17 @@ async function resendCode(ev, env, userId) {
     active.length === 1 ? active[0].code : undefined);
 }
 
+async function resendChartCode(ev, env, userId) {
+  const code = userId ? await env.SUKA_KV.get("chartuser:" + userId) : null;
+  const rec = code ? await env.SUKA_KV.get("code:" + code, "json") : null;
+  if (!rec || rec.revoked) return reply(ev.replyToken, env, "ยังไม่พบรหัสสมาชิกห้องกราฟของบัญชี LINE นี้ค่ะ ถ้าโอนแล้ว ส่งรูปสลิปในแชตนี้ได้เลยนะคะ 🙏\n\nนักเรียนคอร์สออนไลน์ ใช้รหัส VIP เดิมเข้าห้องกราฟได้ 2 จอฟรีค่ะ");
+  const live = rec.expiresAt > Date.now();
+  return reply(ev.replyToken, env,
+    `รหัสสมาชิกห้องกราฟ: ${code}\n` + (rec.usedBy ? `ชื่อที่ใช้: ${rec.usedBy}\n` : "") +
+    (live ? `ใช้ได้ถึง ${thDate(rec.expiresAt)}` : `หมดอายุแล้วเมื่อ ${thDate(rec.expiresAt)} — โอน 99 หรือ 199 บาทแล้วส่งสลิป เพื่อต่ออายุรหัสเดิมค่ะ`) +
+    `\n\nเข้าใช้ที่ ${CHART_URL}`, code);
+}
+
 async function reply(replyToken, env, text, code) {
   const messages = [{ type: "text", text }];
   if (code) messages.push({ type: "text", text: code }); // แยกรหัสไว้ให้กดค้างคัดลอกง่าย
@@ -343,9 +393,11 @@ async function logSlip(env, entry, slip) {
 }
 
 // ชื่อคอร์สต้องตรงกับแท็บ "ราคาคอร์ส" ในชีต
-const SHEET_COURSE = { 1490: "คอร์สออนไลน์", 19999: "คอร์สไพรเวท 2 เดือน", 39999: "คอร์สไพรเวท 6 เดือน", 3333: "คอร์สสด 1 เดือน" };
+const SHEET_COURSE = { 99: "ห้องกราฟ 2 จอ (30 วัน)", 199: "ห้องกราฟ 4 จอ (30 วัน)", 1490: "คอร์สออนไลน์", 19999: "คอร์สไพรเวท 2 เดือน", 39999: "คอร์สไพรเวท 6 เดือน", 3333: "คอร์สสด 1 เดือน" };
 const SHEET_RESULT = {
   issued: "ผ่าน · ออกรหัส VIP อัตโนมัติ",
+  chart_issued: "ผ่าน · ออกรหัสสมาชิกห้องกราฟอัตโนมัติ",
+  chart_renewed: "ผ่าน · ต่ออายุสมาชิกห้องกราฟ 30 วัน",
   private_paid: "ผ่าน · ไพรเวท รอนัดเรียน",
   live_paid: "ผ่าน · คอร์สสด ส่งลิงก์กลุ่มรอบพิเศษแล้ว",
   needs_admin: "รอแอดมินตรวจ (ระบบตรวจสลิปขัดข้อง)",

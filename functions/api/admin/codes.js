@@ -1,8 +1,9 @@
 // แอดมิน (header x-admin-key = ADMIN_KEY)
 // GET    /api/admin/codes            -> รายการรหัสทั้งหมด
-// POST   /api/admin/codes {count, note} -> สร้างรหัสใหม่
+// POST   /api/admin/codes {count, note, type} -> สร้างรหัสใหม่ (type: "course" | "chart2" | "chart4" = ห้องกราฟ 30 วัน)
+// PATCH  /api/admin/codes {code, days, tier} -> ต่ออายุรหัสห้องกราฟ
 // DELETE /api/admin/codes {code}     -> ยกเลิกรหัส (revoke) / {code, restore:true} คืนสถานะ
-import { json, bad, isAdmin, randomCode, normCode, readJSON } from "../../_lib.js";
+import { json, bad, isAdmin, randomCode, normCode, readJSON, extendChart } from "../../_lib.js";
 
 export async function onRequest({ request, env }) {
   if (!env.SUKA_KV) return bad("ระบบยังไม่พร้อม (KV)", 500);
@@ -14,8 +15,8 @@ export async function onRequest({ request, env }) {
       const r = await env.SUKA_KV.list({ prefix: "code:", cursor });
       for (const k of r.keys) {
         const rec = await env.SUKA_KV.get(k.name, "json");
-        const { session, ...rest } = rec || {};
-        out.push({ code: k.name.slice(5), ...rest, online: !!session });
+        const { session, chartSession, ...rest } = rec || {};
+        out.push({ code: k.name.slice(5), ...rest, online: !!session, chartOnline: !!chartSession });
       }
       cursor = r.list_complete ? null : r.cursor;
     } while (cursor);
@@ -29,11 +30,24 @@ export async function onRequest({ request, env }) {
     const note = String(body.note || "").slice(0, 80);
     const made = [];
     for (let i = 0; i < count; i++) {
-      let code; do { code = randomCode(); } while (await env.SUKA_KV.get("code:" + code));
-      await env.SUKA_KV.put("code:" + code, JSON.stringify({ createdAt: Date.now(), note, course: "beginner48" }));
+      const chart = body.type === "chart2" || body.type === "chart4";
+      let code; do { code = randomCode(chart ? "CHART" : "SUKA"); } while (await env.SUKA_KV.get("code:" + code));
+      const rec = chart ? extendChart({ createdAt: Date.now(), note }, body.type === "chart4" ? 4 : 2, Math.min(Math.max(parseInt(body.days || 30, 10), 1), 400))
+        : { createdAt: Date.now(), note, course: "beginner48" };
+      await env.SUKA_KV.put("code:" + code, JSON.stringify(rec));
       made.push(code);
     }
     return json({ ok: true, codes: made });
+  }
+
+  if (request.method === "PATCH") {
+    const body = await readJSON(request);
+    const code = normCode(body.code);
+    const rec = await env.SUKA_KV.get("code:" + code, "json");
+    if (!rec || rec.kind !== "chart") return bad("ไม่พบรหัสห้องกราฟ", 404);
+    extendChart(rec, body.tier === 4 ? 4 : body.tier === 2 ? 2 : rec.tier, Math.min(Math.max(parseInt(body.days || 30, 10), 1), 400));
+    await env.SUKA_KV.put("code:" + code, JSON.stringify(rec));
+    return json({ ok: true, code, expiresAt: rec.expiresAt, tier: rec.tier });
   }
 
   if (request.method === "DELETE") {

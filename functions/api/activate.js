@@ -21,6 +21,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (!raw) return bad("รหัสไม่ถูกต้อง ตรวจตัวสะกดอีกครั้ง หรือทักแชต LINE @zuka");
   const rec = JSON.parse(raw);
   if (rec.revoked) return bad("รหัสนี้ถูกยกเลิกแล้ว ทักแชต LINE @zuka");
+  if (rec.kind === "chart") return bad("รหัสนี้เป็นรหัสสมาชิกห้องกราฟ ใช้เข้าที่ zuka-t4tacademy.com/chart/ ค่ะ (เข้าห้องเรียนไม่ได้)");
 
   let firstLogin = false;
   if (!rec.usedBy) {

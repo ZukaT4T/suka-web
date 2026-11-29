@@ -53,6 +53,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     <h2>สร้างรหัส VIP</h2>
     <p class="muted">ลูกค้าโอนเงินแล้ว → สร้าง 1 รหัส → ส่งให้ทาง LINE พร้อมลิงก์ห้องเรียน <b>zuka-t4tacademy.com/learn/</b></p>
     <div class="row" style="margin-top:10px">
+      <label>ประเภท <select id="ctype"><option value="course">คอร์สออนไลน์ (VIP)</option><option value="chart2">ห้องกราฟ 2 จอ · 30 วัน</option><option value="chart4">ห้องกราฟ 4 จอ · 30 วัน</option></select></label>
       <label>จำนวน <input id="count" type="number" min="1" max="50" value="1" style="width:80px"></label>
       <input id="note" placeholder="บันทึก เช่น ชื่อลูกค้า / วันที่โอน" style="flex:1;min-width:200px">
       <button class="btn gold" id="gen">สร้างรหัส</button>
@@ -116,7 +117,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
       if(c.revoked) rev++; else if(c.usedBy) used++;
       var st=c.revoked?'<span class="pill p-rev">ยกเลิก</span>':(c.usedBy?'<span class="pill p-used">ใช้แล้ว</span>':'<span class="pill p-new">ยังไม่ใช้</span>');
       var tr=document.createElement('tr');
-      tr.innerHTML='<td><code>'+c.code+'</code> <button class="btn ghost small" data-copy="'+c.code+'">คัดลอก</button></td><td>'+st+'</td><td>'+(c.usedBy||'')+(c.devices>1?' <span class="muted">(ล็อกอิน '+c.devices+' ครั้ง)</span>':'')+'</td><td class="hide-m">'+(c.note||'')+'</td><td class="hide-m muted">'+fmt(c.createdAt)+'</td><td><button class="btn ghost small" data-rev="'+c.code+'" data-restore="'+(c.revoked?'1':'')+'">'+(c.revoked?'คืนสถานะ':'ยกเลิก')+'</button></td>';
+      tr.innerHTML='<td><code>'+c.code+'</code> <button class="btn ghost small" data-copy="'+c.code+'">คัดลอก</button></td><td>'+st+'</td><td>'+(c.usedBy||'')+(c.devices>1?' <span class="muted">(ล็อกอิน '+c.devices+' ครั้ง)</span>':'')+(c.kind==='chart'?'<br><span class="pill '+(c.expiresAt>Date.now()?'p-new':'p-rev')+'">ห้องกราฟ '+c.tier+' จอ · ถึง '+fmt(c.expiresAt)+'</span> <button class="btn ghost small" data-ext="'+c.code+'">+30 วัน</button>':'')+'</td><td class="hide-m">'+(c.note||'')+'</td><td class="hide-m muted">'+fmt(c.createdAt)+'</td><td><button class="btn ghost small" data-rev="'+c.code+'" data-restore="'+(c.revoked?'1':'')+'">'+(c.revoked?'คืนสถานะ':'ยกเลิก')+'</button></td>';
       tb.appendChild(tr);
     });
     $('stats').textContent='· '+list.length+' รหัส · ใช้แล้ว '+used+' · ยกเลิก '+rev;
@@ -124,6 +125,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
   document.addEventListener('click',function(e){
     var b=e.target.closest('button'); if(!b) return;
     if(b.dataset.copy){ navigator.clipboard.writeText(b.dataset.copy).then(function(){ b.textContent='คัดลอกแล้ว'; setTimeout(function(){b.textContent='คัดลอก'},1200); }).catch(function(){}); }
+    if(b.dataset.ext){ api('/api/admin/codes',{method:'PATCH',body:JSON.stringify({code:b.dataset.ext,days:30})}).then(reload); }
     if(b.dataset.rev){ api('/api/admin/codes',{method:'DELETE',body:JSON.stringify({code:b.dataset.rev,restore:!!b.dataset.restore})}).then(reload); }
   });
   function reload(){ api('/api/admin/codes').then(function(r){ if(r.ok) renderCodes(r.codes); }); }
@@ -131,18 +133,18 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
 
   $('gen').onclick=function(){
     $('gen').disabled=true; $('genMsg').textContent='';
-    api('/api/admin/codes',{method:'POST',body:JSON.stringify({count:$('count').value,note:$('note').value})}).then(function(r){
+    api('/api/admin/codes',{method:'POST',body:JSON.stringify({count:$('count').value,note:$('note').value,type:$('ctype').value})}).then(function(r){
       $('gen').disabled=false;
       if(!r.ok){ $('genMsg').textContent=r.error; $('genMsg').className='msg err'; return; }
       $('made').hidden=false;
-      $('made').innerHTML='รหัสใหม่ (ส่งให้ลูกค้าได้เลย):<br>'+r.codes.map(function(c){return '<code>'+c+'</code>'}).join('<br>')+'<br><span class="muted">ลิงก์ห้องเรียน: https://zuka-t4tacademy.com/learn/</span>';
+      $('made').innerHTML='รหัสใหม่ (ส่งให้ลูกค้าได้เลย):<br>'+r.codes.map(function(c){return '<code>'+c+'</code>'}).join('<br>')+'<br><span class="muted">'+($('ctype').value==='course'?'ลิงก์ห้องเรียน: https://zuka-t4tacademy.com/learn/':'ลิงก์ห้องกราฟ: https://zuka-t4tacademy.com/chart/')+'</span>';
       $('note').value=''; reload();
     });
   };
 
 
   // ---- slips ----
-  var RES={issued:['ออกรหัสแล้ว','p-used'],needs_admin:['ระบบตรวจสลิปขัดข้อง·แอดมินตรวจเอง','p-new'],private_paid:['ไพรเวท·รอนัด','p-new'],live_paid:['คอร์สสด·ส่งลิงก์กลุ่มแล้ว','p-used'],duplicate:['สลิปซ้ำ','p-rev'],wrong_receiver:['บัญชีผู้รับไม่ตรง','p-rev'],amount_mismatch:['ยอดไม่ตรง','p-rev'],not_slip:['ไม่ใช่สลิป','p-new'],error:['ระบบขัดข้อง','p-rev'],code_resent:['ส่งรหัสเดิมให้','p-used'],code_not_found:['ขอรหัส·ไม่พบ','p-new']};
+  var RES={issued:['ออกรหัสแล้ว','p-used'],chart_issued:['ห้องกราฟ·ออกรหัสแล้ว','p-used'],chart_renewed:['ห้องกราฟ·ต่ออายุแล้ว','p-used'],needs_admin:['ระบบตรวจสลิปขัดข้อง·แอดมินตรวจเอง','p-new'],private_paid:['ไพรเวท·รอนัด','p-new'],live_paid:['คอร์สสด·ส่งลิงก์กลุ่มแล้ว','p-used'],duplicate:['สลิปซ้ำ','p-rev'],wrong_receiver:['บัญชีผู้รับไม่ตรง','p-rev'],amount_mismatch:['ยอดไม่ตรง','p-rev'],not_slip:['ไม่ใช่สลิป','p-new'],error:['ระบบขัดข้อง','p-rev'],code_resent:['ส่งรหัสเดิมให้','p-used'],code_not_found:['ขอรหัส·ไม่พบ','p-new']};
   function loadSlips(){ api('/api/admin/slips').then(function(r){ if(!r.ok) return;
     $('slipReady').textContent = (r.ready.line&&r.ready.easyslip)?'· เชื่อมต่อแล้ว':'· ยังไม่ได้เชื่อม LINE/EasySlip';
     var tb=$('slips').querySelector('tbody'); tb.innerHTML='';
