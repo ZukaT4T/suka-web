@@ -23,10 +23,6 @@ export async function onRequestGet({ request, env }) {
     await env.SUKA_KV.put("cuser:" + uid, JSON.stringify({ ...old, name, pic, createdAt: old.createdAt || now, lastAt: now, logins: (old.logins || 0) + 1 }));
     const token = randomToken();
     await env.SUKA_KV.put("csession:" + token, JSON.stringify({ uid, name, pic, at: now }), { expirationTtl: 180 * 86400 });
-    if (!old.createdAt && env.SHEET_URL && env.SHEET_SECRET) {
-      await fetch(env.SHEET_URL, { method: "POST", headers: { "content-type": "application/json" }, redirect: "follow",
-        body: JSON.stringify({ secret: env.SHEET_SECRET, type: "chart_signup", name, at: now }) }).catch(() => {});
-    }
     return Response.redirect(BACK + "#lt=" + token, 302);
   } catch (e) {
     return Response.redirect(BACK + "#lerr", 302);
