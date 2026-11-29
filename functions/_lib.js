@@ -95,11 +95,11 @@ export async function sessionFromToken(token, env) {
 }
 
 // ---- ห้องกราฟ (สมาชิก) ----
-// รหัสห้องกราฟ: code:CHART-XXXX = { kind:"chart", tier:2|4, expiresAt, ... }  (99 บาท = 2 จอ, 199 บาท = 4 จอ, 30 วัน)
-// รหัสคอร์ส (ไม่มี kind) = นักเรียน ได้ 2 จอฟรี ไม่หมดอายุ
+// รหัสห้องกราฟ: code:CHART-XXXX = { kind:"chart", tier:2, expiresAt, ... }  (99 บาท/30 วัน = บันทึกการเทรด; tier >= 2 = สมาชิก)
+// รหัสคอร์ส (ไม่มี kind) = นักเรียน ได้สิทธิ์สมาชิกฟรี ไม่หมดอายุ
 // เซสชันห้องกราฟแยกจากห้องเรียน: csession:<token> และ rec.chartSession (เข้าได้ทีละ 1 เครื่อง)
 export const CHART_DAYS = 30;
-export const CHART_PLANS = { 99: { tier: 2, name: "สมาชิกห้องกราฟ 2 จอ" }, 199: { tier: 4, name: "สมาชิกห้องกราฟ 4 จอ" } };
+export const CHART_PLANS = { 99: { tier: 2, name: "สมาชิกห้องกราฟ" } }; // จอไม่ล็อก — สมาชิก = บันทึกการเทรด + ปฏิทินเทรด
 export function chartAccess(rec, now = Date.now()) {
   if (!rec || rec.revoked) return { tier: 1, why: "revoked" };
   if (rec.kind === "chart") {
