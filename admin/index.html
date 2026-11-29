@@ -53,7 +53,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     <h2>สร้างรหัส VIP</h2>
     <p class="muted">ลูกค้าโอนเงินแล้ว → สร้าง 1 รหัส → ส่งให้ทาง LINE พร้อมลิงก์ห้องเรียน <b>zuka-t4tacademy.com/learn/</b></p>
     <div class="row" style="margin-top:10px">
-      <label>ประเภท <select id="ctype"><option value="course">คอร์สออนไลน์ (VIP)</option><option value="chart2">สมาชิกห้องกราฟ (บันทึกเทรด) · 30 วัน</option></select></label>
+      <label>ประเภท <select id="ctype"><option value="course">คอร์สออนไลน์ (VIP)</option><option value="chart2">สมาชิกห้องกราฟ (บันทึกเทรด) · 30 วัน</option><option value="private">นักเรียนไพรเวท · ห้องกราฟฟรีตลอด</option></select></label>
       <label>จำนวน <input id="count" type="number" min="1" max="50" value="1" style="width:80px"></label>
       <input id="note" placeholder="บันทึก เช่น ชื่อลูกค้า / วันที่โอน" style="flex:1;min-width:200px">
       <button class="btn gold" id="gen">สร้างรหัส</button>
@@ -122,7 +122,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
       if(c.revoked) rev++; else if(c.usedBy) used++;
       var st=c.revoked?'<span class="pill p-rev">ยกเลิก</span>':(c.usedBy?'<span class="pill p-used">ใช้แล้ว</span>':'<span class="pill p-new">ยังไม่ใช้</span>');
       var tr=document.createElement('tr');
-      tr.innerHTML='<td><code>'+c.code+'</code> <button class="btn ghost small" data-copy="'+c.code+'">คัดลอก</button></td><td>'+st+'</td><td>'+(c.usedBy||'')+(c.devices>1?' <span class="muted">(ล็อกอิน '+c.devices+' ครั้ง)</span>':'')+(c.kind==='chart'?'<br><span class="pill '+(c.expiresAt>Date.now()?'p-new':'p-rev')+'">สมาชิกห้องกราฟ · ถึง '+fmt(c.expiresAt)+'</span> <button class="btn ghost small" data-ext="'+c.code+'">+30 วัน</button>':'')+'</td><td class="hide-m">'+(c.note||'')+'</td><td class="hide-m muted">'+fmt(c.createdAt)+'</td><td><button class="btn ghost small" data-rev="'+c.code+'" data-restore="'+(c.revoked?'1':'')+'">'+(c.revoked?'คืนสถานะ':'ยกเลิก')+'</button></td>';
+      tr.innerHTML='<td><code>'+c.code+'</code> <button class="btn ghost small" data-copy="'+c.code+'">คัดลอก</button></td><td>'+st+'</td><td>'+(c.usedBy||'')+(c.devices>1?' <span class="muted">(ล็อกอิน '+c.devices+' ครั้ง)</span>':'')+(c.kind==='chart'?'<br><span class="pill '+(c.expiresAt>Date.now()?'p-new':'p-rev')+'">'+(c.student?'นักเรียนไพรเวท · ห้องกราฟฟรี':'สมาชิกห้องกราฟ · ถึง '+fmt(c.expiresAt))+'</span> <button class="btn ghost small" data-ext="'+c.code+'">+30 วัน</button>':'')+'</td><td class="hide-m">'+(c.note||'')+'</td><td class="hide-m muted">'+fmt(c.createdAt)+'</td><td><button class="btn ghost small" data-rev="'+c.code+'" data-restore="'+(c.revoked?'1':'')+'">'+(c.revoked?'คืนสถานะ':'ยกเลิก')+'</button></td>';
       tb.appendChild(tr);
     });
     $('stats').textContent='· '+list.length+' รหัส · ใช้แล้ว '+used+' · ยกเลิก '+rev;

@@ -88,7 +88,7 @@ const CHART_RESEND_WORDS = ["ขอรหัสห้องกราฟ", "ร�
 const CHART_INFO = "สมาชิกห้องกราฟ by สุขาสอนเทรด 📈\n\n" +
   "• ฟรี: กราฟสูงสุด 4 จอ + เครื่องคำนวณล็อต/RR/ฟีโบ (ลงทะเบียนด้วย LINE)\n" +
   "• สมาชิก 99 บาท/30 วัน: บันทึกการเทรด + ปฏิทินเทรด (ใช้ได้ทุกเครื่อง)\n" +
-  "• นักเรียนคอร์สออนไลน์: ใช้บันทึกการเทรดฟรี (เข้าด้วย LINE เดียวกับที่ซื้อคอร์ส หรือรหัส VIP เดิม)\n\n" +
+  "• นักเรียนคอร์ส 1,490 และนักเรียนไพรเวท: ใช้บันทึกการเทรดฟรี (เข้าด้วย LINE เดียวกับที่สมัครเรียน หรือรหัส VIP เดิม)\n\n" +
   "วิธีสมัคร: โอนยอด 99 บาท\nธ.กสิกรไทย 746-2-43028-5\nชื่อ ปุญภัช ภูธาราพงษ์\nแล้วส่งรูปสลิปในแชตนี้ ระบบจะส่งรหัสสมาชิกให้ทันทีค่ะ\n" +
   "(โอนซ้ำด้วยบัญชี LINE เดิม = ต่ออายุรหัสเดิมอีก 30 วัน)\n\nเข้าห้องกราฟ 👉 " + "https://www.zuka-t4tacademy.com/chart/";
 const PICK_BY_TEXT = Object.fromEntries(Object.values(PICK).map((p) => [norm(p.text), p]));
@@ -292,11 +292,14 @@ async function handleEvent(ev, env) {
       gcode);
   }
 
+  // นักเรียนไพรเวท: ใช้ห้องกราฟ (บันทึกการเทรด) ฟรี — ผูกกับบัญชี LINE นี้
+  if (userId) await env.SUKA_KV.put("privuser:" + userId, JSON.stringify({ at: Date.now(), pkg: pk.name, transRef }));
   await logSlip(env, { at: Date.now(), userId, name, result: "private_paid", amount, transRef, pkg: pk.name }, d);
   return reply(ev.replyToken, env,
     `ได้รับยอด ${amount.toLocaleString("en-US")} บาทเรียบร้อยค่ะ 🙏\n` +
     `แพ็กเกจ: ${pk.name}\n\n` +
-    `เดี๋ยวแอดมินทักไปนัดวันเริ่มเรียนกับโค้ชสุขาในแชตนี้นะคะ`);
+    `เดี๋ยวแอดมินทักไปนัดวันเริ่มเรียนกับโค้ชสุขาในแชตนี้นะคะ\n\n` +
+    `🎁 นักเรียนไพรเวทใช้ห้องกราฟ + บันทึกการเทรดได้ฟรี\nเข้าที่ ${CHART_URL} แล้วกด "เข้าสู่ระบบด้วย LINE" (บัญชี LINE นี้) ได้เลยค่ะ`);
 }
 
 async function resendCode(ev, env, userId) {

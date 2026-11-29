@@ -30,10 +30,11 @@ export async function onRequest({ request, env }) {
     const note = String(body.note || "").slice(0, 80);
     const made = [];
     for (let i = 0; i < count; i++) {
-      const chart = body.type === "chart2" || body.type === "chart4";
+      const chart = body.type === "chart2" || body.type === "chart4" || body.type === "private";
       let code; do { code = randomCode(chart ? "CHART" : "SUKA"); } while (await env.SUKA_KV.get("code:" + code));
       const rec = chart ? extendChart({ createdAt: Date.now(), note }, body.type === "chart4" ? 4 : 2, Math.min(Math.max(parseInt(body.days || 30, 10), 1), 400))
         : { createdAt: Date.now(), note, course: "beginner48" };
+      if (body.type === "private") { rec.student = true; rec.tier = 2; rec.expiresAt = Date.now() + 100 * 365 * 86400000; } // นักเรียนไพรเวท: ห้องกราฟฟรีตลอด
       await env.SUKA_KV.put("code:" + code, JSON.stringify(rec));
       made.push(code);
     }

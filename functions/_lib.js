@@ -104,6 +104,7 @@ export function chartAccess(rec, now = Date.now()) {
   if (!rec || rec.revoked) return { tier: 1, why: "revoked" };
   if (rec.kind === "chart") {
     if (!rec.expiresAt || rec.expiresAt < now) return { tier: 1, why: "expired", expiresAt: rec.expiresAt || 0, kind: "chart" };
+    if (rec.student) return { tier: 2, expiresAt: 0, kind: "student" }; // รหัสนักเรียนไพรเวทที่แอดมินออก (ไม่หมดอายุ)
     return { tier: rec.tier === 4 ? 4 : 2, expiresAt: rec.expiresAt, kind: "chart" };
   }
   return { tier: 2, expiresAt: 0, kind: "student" };
@@ -114,7 +115,7 @@ export function extendChart(rec, tier, days = CHART_DAYS, now = Date.now()) {
   rec.kind = "chart"; rec.tier = tier; rec.expiresAt = base + days * 86400000;
   return rec;
 }
-// สิทธิ์จากบัญชี LINE: รหัสห้องกราฟที่บอทออกให้บัญชีนี้ (chartuser:<uid>) หรือรหัสคอร์สของบัญชีนี้ (user:<uid>) = 2 จอ
+// สิทธิ์จากบัญชี LINE: รหัสห้องกราฟที่บอทออกให้บัญชีนี้ (chartuser:<uid>), นักเรียนไพรเวท (privuser:<uid>) หรือรหัสคอร์ส 1,490 ของบัญชีนี้ (user:<uid>) = สมาชิก
 export async function uidAccess(uid, env) {
   let best = { tier: 1 }, jkey = "u:" + uid;
   const cc = await env.SUKA_KV.get("chartuser:" + uid);
@@ -123,6 +124,7 @@ export async function uidAccess(uid, env) {
     const a = chartAccess(await env.SUKA_KV.get("code:" + cc, "json"));
     if (a.tier > best.tier) best = a; else if (a.why === "expired") best = { ...best, why: "expired", expiresAt: a.expiresAt };
   }
+  if (best.tier < 2 && (await env.SUKA_KV.get("privuser:" + uid))) best = { tier: 2, expiresAt: 0, kind: "student" }; // นักเรียนไพรเวท
   if (best.tier < 2) {
     const codes = (await env.SUKA_KV.get("user:" + uid, "json")) || [];
     for (const c of codes) {
