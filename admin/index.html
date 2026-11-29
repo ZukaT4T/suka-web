@@ -68,6 +68,11 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
   </div>
 
   <div class="card">
+    <div class="row" style="justify-content:space-between"><h2>ผู้ลงทะเบียนห้องกราฟ (LINE) <span class="muted" id="cuStats"></span></h2><button class="btn ghost small" id="cuReload">โหลดใหม่</button></div>
+    <div class="tablewrap"><table id="cusers"><thead><tr><th>ชื่อ LINE</th><th>สิทธิ์</th><th class="hide-m">ลงทะเบียน</th><th>ใช้ล่าสุด</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="card">
     <div class="row" style="justify-content:space-between"><h2>สลิปที่บอทตรวจ <span class="muted" id="slipReady"></span></h2><button class="btn ghost small" id="slipReload">โหลดใหม่</button></div>
     <p class="muted">ลูกค้าส่งสลิปใน LINE @zuka → ตรวจกับ EasySlip อัตโนมัติ · 1,490 = ออกรหัส VIP ให้ทันที · ไพรเวท = แอดมินนัดเรียนต่อ · <b>สีส้ม</b> = แอดมินต้องตรวจเอง</p>
     <div class="tablewrap"><table id="slips"><thead><tr><th>เวลา</th><th>LINE</th><th>ยอด</th><th>ผล</th><th>รหัส/หมายเหตุ</th></tr></thead><tbody></tbody></table></div>
@@ -106,7 +111,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     $('keyMsg').textContent='กำลังตรวจสอบ…'; $('keyMsg').className='msg';
     api('/api/admin/codes').then(function(r){
       if(!r.ok){ $('keyMsg').textContent=r.error||'กุญแจไม่ถูกต้อง'; $('keyMsg').className='msg err'; try{sessionStorage.removeItem(KEY)}catch(e){} return; }
-      $('login').hidden=true; $('panel').hidden=false; renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia();
+      $('login').hidden=true; $('panel').hidden=false; renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia(); loadCU();
     }).catch(function(){ $('keyMsg').textContent='ติดต่อเซิร์ฟเวอร์ไม่ได้'; $('keyMsg').className='msg err'; });
   }
 
@@ -128,6 +133,11 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     if(b.dataset.ext){ api('/api/admin/codes',{method:'PATCH',body:JSON.stringify({code:b.dataset.ext,days:30})}).then(reload); }
     if(b.dataset.rev){ api('/api/admin/codes',{method:'DELETE',body:JSON.stringify({code:b.dataset.rev,restore:!!b.dataset.restore})}).then(reload); }
   });
+  function escH(x){return String(x==null?'':x).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}
+  function loadCU(){ api('/api/admin/chartusers').then(function(r){ if(!r.ok) return; var tb=$('cusers').querySelector('tbody'), paid=0;
+    tb.innerHTML=r.users.map(function(u){ if(u.tier>1) paid++; return '<tr><td>'+escH(u.name)+'</td><td>'+(u.tier>1?'<span class="pill p-used">'+(u.kind==='student'?'นักเรียน':'สมาชิก')+' '+u.tier+' จอ</span>':'<span class="pill p-new">ฟรี</span>')+'</td><td class="hide-m muted">'+fmt(u.createdAt)+'</td><td class="muted">'+fmt(u.lastAt)+'</td></tr>'; }).join('');
+    $('cuStats').textContent='· '+r.users.length+' คน · มีสิทธิ์สมาชิก '+paid; }); }
+  $('cuReload').onclick=loadCU;
   function reload(){ api('/api/admin/codes').then(function(r){ if(r.ok) renderCodes(r.codes); }); }
   $('reload').onclick=reload;
 

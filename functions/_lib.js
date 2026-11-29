@@ -114,6 +114,26 @@ export function extendChart(rec, tier, days = CHART_DAYS, now = Date.now()) {
   rec.kind = "chart"; rec.tier = tier; rec.expiresAt = base + days * 86400000;
   return rec;
 }
+// สิทธิ์จากบัญชี LINE: รหัสห้องกราฟที่บอทออกให้บัญชีนี้ (chartuser:<uid>) หรือรหัสคอร์สของบัญชีนี้ (user:<uid>) = 2 จอ
+export async function uidAccess(uid, env) {
+  let best = { tier: 1 }, jkey = "u:" + uid;
+  const cc = await env.SUKA_KV.get("chartuser:" + uid);
+  if (cc) {
+    jkey = cc;
+    const a = chartAccess(await env.SUKA_KV.get("code:" + cc, "json"));
+    if (a.tier > best.tier) best = a; else if (a.why === "expired") best = { ...best, why: "expired", expiresAt: a.expiresAt };
+  }
+  if (best.tier < 2) {
+    const codes = (await env.SUKA_KV.get("user:" + uid, "json")) || [];
+    for (const c of codes) {
+      const rec = await env.SUKA_KV.get("code:" + c, "json");
+      if (rec && !rec.revoked && rec.kind !== "chart") { best = { tier: 2, expiresAt: 0, kind: "student" }; break; }
+    }
+  }
+  return { ...best, jkey };
+}
+// เซสชันห้องกราฟ: csession:<token> = { code?, uid?, name, pic? }
+//   code = ล็อกอินด้วยรหัส (ทีละ 1 เครื่อง ผ่าน rec.chartSession)   uid = ล็อกอินด้วย LINE
 export async function getChartSession(request, env) {
   const h = request.headers.get("authorization") || "";
   const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
@@ -121,12 +141,20 @@ export async function getChartSession(request, env) {
   const s = await env.SUKA_KV.get("csession:" + token, "json");
   if (!s) return { s: null };
   if (s.kicked) return { s: null, kicked: true };
-  const rec = await env.SUKA_KV.get("code:" + s.code, "json");
-  if (!rec || rec.revoked) return { s: null, revoked: true };
-  if (rec.chartSession !== token) {
-    await env.SUKA_KV.put("csession:" + token, JSON.stringify({ kicked: true, code: s.code }), { expirationTtl: 7 * 86400 });
-    return { s: null, kicked: true };
+  let rec = null, access = { tier: 1 }, jkey = null;
+  if (s.code) {
+    rec = await env.SUKA_KV.get("code:" + s.code, "json");
+    if (!rec || rec.revoked) return { s: null, revoked: true };
+    if (rec.chartSession !== token) {
+      await env.SUKA_KV.put("csession:" + token, JSON.stringify({ kicked: true, code: s.code }), { expirationTtl: 7 * 86400 });
+      return { s: null, kicked: true };
+    }
+    access = chartAccess(rec); jkey = s.code;
   }
-  return { s: { ...s, token }, rec, access: chartAccess(rec) };
+  if (s.uid) {
+    const ua = await uidAccess(s.uid, env);
+    if (ua.tier > access.tier || !jkey) { access = ua; jkey = ua.jkey; }
+  }
+  return { s: { ...s, token }, rec, access, jkey, skey: s.uid ? "u:" + s.uid : "c:" + s.code };
 }
 export const thDate = (t) => new Date(t + 7 * 3600 * 1000).toISOString().slice(0, 10).split("-").reverse().join("/");

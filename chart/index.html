@@ -75,6 +75,21 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}.kv b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .note{font-size:12px;color:var(--mute);padding:6px 14px 14px}
+/* timeframe + indicators */
+.tf{border:1px solid var(--line);background:#fff;border-radius:6px;height:30px;padding:0 4px;font-size:13px;color:var(--ink)}
+.fxb{position:relative;border:1px solid var(--line);background:#fff;border-radius:6px;height:30px;min-width:36px;font-weight:600;color:var(--mute);padding:0 6px}
+.fxb.on{border-color:var(--acc);color:var(--acc);background:var(--hi)}.fxb i{font-style:normal;font-size:10px;background:var(--acc);color:#fff;border-radius:99px;padding:0 4px;margin-left:2px}
+.fxpop{position:fixed;z-index:40;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:10px 12px;min-width:220px}
+.fxpop[hidden]{display:none}.fxpop h4{margin:0 0 6px;font-size:14px}.fxpop label{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px;min-height:36px}
+.fxpop input{width:18px;height:18px}
+/* register */
+.reg{flex:1;padding:16px;display:grid;place-items:start center;overflow-y:auto}
+.linebtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#06c755;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:600;font-size:16px;text-decoration:none;min-height:48px}
+.linebtn svg{width:22px;height:22px}
+.consent{font-size:12px;color:var(--mute);margin-top:8px}
+.acc{display:flex;align-items:center;gap:10px}.acc img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.lgbox{border:1px solid var(--line);border-radius:12px;padding:14px;margin:6px 0 12px;text-align:center}
+.saved{font-size:12px;color:var(--up);margin-left:6px}
 /* membership */
 @media(max-width:820px){.memb{margin-left:auto}}
 .memb{border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:8px;padding:8px 12px;min-height:40px;font-weight:500;white-space:nowrap}
@@ -208,6 +223,13 @@ body:not([data-v=chart]) #chips{display:none!important}
    <div class="acts"><button class="btn" id="exp">ส่งออก CSV</button><label class="btn" style="flex-direction:row;color:var(--ink);font-size:15px;cursor:pointer">นำเข้า CSV<input type="file" id="imp" accept=".csv,text/csv" hidden></label><span class="msg">ข้อมูลเก็บไว้ในเบราว์เซอร์เครื่องนี้ — ส่งออก CSV เก็บไว้เป็นระยะ</span></div>
   </div>
  </div></section>
+ <section class="view" id="v-reg"><div class="reg"><div class="card lockcard">
+  <h2>ลงทะเบียนฟรี เพื่อใช้เครื่องมือ</h2>
+  <p>เครื่องคำนวณล็อต RR ฟีโบ ภาพรวมตลาด และปฏิทินข่าว ใช้ฟรีหลังลงทะเบียน ระบบจะจำสินทรัพย์ ไทม์เฟรม อินดิเคเตอร์ และค่าที่กรอกไว้ให้อัตโนมัติ เปิดเครื่องไหนก็กลับมาเหมือนเดิม</p>
+  <a class="linebtn" href="/api/line/login"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.6 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>ลงทะเบียน / เข้าสู่ระบบด้วย LINE</a>
+  <p class="consent">การเข้าสู่ระบบถือว่ายินยอมให้เก็บชื่อและรูปโปรไฟล์ LINE เพื่อใช้บันทึกการตั้งค่าของคุณ</p>
+  <p class="msg">มีรหัสสมาชิกหรือรหัส VIP คอร์ส? <button class="btn" type="button" data-login>เข้าด้วยรหัส</button></p>
+ </div></div></section>
  <section class="view" id="v-tools"><div class="tools">
   <div class="card"><h2>คำนวณขนาดล็อต</h2><p>ใส่ทุน % ความเสี่ยง จุดเข้า และจุดตัดขาดทุน</p>
    <div class="f">
@@ -244,10 +266,12 @@ body:not([data-v=chart]) #chips{display:none!important}
    <div class="out"><div class="big" id="cp-o">–</div><div id="cp-d"></div></div></div>
  </div></section>
 </main>
+<div class="fxpop" id="fxpop" hidden role="dialog" aria-label="อินดิเคเตอร์"><h4>อินดิเคเตอร์ (ทุกกราฟ)</h4><div id="fxlist"></div></div>
 <div class="modal" id="mdl" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mdlT">
  <button class="mx" type="button" data-close aria-label="ปิด">×</button>
  <h2 id="mdlT">สมาชิกห้องกราฟ</h2>
  <p class="why" id="mWhy"></p>
+ <div class="lgbox" id="lgbox" hidden><a class="linebtn" href="/api/line/login"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.6 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>ลงทะเบียน / เข้าสู่ระบบด้วย LINE (ฟรี)</a><p class="consent">ใช้เครื่องมือฟรี + บันทึกการตั้งค่าอัตโนมัติ · ยินยอมให้เก็บชื่อและรูปโปรไฟล์ LINE เพื่อบันทึกการตั้งค่า</p></div>
  <div id="mAcc" hidden><div class="out" id="mAccIn"></div><div class="acts"><button class="btn" type="button" id="logout">ออกจากระบบ</button></div></div>
  <div class="plans">
   <div class="plan"><h3>ฟรี</h3><div class="pr">0 บาท</div><ul><li>กราฟ 1 จอ</li><li>เครื่องคำนวณ ภาพรวมตลาด ปฏิทินข่าว</li></ul></div>
@@ -267,7 +291,8 @@ body:not([data-v=chart]) #chips{display:none!important}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k,d){try{const v=localStorage.getItem('hk_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('hk_'+k,JSON.stringify(v))}catch(e){}}};
+let saveHook=null;
+const store={get(k,d){try{const v=localStorage.getItem('hk_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('hk_'+k,JSON.stringify(v))}catch(e){}if(saveHook)saveHook(k)}};
 
 const GROUPS=[
  ['ทองคำ & โลหะ',[['OANDA:XAUUSD','ทองคำ'],['OANDA:XAGUSD','เงิน'],['TVC:PLATINUM','แพลทินัม']]],
@@ -284,6 +309,11 @@ let syms=store.get('syms',['OANDA:XAUUSD','OANDA:XAUUSD','OANDA:XAUUSD','OANDA:X
 const IV=['60','240','D','15'];
 const LOCKI='<svg class="lk" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" fill="currentColor"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
 let mem={tier:1};
+let cfgLine=false,authed=false;
+let ivs=store.get('ivs',['60','240','D','15']);
+let stds=store.get('stds',[]);
+const TFS=[['5','M5'],['15','M15'],['60','H1'],['240','H4'],['D','D1'],['W','W1']];
+const STUDIES=[['MAExp@tv-basicstudies','EMA'],['MASimple@tv-basicstudies','SMA'],['BB@tv-basicstudies','Bollinger Bands'],['RSI@tv-basicstudies','RSI'],['Stochastic@tv-basicstudies','Stochastic'],['MACD@tv-basicstudies','MACD'],['Volume@tv-basicstudies','Volume']];
 const LICON={1:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="14" rx="2"/></svg>',2:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="14" rx="2"/><path d="M9 2v14"/></svg>',4:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="14" rx="2"/><path d="M9 2v14M2 9h14"/></svg>'};
 let act=0;
 const short=s=>s.split(':').pop();
@@ -308,7 +338,7 @@ function renderWL(){
 function makeChart(i){
  const id='tv'+i;
  if(!window.TradingView){$(id).innerHTML='<p class="note">โหลดกราฟไม่ได้ — ตรวจสอบอินเทอร์เน็ต แล้วรีเฟรชหน้า</p>';return}
- new TradingView.widget({container_id:id,autosize:true,symbol:syms[i],interval:IV[i],timezone:'Asia/Bangkok',theme:'light',style:'1',locale:'th_TH',
+ new TradingView.widget({container_id:id,autosize:true,symbol:syms[i],interval:ivs[i]||IV[i],studies:stds,timezone:'Asia/Bangkok',theme:'light',style:'1',locale:'th_TH',
   toolbar_bg:'#ffffff',enable_publishing:false,allow_symbol_change:true,hide_side_toolbar:false,withdateranges:window.innerWidth>820,save_image:true,details:false,
   backgroundColor:'#ffffff',gridColor:'rgba(0,0,0,0.06)'});
 }
@@ -316,7 +346,7 @@ function renderCharts(){
  const n=Math.min(layout,mem.tier,window.innerWidth<=820?2:4);
  if(act>=n)act=0;
  $('charts').className='charts l'+n;
- $('charts').innerHTML=Array.from({length:n},(_,i)=>`<div class="cell${i===act?' on':''}" data-c="${i}"><div class="bar">กราฟ ${i+1} · <b>${esc(short(syms[i]))}</b>${i===0?`<span class="lays" aria-label="จำนวนกราฟ">${[1,2,4].map(l=>`<button class="lb${l===n?' on':''}${l>mem.tier?' locked':''}" data-l="${l}" aria-label="${l} กราฟ${l>mem.tier?' (สำหรับสมาชิก)':''}" title="${l} กราฟ${l>mem.tier?' · สมาชิก':''}">${LICON[l]}${l>mem.tier?LOCKI:''}</button>`).join('')}</span>`:'<span style="margin-left:auto">แตะเพื่อเลือก</span>'}</div><div class="tv" id="tv${i}"></div></div>`).join('');
+ $('charts').innerHTML=Array.from({length:n},(_,i)=>`<div class="cell${i===act?' on':''}" data-c="${i}"><div class="bar">กราฟ ${i+1} · <b>${esc(short(syms[i]))}</b><select class="tf" data-c="${i}" aria-label="ไทม์เฟรม กราฟ ${i+1}">${TFS.map(([v,l])=>`<option value="${v}"${(ivs[i]||IV[i])===v?' selected':''}>${l}</option>`).join('')}</select>${i===0?`<button class="fxb${stds.length?' on':''}" type="button" data-fx aria-label="อินดิเคเตอร์">ƒx${stds.length?`<i>${stds.length}</i>`:''}</button><span class="lays" aria-label="จำนวนกราฟ">${[1,2,4].map(l=>`<button class="lb${l===n?' on':''}${l>mem.tier?' locked':''}" data-l="${l}" aria-label="${l} กราฟ${l>mem.tier?' (สำหรับสมาชิก)':''}" title="${l} กราฟ${l>mem.tier?' · สมาชิก':''}">${LICON[l]}${l>mem.tier?LOCKI:''}</button>`).join('')}</span>`:'<span style="margin-left:auto">แตะเพื่อเลือก</span>'}</div><div class="tv" id="tv${i}"></div></div>`).join('');
  for(let i=0;i<n;i++)makeChart(i);
  renderTA();
 }
@@ -365,9 +395,11 @@ let calDone=false;
 
 function route(){
  const v=['chart','market','calendar','journal','tools'].includes(location.hash.slice(1))?location.hash.slice(1):'chart';
- document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ const gated=cfgLine&&!authed&&(v==='market'||v==='calendar'||v==='tools');
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===(gated?'v-reg':'v-'+v)));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
  document.body.dataset.v=v;
+ if(gated)return;
  if(v==='market'&&!mkDone)market('ov');
  if(v==='calendar'&&!calDone){calDone=true;embed($('cal'),'events',{importanceFilter:'0,1',countryFilter:'us,eu,gb,jp,cn,au,th'})}
 }
@@ -552,14 +584,57 @@ function api(path,opt={}){
 }
 const thd=t=>t?new Date(t).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
 function setMem(m){
- const before=mem.tier;
- mem=m&&m.ok?{tier:m.tier||1,name:m.name,expiresAt:m.expiresAt,kind:m.kind,token:ctoken}:{tier:1};
+ const before=mem.tier,wasAuthed=authed;
+ mem=m&&m.ok?{tier:m.tier||1,name:m.name,pic:m.pic,via:m.via,expiresAt:m.expiresAt,kind:m.kind,expired:m.expired,token:ctoken}:{tier:1};
+ authed=!!(m&&m.ok);
  const b=$('memb');
  if(mem.tier>1){b.textContent=(mem.kind==='student'?'นักเรียน':'สมาชิก')+' '+mem.tier+' จอ';b.classList.add('on')}
- else{b.textContent=ctoken&&m&&m.expired?'สมาชิกหมดอายุ':'เข้าสู่ระบบสมาชิก';b.classList.remove('on')}
+ else if(authed){b.textContent=mem.expired?'สมาชิกหมดอายุ':'บัญชีฟรี';b.classList.add('on')}
+ else{b.textContent=cfgLine?'ลงทะเบียน / เข้าสู่ระบบ':'เข้าสู่ระบบสมาชิก';b.classList.remove('on')}
  if(before!==mem.tier)renderCharts();
  gateJournal();
+ if(authed&&!wasAuthed)pullState();
+ route();
 }
+// ---- auto-save settings to account ----
+const SKEYS=['syms','ivs','stds','layout','mine','calc'];
+let stateReady=false,stTimer=null;
+saveHook=k=>{if(!SKEYS.includes(k)||!authed||!stateReady)return;clearTimeout(stTimer);stTimer=setTimeout(pushState,800)};
+function curState(){return{syms,ivs,stds,layout,mine,calc:store.get('calc',[]),at:Date.now()}}
+async function pushState(){const r=await api('state',{method:'PUT',body:JSON.stringify({state:curState()})});if(r.kicked)kicked(r.error)}
+async function pullState(){
+ stateReady=false;
+ const r=await api('state');
+ if(!r.ok){if(r.kicked)kicked(r.error);return}
+ const st=r.state;
+ if(st&&typeof st==='object'){
+  const arr=(x,n)=>Array.isArray(x)?x.slice(0,n).map(String):null;
+  syms=arr(st.syms,4)||syms;while(syms.length<4)syms.push('OANDA:XAUUSD');
+  ivs=arr(st.ivs,4)||ivs;stds=(arr(st.stds,8)||stds).filter(x=>STUDIES.some(z=>z[0]===x));
+  layout=[1,2,4].includes(+st.layout)?+st.layout:layout;mine=arr(st.mine,50)||mine;
+  for(const k of ['syms','ivs','stds','layout','mine'])localStorage.setItem('hk_'+k,JSON.stringify({syms,ivs,stds,layout,mine}[k]));
+  if(Array.isArray(st.calc)){localStorage.setItem('hk_calc',JSON.stringify(st.calc));for(const [id,v] of st.calc){const el=$(String(id));if(el&&el.closest('.tools'))el.value=String(v)}calc()}
+  renderWL();renderCharts();
+ }
+ stateReady=true;
+ if(!st)pushState();
+}
+document.addEventListener('change',e=>{
+ const t=e.target.closest('.tf');
+ if(t){const i=+t.dataset.c;ivs[i]=t.value;store.set('ivs',ivs);makeChart(i);return}
+ const f=e.target.closest('#fxlist input');
+ if(f){stds=[...document.querySelectorAll('#fxlist input:checked')].map(x=>x.value);store.set('stds',stds);renderCharts();openFx()}
+});
+function openFx(){
+ const b=document.querySelector('[data-fx]');if(!b)return;
+ $('fxlist').innerHTML=STUDIES.map(([v,l])=>`<label><input type="checkbox" value="${v}"${stds.includes(v)?' checked':''}>${l}</label>`).join('');
+ const r=b.getBoundingClientRect(),p=$('fxpop');p.hidden=false;
+ p.style.top=(r.bottom+6)+'px';p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-fx]')){e.stopPropagation();if($('fxpop').hidden)openFx();else $('fxpop').hidden=true;return}
+ if(!e.target.closest('#fxpop'))$('fxpop').hidden=true;
+},true);
 function gateJournal(){
  const ok=mem.tier>=2;$('jlock').hidden=ok;$('jr').hidden=!ok;$('jr').style.display=ok?'':'none';
  if(ok)pullTrades();
@@ -577,11 +652,19 @@ async function pushTrades(){
  const r=await api('journal',{method:'PUT',body:JSON.stringify({trades})});
  if(!r.ok){$('tMsg').textContent='บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ: '+(r.error||'');$('tMsg').className='msg dn';if(r.kicked)kicked(r.error)}
 }
-function kicked(msg){ctoken='';store.set('ctoken','');pulled=false;setMem(null);openMdl(msg||'ออกจากระบบแล้ว')}
+function kicked(msg){ctoken='';store.set('ctoken','');pulled=false;stateReady=false;setMem(null);openMdl(msg||'ออกจากระบบแล้ว')}
 function openMdl(why){
  $('mWhy').textContent=why||'';
- const isMem=mem.tier>1;$('mAcc').hidden=!isMem;$('lf').hidden=isMem;
- if(isMem)$('mAccIn').innerHTML=`<div class="kv"><span>ชื่อ</span><b>${esc(mem.name||'')}</b></div><div class="kv"><span>สิทธิ์</span><b>${mem.kind==='student'?'นักเรียนคอร์ส · ':''}กราฟ ${mem.tier} จอ + บันทึกเทรด</b></div>`+(mem.expiresAt?`<div class="kv"><span>ใช้ได้ถึง</span><b>${esc(thd(mem.expiresAt))}</b></div>`:'');
+ const isMem=mem.tier>1;
+ $('lgbox').hidden=!cfgLine||authed;
+ $('mAcc').hidden=!authed;$('lf').hidden=isMem;
+ $('mdlT').textContent=authed?'บัญชีของฉัน':'สมาชิกห้องกราฟ';
+ if(authed){
+  const pic=/^https:\/\//.test(mem.pic||'')?`<img src="${esc(mem.pic)}" alt="">`:'';
+  $('mAccIn').innerHTML=`<div class="acc">${pic}<div><b>${esc(mem.name||'')}</b><div class="msg">${mem.via==='line'?'เข้าสู่ระบบด้วย LINE':'เข้าสู่ระบบด้วยรหัส'} · บันทึกการตั้งค่าอัตโนมัติ</div></div></div>`+
+   `<div class="kv" style="margin-top:8px"><span>สิทธิ์</span><b>${isMem?(mem.kind==='student'?'นักเรียนคอร์ส · ':'')+'กราฟ '+mem.tier+' จอ + บันทึกเทรด':'ฟรี · กราฟ 1 จอ + เครื่องมือ'}</b></div>`+
+   (mem.expiresAt?`<div class="kv"><span>ใช้ได้ถึง</span><b>${esc(thd(mem.expiresAt))}</b></div>`:'')+(mem.expired?'<div class="kv"><span>สถานะ</span><b class="dn">สมาชิกหมดอายุ</b></div>':'');
+ }
  $('mdl').hidden=false;
 }
 function closeMdl(){$('mdl').hidden=true}
@@ -592,7 +675,7 @@ async function doLogin(){
  const r=await api('login',{method:'POST',body:JSON.stringify({name,code})});
  $('lBtn').disabled=false;
  if(!r.ok){$('lMsg').textContent=r.error||'เข้าสู่ระบบไม่สำเร็จ';$('lMsg').className='msg dn';return}
- ctoken=r.token;store.set('ctoken',ctoken);pulled=false;
+ ctoken=r.token;store.set('ctoken',ctoken);pulled=false;authed=false;stateReady=false;
  $('lMsg').textContent='';setMem(r);closeMdl();
 }
 document.addEventListener('click',e=>{
@@ -600,11 +683,15 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-close]')||e.target.id==='mdl'){closeMdl();return}
  if(e.target.closest('[data-up]')){openMdl('');return}
  if(e.target.closest('[data-login]')){openMdl('');$('l-name').focus();return}
- if(e.target.closest('#logout')){api('me',{method:'DELETE'});ctoken='';store.set('ctoken','');pulled=false;setMem(null);closeMdl()}
+ if(e.target.closest('#logout')){api('me',{method:'DELETE'});ctoken='';store.set('ctoken','');pulled=false;stateReady=false;setMem(null);closeMdl()}
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mdl').hidden)closeMdl()});
 gateJournal();
-if(ctoken)api('me').then(r=>{if(r.kicked)kicked(r.error);else{if(!r.ok&&r.error==='ไม่ได้เข้าสู่ระบบ'){ctoken='';store.set('ctoken','')}setMem(r)}});
+{const h=location.hash;
+ if(/^#lt=[0-9a-f]{48}$/.test(h)){ctoken=h.slice(4);store.set('ctoken',ctoken);history.replaceState(null,'',location.pathname+'#tools')}
+ else if(h==='#lerr'){history.replaceState(null,'',location.pathname+'#chart');setTimeout(()=>openMdl('เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองใหม่อีกครั้ง'),300)}}
+api('config').then(c=>{cfgLine=!!(c&&c.lineLogin);if(!authed)setMem(null);
+ if(ctoken)api('me').then(r=>{if(r.kicked)kicked(r.error);else{if(!r.ok&&r.error==='ไม่ได้เข้าสู่ระบบ'){ctoken='';store.set('ctoken','')}setMem(r)}});});
 
 renderWL();renderCharts();route();
 setTimeout(()=>dispatchEvent(new Event('resize')),1500);setTimeout(()=>dispatchEvent(new Event('resize')),4000);

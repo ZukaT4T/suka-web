@@ -19,7 +19,7 @@ export async function onRequest({ request, env }) {
   if (r.kicked) return json({ ok: false, kicked: true, error: "เข้าสู่ระบบจากเครื่องอื่นแล้ว" }, 401);
   if (!r.s) return bad("ไม่ได้เข้าสู่ระบบ", 401);
   if (r.access.tier < 2) return bad(r.access.why === "expired" ? "สมาชิกหมดอายุแล้ว" : "บันทึกเทรดใช้ได้เฉพาะสมาชิก", 403);
-  const key = "cjournal:" + r.s.code;
+  const key = "cjournal:" + r.jkey;
   if (request.method === "GET") return json({ ok: true, trades: (await env.SUKA_KV.get(key, "json")) || [] });
   if (request.method === "PUT") {
     const body = await readJSON(request);
