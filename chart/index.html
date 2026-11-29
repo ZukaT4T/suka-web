@@ -52,7 +52,10 @@ aside{width:250px;flex:none;background:var(--panel);border-right:1px solid var(-
 .charts.l2{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}
 .charts.l4{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
 .cell{display:flex;flex-direction:column;background:#fff;min-height:0}
-.cell .bar{display:flex;align-items:center;gap:8px;padding:4px 10px;font-size:13px;color:var(--mute);border-bottom:2px solid transparent;cursor:pointer}
+.lays{margin-left:auto;display:flex;gap:4px}
+.lb{border:1px solid var(--line);background:#fff;border-radius:6px;width:36px;height:30px;display:grid;place-items:center;padding:0;color:var(--mute)}
+.lb.on{background:var(--hi);border-color:var(--acc);color:var(--acc)}.lb svg{width:18px;height:18px}
+.cell .bar{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 10px;font-size:13px;color:var(--mute);border-bottom:2px solid transparent;cursor:pointer}
 .cell.on .bar{border-bottom-color:var(--acc);color:var(--ink)}
 .cell .tv{flex:1;min-height:0;position:relative}.cell .tv>div,.cell .tv iframe{position:absolute!important;inset:0;width:100%!important;height:100%!important}
 .side{width:320px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto}
@@ -113,10 +116,10 @@ body:not([data-v=chart]) #chips{display:none!important}
 @media(max-width:600px){.day{min-height:54px;padding:3px}.day b{font-size:11px}.day small{display:none}.f3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.f3 .w2{grid-column:1/-1}
  .list thead{display:none}.list tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-bottom:1px solid var(--line)}.list td{border:0;padding:2px 4px}.list td.n{text-align:left}.list td.hm{display:none}}
 @media(max-width:820px){
- aside{display:none}#chips{display:flex}#lay button[data-l="4"]{display:none}#lay{margin-left:auto}
+ aside{display:none}#chips{display:flex}.lb[data-l="4"]{display:none}.lb[data-l="2"] svg{transform:rotate(90deg)}
  .charts.l2{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr)}
  .charts{min-height:0;height:calc(100svh - 8px);flex:none}
- .cell .bar{padding:2px 10px;font-size:12px}
+ .cell .bar{padding:3px 8px;font-size:12px}
  header{gap:8px}.ctas{order:4;flex-basis:100%}.cta{flex:1;justify-content:center}.search{order:3;max-width:none;flex-basis:100%}nav{order:2;margin-left:auto}
  #v-chart{flex-direction:column}
  .side{display:flex;width:auto;border:0}
@@ -129,7 +132,6 @@ body:not([data-v=chart]) #chips{display:none!important}
  <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ห้องกราฟ <small class="by">by สุขาสอนเทรด</small></span></div>
  <form class="search" id="sf"><input id="q" placeholder="ค้นหา เช่น XAUUSD, BTCUSDT, SET:PTT" autocomplete="off" aria-label="ค้นหาสินทรัพย์"><button>เปิด</button></form>
  <nav id="nav"><a href="#chart">กราฟ</a><a href="#market">ภาพรวมตลาด</a><a href="#calendar">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด</a><a href="#tools">เครื่องคำนวณ</a></nav>
- <div class="seg" id="lay" aria-label="จำนวนกราฟ"><button data-l="1">1 กราฟ</button><button data-l="2">2</button><button data-l="4">4</button></div>
  <div class="ctas"><a class="cta gold" href="https://www.สุขาสอนเทรด.com/">ดูคอร์ส<span class="lg">เทรดทอง</span></a><a class="cta line" href="https://lin.ee/qyLgapx"><span class="lg">แอด </span>LINE @zuka</a></div>
 </header>
 <div id="tape"></div>
@@ -233,6 +235,7 @@ let mine=store.get('mine',[]);
 let layout=store.get('layout',1);
 let syms=store.get('syms',['OANDA:XAUUSD','OANDA:XAUUSD','OANDA:XAUUSD','OANDA:XAUUSD']);
 const IV=['60','240','D','15'];
+const LICON={1:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="14" rx="2"/></svg>',2:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="14" rx="2"/><path d="M9 2v14"/></svg>',4:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="14" rx="2"/><path d="M9 2v14M2 9h14"/></svg>'};
 let act=0;
 const short=s=>s.split(':').pop();
 
@@ -264,9 +267,8 @@ function renderCharts(){
  const n=window.innerWidth<=820?Math.min(layout,2):layout;
  if(act>=n)act=0;
  $('charts').className='charts l'+n;
- $('charts').innerHTML=Array.from({length:n},(_,i)=>`<div class="cell${i===act?' on':''}" data-c="${i}"><div class="bar">กราฟ ${i+1} · <b>${esc(short(syms[i]))}</b>${n>1?'<span style="margin-left:auto">แตะเพื่อเลือก</span>':''}</div><div class="tv" id="tv${i}"></div></div>`).join('');
+ $('charts').innerHTML=Array.from({length:n},(_,i)=>`<div class="cell${i===act?' on':''}" data-c="${i}"><div class="bar">กราฟ ${i+1} · <b>${esc(short(syms[i]))}</b>${i===0?`<span class="lays" aria-label="จำนวนกราฟ">${[1,2,4].map(l=>`<button class="lb${l===layout?' on':''}" data-l="${l}" aria-label="${l} กราฟ" title="${l} กราฟ">${LICON[l]}</button>`).join('')}</span>`:'<span style="margin-left:auto">แตะเพื่อเลือก</span>'}</div><div class="tv" id="tv${i}"></div></div>`).join('');
  for(let i=0;i<n;i++)makeChart(i);
- document.querySelectorAll('#lay button').forEach(b=>b.classList.toggle('on',+b.dataset.l===layout));
  renderTA();
 }
 function renderTA(){
@@ -285,9 +287,9 @@ document.addEventListener('click',e=>{
  const del=e.target.closest('[data-del]');
  if(del){e.stopPropagation();mine=mine.filter(s=>s!==del.dataset.del);store.set('mine',mine);renderWL();return}
  const r=e.target.closest('[data-s]');if(r){setSym(r.dataset.s);return}
+ const l=e.target.closest('.lb');if(l){layout=+l.dataset.l;store.set('layout',layout);renderCharts();if(window.innerWidth<=820)$('charts').scrollIntoView({behavior:'smooth'});return}
  const c=e.target.closest('.cell .bar');
  if(c){act=+c.parentNode.dataset.c;document.querySelectorAll('.cell').forEach((x,i)=>x.classList.toggle('on',i===act));renderTA();renderWL();return}
- const l=e.target.closest('#lay button');if(l){layout=+l.dataset.l;store.set('layout',layout);renderCharts();if(window.innerWidth<=820)$('charts').scrollIntoView({behavior:'smooth'});return}
  const m=e.target.closest('#mk button');if(m)market(m.dataset.m);
 });
 document.addEventListener('submit',e=>{
@@ -314,7 +316,7 @@ function route(){
  const v=['chart','market','calendar','journal','tools'].includes(location.hash.slice(1))?location.hash.slice(1):'chart';
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
- $('lay').style.display=v==='chart'?'':'none';document.body.dataset.v=v;
+ document.body.dataset.v=v;
  if(v==='market'&&!mkDone)market('ov');
  if(v==='calendar'&&!calDone){calDone=true;embed($('cal'),'events',{importanceFilter:'0,1',countryFilter:'us,eu,gb,jp,cn,au,th'})}
 }
