@@ -4,3 +4,5 @@
   Cache-Control: no-cache
 /admin/*
   Cache-Control: no-cache
+/chart/*
+  Cache-Control: no-cache
