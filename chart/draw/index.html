@@ -234,8 +234,7 @@ const chart=LightweightCharts.createChart($('chart'),{autoSize:true,
  layout:{background:{color:'#ffffff'},textColor:'#131722',fontFamily:'Inter Tight, IBM Plex Sans Thai, sans-serif'},
  grid:{vertLines:{visible:false},horzLines:{visible:false}},
  rightPriceScale:{borderColor:'#e2e5ea'},timeScale:{borderColor:'#e2e5ea',timeVisible:true,secondsVisible:false,rightOffset:8},
- crosshair:{mode:0},localization:{locale:'th-TH'},
- watermark:{visible:true,text:'#สุขาสอนเทรด',fontSize:44,fontFamily:'IBM Plex Sans Thai, sans-serif',fontStyle:'600',color:'rgba(19,23,34,.06)',horzAlign:'center',vertAlign:'center'}});
+ crosshair:{mode:0},localization:{locale:'th-TH'}});
 const series=chart.addCandlestickSeries({upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'});
 const emaSeries={};
 for(const [n,c] of EMAS)emaSeries[n]=chart.addLineSeries({color:c,lineWidth:1.5,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
