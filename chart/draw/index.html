@@ -147,7 +147,7 @@ let bars=[],ws=null,loadingMore=false,noMore=false;
 // ---------- chart ----------
 const chart=LightweightCharts.createChart($('chart'),{autoSize:true,
  layout:{background:{color:'#ffffff'},textColor:'#131722',fontFamily:'Inter Tight, IBM Plex Sans Thai, sans-serif'},
- grid:{vertLines:{color:'rgba(0,0,0,.04)'},horzLines:{color:'rgba(0,0,0,.04)'}},
+ grid:{vertLines:{visible:false},horzLines:{visible:false}},
  rightPriceScale:{borderColor:'#e2e5ea'},timeScale:{borderColor:'#e2e5ea',timeVisible:true,secondsVisible:false,rightOffset:8},
  crosshair:{mode:0},localization:{locale:'th-TH'}});
 const series=chart.addCandlestickSeries({upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'});
@@ -159,7 +159,7 @@ const STO=[5,3,3];
 chart.applyOptions({rightPriceScale:{minimumWidth:78}});
 const stoChart=LightweightCharts.createChart($('stoc'),{autoSize:true,
  layout:{background:{color:'#ffffff'},attributionLogo:false,textColor:'#131722',fontFamily:'Inter Tight, IBM Plex Sans Thai, sans-serif'},
- grid:{vertLines:{color:'rgba(0,0,0,.04)'},horzLines:{color:'rgba(0,0,0,.04)'}},
+ grid:{vertLines:{visible:false},horzLines:{visible:false}},
  rightPriceScale:{borderColor:'#e2e5ea',minimumWidth:78,scaleMargins:{top:.12,bottom:.08}},
  timeScale:{visible:false,rightOffset:8},crosshair:{mode:0},localization:{locale:'th-TH'}});
 const fix100=()=>({priceRange:{minValue:0,maxValue:100}});
