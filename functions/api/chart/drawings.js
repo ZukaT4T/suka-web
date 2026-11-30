@@ -13,6 +13,7 @@ function clean(it) {
   if (pts.length < need) return null;
   const out = { id: String(it.id || "").slice(0, 24) || Math.random().toString(36).slice(2, 10), type: it.type, pts: pts.slice(0, need) };
   if (/^#[0-9a-fA-F]{6}$/.test(it.color || "")) out.color = it.color;
+  if ([1, 2, 3].includes(it.w)) out.w = it.w;
   if (it.type === "text") out.text = String(it.text || "").slice(0, 80);
   return out;
 }
