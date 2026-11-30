@@ -107,7 +107,7 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .pr{font:700 24px "Inter Tight","IBM Plex Sans Thai",sans-serif}.pr small{font-size:13px;color:var(--mute);font-weight:400}
 .lnk{text-align:center;text-decoration:none;display:block}
 .how{margin:10px 0;font-size:14px}.how summary{cursor:pointer;font-weight:500;min-height:32px}.how ol{padding-left:20px;margin:6px 0}
-.lform{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+.lform{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:14px;margin:6px 0 14px;background:var(--soft)}
 .lform h3{grid-column:1/-1}.lform .msg{grid-column:1/-1}
 .jlock{flex:1;padding:16px;display:grid;place-items:start center;overflow-y:auto}.jlock[hidden]{display:none}
 .lockcard{max-width:520px;text-align:center;margin-top:24px}.lockcard p{font-size:15px}
@@ -272,17 +272,18 @@ body:not([data-v=chart]) #chips{display:none!important}
  <h2 id="mdlT">สมาชิกห้องกราฟ</h2>
  <p class="why" id="mWhy"></p>
  <div class="lgbox" id="lgbox" hidden><a class="linebtn" href="/api/line/login"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.6 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>ลงทะเบียน / เข้าสู่ระบบด้วย LINE (ฟรี)</a><p class="consent">ใช้เครื่องมือฟรี + บันทึกการตั้งค่าอัตโนมัติ · ยินยอมให้เก็บชื่อและรูปโปรไฟล์ LINE เพื่อบันทึกการตั้งค่า</p></div>
+ <form id="lf" class="lform"><h3>นักเรียนคอร์ส 1,490 / ไพรเวท / สมาชิก: เข้าสู่ระบบด้วยรหัส</h3>
+  <label>รหัส VIP หรือรหัสสมาชิก<input id="l-code" placeholder="SUKA-XXXX หรือ CHART-XXXX" autocapitalize="characters" autocomplete="off" required></label>
+  <label>ชื่อเล่น (ไม่บังคับ)<input id="l-name" autocomplete="nickname"></label>
+  <button class="pri" id="lBtn">เข้าสู่ระบบ</button><span class="msg" id="lMsg">ใช้รหัสเดียวกับที่เข้าห้องเรียน 48 EP · ลืมรหัส พิมพ์ "ขอรหัส" ในแชต LINE @zuka</span></form>
  <div id="mAcc" hidden><div class="out" id="mAccIn"></div><div class="acts"><button class="btn" type="button" id="logout">ออกจากระบบ</button></div></div>
  <div class="plans">
   <div class="plan"><h3>ฟรี</h3><div class="pr">0 บาท</div><ul><li>กราฟสูงสุด 4 จอ (มือถือ 2 จอ)</li><li>เครื่องคำนวณ ภาพรวมตลาด ปฏิทินข่าว</li><li>จำการตั้งค่าอัตโนมัติ</li></ul></div>
   <div class="plan best"><h3>สมาชิก</h3><div class="pr">99 บาท<small>/30 วัน</small></div><ul><li>บันทึกการเทรดทุกไม้</li><li>ปฏิทินเทรด กำไร/ขาดทุนรายวัน</li><li>สถิติ Win rate, Profit factor ใช้ได้ทุกเครื่อง</li></ul><a class="pri lnk" id="buy99" href="#">สมัคร 99 บาท</a></div>
  </div>
  <p class="msg">นักเรียนคอร์สออนไลน์ 1,490 และนักเรียนไพรเวท: ใช้บันทึกการเทรดฟรี เข้าด้วย LINE เดียวกับที่สมัครเรียน หรือรหัส VIP เดิม</p>
- <details class="how"><summary>วิธีสมัคร</summary><ol><li>โอน 99 บาท เข้า ธ.กสิกรไทย 746-2-43028-5 ชื่อ ปุญภัช ภูธาราพงษ์</li><li>ส่งรูปสลิปในแชต LINE @zuka</li><li>ระบบส่งรหัสสมาชิกให้ทันที นำมากรอกด้านล่าง (โอนซ้ำด้วย LINE เดิม = ต่ออายุอีก 30 วัน)</li></ol></details>
- <form id="lf" class="lform"><h3>มีรหัสแล้ว? เข้าสู่ระบบ</h3>
-  <label>ชื่อ<input id="l-name" autocomplete="name" required></label>
-  <label>รหัส<input id="l-code" placeholder="CHART-XXXX หรือ SUKA-XXXX" autocapitalize="characters" autocomplete="off" required></label>
-  <button class="pri" id="lBtn">เข้าสู่ระบบ</button><span class="msg" id="lMsg"></span></form>
+ <details class="how"><summary>วิธีสมัคร</summary><ol><li>โอน 99 บาท เข้า ธ.กสิกรไทย 746-2-43028-5 ชื่อ ปุญภัช ภูธาราพงษ์</li><li>ส่งรูปสลิปในแชต LINE @zuka</li><li>ระบบส่งรหัสสมาชิกให้ทันที นำมากรอกช่องด้านบน (โอนซ้ำด้วย LINE เดิม = ต่ออายุอีก 30 วัน)</li></ol></details>
+
 </div></div>
 
 <script src="https://s3.tradingview.com/tv.js"></script>
@@ -667,7 +668,7 @@ function openMdl(why){
 function closeMdl(){$('mdl').hidden=true}
 async function doLogin(){
  const name=$('l-name').value.trim(),code=$('l-code').value.trim();
- if(!name||!code)return;
+ if(!code)return;
  $('lBtn').disabled=true;$('lMsg').textContent='กำลังตรวจรหัส…';$('lMsg').className='msg';
  const r=await api('login',{method:'POST',body:JSON.stringify({name,code})});
  $('lBtn').disabled=false;
@@ -679,7 +680,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#memb')){openMdl('');return}
  if(e.target.closest('[data-close]')||e.target.id==='mdl'){closeMdl();return}
  if(e.target.closest('[data-up]')){openMdl('');return}
- if(e.target.closest('[data-login]')){openMdl('');$('l-name').focus();return}
+ if(e.target.closest('[data-login]')){openMdl('');$('l-code').focus();return}
  if(e.target.closest('#logout')){api('me',{method:'DELETE'});ctoken='';store.set('ctoken','');pulled=false;stateReady=false;setMem(null);closeMdl()}
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mdl').hidden)closeMdl()});
