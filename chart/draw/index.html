@@ -198,11 +198,13 @@ function ny(u){const k=Math.floor(u/3600);let v=nyC.get(k);if(v)return v;
  const o={};for(const p of NYF.formatToParts(new Date(k*3600000)))o[p.type]=p.value;
  const loc=Date.UTC(+o.year,+o.month-1,+o.day,+o.hour,+o.minute)/1000;v={off:loc-k*3600,dow:o.weekday,h:+o.hour};nyC.set(k,v);return v}
 function closedNY(u){const n=ny(u);return n.h===17||(n.dow==='Fri'&&n.h>=17)||n.dow==='Sat'||(n.dow==='Sun'&&n.h<18)}
-function bucketNY(u,span){const n=ny(u),loc=u+n.off,anc=Math.floor((loc-61200)/86400)*86400+61200;return anc+Math.floor((loc-anc)/span)*span-n.off}
+function bucketNY(u,span){const n=ny(u),loc=u+n.off;
+ if(span===604800){const a=Math.floor((loc-147600)/604800)*604800+147600;return a+172800-n.off} // สัปดาห์ OANDA: ศุกร์ 17:00 NY ถึงศุกร์ถัดไป (ป้ายเวลา = อาทิตย์ 17:00 NY)
+ const anc=Math.floor((loc-61200)/86400)*86400+61200;return anc+Math.floor((loc-anc)/span)*span-n.off}
 const isOanda=()=>SYMS[symI].m==='f';
-const aggMode=()=>isOanda()&&(tf[0]==='4h'||tf[0]==='1d');
-const spanOf=()=>tf[0]==='4h'?14400:86400;
-function oFilter(a){return isOanda()&&tf[0]!=='1w'?a.filter(b=>!closedNY(b.time-TZ)):a}
+const aggMode=()=>isOanda()&&(tf[0]==='4h'||tf[0]==='1d'||tf[0]==='1w');
+const spanOf=()=>tf[0]==='4h'?14400:tf[0]==='1w'?604800:86400;
+function oFilter(a){return isOanda()?a.filter(b=>!closedNY(b.time-TZ)):a}
 function agg(hrs){const out=[],span=spanOf();let cur=null;
  for(const h of hrs){const t=bucketNY(h.time-TZ,span)+TZ;
   if(cur&&cur.time===t){if(h.high>cur.high)cur.high=h.high;if(h.low<cur.low)cur.low=h.low;cur.close=h.close}
@@ -220,9 +222,11 @@ async function rawK(interval,end){
 // โหมดรวมแท่ง: ดึงแท่ง 1 ชม. หลายหน้าแล้วรวมเป็น H4/D1 แบบ OANDA
 async function fetchK(end){
  if(!aggMode())return oFilter(await rawK(tf[0],end));
- let all=[],e=end;const pages=tf[0]==='1d'?5:3;
- for(let i=0;i<pages;i++){const k=await rawK('1h',e);if(!k.length)break;all=k.concat(all);e=(k[0].time-TZ)*1000-1;if(k.length<1500)break}
- return oFilter(all);
+ // ดึงหลายหน้าพร้อมกัน (หน้าละ 1,500 ชม.)
+ const pages=tf[0]==='1w'?8:tf[0]==='1d'?5:3,e0=end||Date.now(),H=1500*3600000;
+ const res=await Promise.all(Array.from({length:pages},(_,i)=>rawK('1h',e0-i*H)));
+ const m=new Map();for(const k of res)for(const b of k)m.set(b.time,b);
+ return oFilter([...m.values()].sort((a,b)=>a.time-b.time));
 }
 let loadId=0;
 async function load(){
@@ -263,7 +267,7 @@ function openWS(my){
   let d;try{d=JSON.parse(ev.data)}catch(e){return}
   const k=d.k;if(!k)return;
   let b={time:Math.floor(k.t/1000)+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c};
-  if(isOanda()&&tf[0]!=='1w'&&closedNY(b.time-TZ))return;
+  if(isOanda()&&closedNY(b.time-TZ))return;
   if(A){const lh=hours[hours.length-1];
    if(lh&&b.time===lh.time)hours[hours.length-1]=b;else if(!lh||b.time>lh.time)hours.push(b);else return;
    const t=bucketNY(b.time-TZ,spanOf())+TZ;let nb=null;
