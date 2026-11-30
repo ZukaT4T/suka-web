@@ -366,6 +366,7 @@ document.addEventListener('click',e=>{
  const del=e.target.closest('[data-del]');
  if(del){e.stopPropagation();mine=mine.filter(s=>s!==del.dataset.del);store.set('mine',mine);renderWL();return}
  const r=e.target.closest('[data-s]');if(r){setSym(r.dataset.s);return}
+ const l=e.target.closest('.lb');
  if(l){layout=+l.dataset.l;store.set('layout',layout);renderCharts();if(window.innerWidth<=820)$('charts').scrollIntoView({behavior:'smooth'});return}
  const c=e.target.closest('.cell .bar');
  if(c){act=+c.parentNode.dataset.c;document.querySelectorAll('.cell').forEach((x,i)=>x.classList.toggle('on',i===act));renderTA();renderWL();return}
