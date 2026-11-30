@@ -159,6 +159,10 @@ async function handleEvent(ev, env) {
   const userId = ev.source?.userId || "";
   if (ev.message?.type === "text") {
     const t = norm(ev.message.text);
+    // ลูกค้า IB: "ต่อIB 12345678" -> ส่งคำขอให้แอดมินตรวจ
+    const ibm = t.match(/^(?:ต่อ|ขอ|ขอสิทธิ์)?ib(?:ฟรี)?[:：#\-]?(\d{5,15})$/);
+    if (ibm) return ibRequest(ev, env, userId, ibm[1]);
+    if (IB_WORDS.includes(t)) return reply(ev.replyToken, env, IB_INFO);
     if (CHART_RESEND_WORDS.includes(t)) return resendChartCode(ev, env, userId);
     if (CHART_WORDS.includes(t) || CHART_PICK_WORDS.includes(t)) return reply(ev.replyToken, env, CHART_INFO);
     if (RESEND_WORDS.includes(t)) return resendCode(ev, env, userId);
@@ -348,6 +352,29 @@ async function resendChartCode(ev, env, userId) {
     `รหัสสมาชิกห้องกราฟ: ${code}\n` + (rec.usedBy ? `ชื่อที่ใช้: ${rec.usedBy}\n` : "") +
     (live ? `ใช้ได้ถึง ${thDate(rec.expiresAt)}` : `หมดอายุแล้วเมื่อ ${thDate(rec.expiresAt)} — โอน 99 บาทแล้วส่งสลิป เพื่อต่ออายุรหัสเดิมค่ะ`) +
     `\n\nเข้าใช้ที่ ${CHART_URL}`, code);
+}
+
+const IB_WORDS = ["ต่อib", "ib", "ibฟรี", "ขอสิทธิ์ib", "สิทธิ์ib", "ลูกค้าib"];
+const IB_INFO = "ลูกค้าที่ต่อ IB สายงานสุขา ใช้บันทึกการเทรด + ปฏิทินเทรดในห้องกราฟฟรีตลอดค่ะ 🎉\n\nพิมพ์คำว่า ต่อIB ตามด้วยเลขบัญชีเทรด เช่น\nต่อIB 12345678\n\nแอดมินตรวจแล้วจะแจ้งกลับในแชตนี้ จากนั้นเข้าห้องกราฟ zuka-t4tacademy.com/chart ด้วยปุ่มเข้าสู่ระบบ LINE ได้เลยค่ะ";
+async function ibRequest(ev, env, userId, acct) {
+  if (!userId) return;
+  if (await env.SUKA_KV.get("ibuser:" + userId)) return reply(ev.replyToken, env, "บัญชี LINE นี้ได้สิทธิ์ลูกค้า IB แล้วค่ะ ✅\nเข้าห้องกราฟ zuka-t4tacademy.com/chart แล้วกดเข้าสู่ระบบด้วย LINE ใช้บันทึกการเทรดได้เลยค่ะ");
+  const owner = await env.SUKA_KV.get("ibacct:" + acct);
+  if (owner && owner !== userId) return reply(ev.replyToken, env, "เลขบัญชีเทรดนี้ถูกใช้ขอสิทธิ์กับ LINE อื่นแล้วค่ะ ถ้าเป็นบัญชีของคุณ รบกวนพิมพ์แจ้งแอดมินในแชตนี้ได้เลยนะคะ 🙏");
+  const old = await env.SUKA_KV.get("ibreq:" + userId, "json");
+  const name = await displayName(userId, env);
+  await env.SUKA_KV.put("ibreq:" + userId, JSON.stringify({ uid: userId, name, acct, at: Date.now(), status: "pending", prev: old && old.status === "rejected" ? old.acct : undefined }));
+  await pushText(env, ADMIN_LINE_USER, `🔔 คำขอสิทธิ์ลูกค้า IB\nชื่อ LINE: ${name || "-"}\nเลขบัญชีเทรด: ${acct}\n\nเช็คในหน้า Partner ของโบรก แล้วกดอนุมัติในหน้าแอดมิน (หัวข้อ คำขอสิทธิ์ลูกค้า IB)`);
+  return reply(ev.replyToken, env, `ได้รับเลขบัญชีเทรด ${acct} แล้วค่ะ 🙏\nแอดมินจะตรวจว่าอยู่ในสายงานสุขา แล้วแจ้งผลในแชตนี้นะคะ`);
+}
+async function pushText(env, to, text) {
+  try {
+    await fetch("https://api.line.me/v2/bot/message/push", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${env.LINE_CHANNEL_TOKEN}` },
+      body: JSON.stringify({ to, messages: [{ type: "text", text }] }),
+    });
+  } catch (_) {}
 }
 
 async function reply(replyToken, env, text, code) {

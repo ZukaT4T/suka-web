@@ -68,6 +68,12 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
   </div>
 
   <div class="card">
+    <div class="row" style="justify-content:space-between"><h2>คำขอสิทธิ์ลูกค้า IB <span class="muted" id="ibStats"></span></h2><button class="btn ghost small" id="ibReload">โหลดใหม่</button></div>
+    <p class="muted" style="margin:4px 0 8px">ลูกค้าพิมพ์ "ต่อIB เลขบัญชี" ใน LINE @zuka → เช็คเลขบัญชีในหน้า Partner ของโบรก → กดอนุมัติ ระบบแจ้งลูกค้าใน LINE ให้อัตโนมัติ (ได้บันทึกการเทรดฟรีตลอด)</p>
+    <div class="tablewrap"><table id="ibreqs"><thead><tr><th>ชื่อ LINE</th><th>เลขบัญชีเทรด</th><th>สถานะ</th><th class="hide-m">วันที่ขอ</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="card">
     <div class="row" style="justify-content:space-between"><h2>ผู้ลงทะเบียนห้องกราฟ (LINE) <span class="muted" id="cuStats"></span></h2><button class="btn ghost small" id="cuReload">โหลดใหม่</button></div>
     <div class="tablewrap"><table id="cusers"><thead><tr><th>ชื่อ LINE</th><th>สิทธิ์</th><th class="hide-m">ลงทะเบียน</th><th>ใช้ล่าสุด</th></tr></thead><tbody></tbody></table></div>
   </div>
@@ -111,7 +117,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     $('keyMsg').textContent='กำลังตรวจสอบ…'; $('keyMsg').className='msg';
     api('/api/admin/codes').then(function(r){
       if(!r.ok){ $('keyMsg').textContent=r.error||'กุญแจไม่ถูกต้อง'; $('keyMsg').className='msg err'; try{sessionStorage.removeItem(KEY)}catch(e){} return; }
-      $('login').hidden=true; $('panel').hidden=false; renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia(); loadCU();
+      $('login').hidden=true; $('panel').hidden=false; renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia(); loadCU(); loadIB();
     }).catch(function(){ $('keyMsg').textContent='ติดต่อเซิร์ฟเวอร์ไม่ได้'; $('keyMsg').className='msg err'; });
   }
 
@@ -135,9 +141,19 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
   });
   function escH(x){return String(x==null?'':x).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}
   function loadCU(){ api('/api/admin/chartusers').then(function(r){ if(!r.ok) return; var tb=$('cusers').querySelector('tbody'), paid=0;
-    tb.innerHTML=r.users.map(function(u){ if(u.tier>1) paid++; return '<tr><td>'+escH(u.name)+'</td><td>'+(u.tier>1?'<span class="pill p-used">'+(u.kind==='student'?'นักเรียน':'สมาชิก')+'</span>':'<span class="pill p-new">ฟรี</span>')+'</td><td class="hide-m muted">'+fmt(u.createdAt)+'</td><td class="muted">'+fmt(u.lastAt)+'</td></tr>'; }).join('');
+    tb.innerHTML=r.users.map(function(u){ if(u.tier>1) paid++; return '<tr><td>'+escH(u.name)+'</td><td>'+(u.tier>1?'<span class="pill p-used">'+(u.kind==='student'?'นักเรียน':u.kind==='ib'?'ลูกค้า IB':'สมาชิก')+'</span>':'<span class="pill p-new">ฟรี</span>')+'</td><td class="hide-m muted">'+fmt(u.createdAt)+'</td><td class="muted">'+fmt(u.lastAt)+'</td></tr>'; }).join('');
     $('cuStats').textContent='· '+r.users.length+' คน · มีสิทธิ์สมาชิก '+paid; }); }
   $('cuReload').onclick=loadCU;
+  var IBST={pending:['รอตรวจ','p-new'],approved:['อนุมัติแล้ว','p-used'],rejected:['ไม่ผ่าน','p-rev'],revoked:['ยกเลิกสิทธิ์','p-rev']};
+  function loadIB(){ api('/api/admin/ib').then(function(r){ if(!r.ok) return; var pend=0;
+    $('ibreqs').querySelector('tbody').innerHTML=r.items.length?r.items.map(function(x){ var st=IBST[x.status]||[x.status,'']; if(x.status==='pending') pend++;
+      var act=x.status==='pending'?'<button class="btn small" data-ib="approve" data-uid="'+escH(x.uid)+'">อนุมัติ</button> <button class="btn ghost small" data-ib="reject" data-uid="'+escH(x.uid)+'">ไม่ผ่าน</button>':x.status==='approved'?'<button class="btn ghost small" data-ib="revoke" data-uid="'+escH(x.uid)+'">ยกเลิกสิทธิ์</button>':'';
+      return '<tr><td>'+escH(x.name||'-')+'</td><td><b>'+escH(x.acct)+'</b></td><td><span class="pill '+st[1]+'">'+st[0]+'</span></td><td class="hide-m muted">'+fmt(x.at)+'</td><td style="white-space:nowrap">'+act+'</td></tr>'; }).join(''):'<tr><td colspan="5" class="muted">ยังไม่มีคำขอ</td></tr>';
+    $('ibStats').textContent='· รอตรวจ '+pend; }); }
+  $('ibReload').onclick=loadIB;
+  document.addEventListener('click',function(e){ var b=e.target.closest('[data-ib]'); if(!b) return;
+    var a=b.dataset.ib; if(a!=='approve'&&!confirm(a==='reject'?'แจ้งลูกค้าว่าไม่พบในสายงาน?':'ยกเลิกสิทธิ์ลูกค้า IB คนนี้?')) return;
+    b.disabled=true; api('/api/admin/ib',{method:'POST',body:JSON.stringify({uid:b.dataset.uid,action:a})}).then(function(r){ if(!r.ok) alert(r.error||'ไม่สำเร็จ'); loadIB(); loadCU(); }); });
   function reload(){ api('/api/admin/codes').then(function(r){ if(r.ok) renderCodes(r.codes); }); }
   $('reload').onclick=reload;
 

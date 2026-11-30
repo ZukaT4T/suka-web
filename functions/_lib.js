@@ -125,6 +125,7 @@ export async function uidAccess(uid, env) {
     if (a.tier > best.tier) best = a; else if (a.why === "expired") best = { ...best, why: "expired", expiresAt: a.expiresAt };
   }
   if (best.tier < 2 && (await env.SUKA_KV.get("privuser:" + uid))) best = { tier: 2, expiresAt: 0, kind: "student" }; // นักเรียนไพรเวท
+  if (best.tier < 2 && (await env.SUKA_KV.get("ibuser:" + uid))) best = { tier: 2, expiresAt: 0, kind: "ib" }; // ลูกค้า IB สายงานสุขา (แอดมินอนุมัติแล้ว)
   if (best.tier < 2) {
     const codes = (await env.SUKA_KV.get("user:" + uid, "json")) || [];
     for (const c of codes) {
