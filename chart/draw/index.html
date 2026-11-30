@@ -31,6 +31,7 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(-
 select.sym[hidden]{display:none}select.symlbl{cursor:pointer;min-height:38px;padding:6px 8px;font-size:14px}.pgate{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}.pgate[hidden]{display:none}
 .pgc{background:#fff;border:1px solid var(--line);border-radius:18px;max-width:440px;width:100%;padding:26px 24px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.06)}
 .pglogo svg{width:44px;height:44px}.pgc h1{font-size:22px;margin:8px 0 4px}.pgsub{color:var(--mute);margin:0 0 16px;font-size:14px}
+.pgnote{background:#eef4ff;border:1px solid #c9d8ff;color:#1e3a8a;border-radius:10px;padding:9px 12px;font-size:13px;margin:-6px 0 14px;line-height:1.5}
 .pgf{display:flex;flex-direction:column;gap:10px;text-align:left}.pgf label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
 .pgf input{border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;color:var(--ink);background:var(--soft)}
 .pgbtn{border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;padding:12px;font-size:16px;cursor:pointer}.pgbtn:disabled{opacity:.6}
@@ -38,6 +39,7 @@ select.sym[hidden]{display:none}select.symlbl{cursor:pointer;min-height:38px;pad
 .pgacts{display:flex;flex-direction:column;gap:8px}.pgline{background:#06c755;color:#fff;border-radius:10px;padding:11px;font-weight:600;text-decoration:none}
 .pgreb{border:1px solid #f5c67a;background:#fff7e6;color:#8a4b00;border-radius:10px;padding:11px;font-weight:600;cursor:pointer}.pgback{display:inline-block;margin-top:14px;color:var(--acc);text-decoration:none;font-size:14px}
 .lo{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;color:var(--mute);cursor:pointer}.lo[hidden]{display:none}body.emb .lo{display:none!important}
+.onlychip{background:#eef4ff;border:1px solid #c9d8ff;color:#1e3a8a;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap}body.emb .onlychip{display:none!important}@media(max-width:820px){.onlychip{display:none}}
 .rebbtn{border:1px solid #f5c67a;background:linear-gradient(#fff7e6,#ffecc7);color:#8a4b00;border-radius:9px;padding:7px 12px;font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer}.rebbtn u{text-underline-offset:2px}.rebbtn:hover{background:#ffe2a8}
 .rebm{position:fixed;inset:0;z-index:50;background:rgba(15,18,26,.45);display:flex;align-items:center;justify-content:center;padding:12px}.rebm[hidden]{display:none}
 .rebc{position:relative;background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -125,7 +127,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 <body>
 <header>
  <a class="logo" href="/chart/"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>กราฟสำหรับวางแผนเทรด <small>by สุขาสอนเทรด</small></span></a>
- <select class="sym" id="sym" aria-label="สินทรัพย์" hidden></select><select class="symlbl" id="brk" aria-label="เวลาแท่งเทียนตามโบรก"><option value="hfm">ทองคำ · XAUUSD · HFM</option><option value="exn">ทองคำ · XAUUSD · Exness</option></select><button type="button" class="rebbtn" id="rebbtn">💰 ต้องการรับค่ารีเบทคืน <u>คลิก</u></button>
+ <select class="sym" id="sym" aria-label="สินทรัพย์" hidden></select><span class="onlychip" title="ใช้เครื่องมือได้เฉพาะทองคำ XAUUSD · แท่งเทียน H4 ตามเวลา HFM และ Exness เท่านั้น">ทองคำเท่านั้น · H4 ตาม HFM / Exness</span><select class="symlbl" id="brk" aria-label="เวลาแท่งเทียนตามโบรก"><option value="hfm">ทองคำ · XAUUSD · HFM</option><option value="exn">ทองคำ · XAUUSD · Exness</option></select><button type="button" class="rebbtn" id="rebbtn">💰 ต้องการรับค่ารีเบทคืน <u>คลิก</u></button>
  <div class="grp" id="tfs" aria-label="ไทม์เฟรม"></div>
  <div class="grp" id="emas" aria-label="เส้นค่าเฉลี่ย"></div>
  <div class="grp" id="lays" aria-label="จำนวนจอ"></div>
@@ -152,6 +154,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
  <div class="pglogo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <h1>กราฟสำหรับวางแผนเทรด</h1>
  <p class="pgsub">สิทธิ์พิเศษเฉพาะลูกค้าที่ต่อ IB สายงานสุขา (HFM / Exness)</p>
+ <div class="pgnote">📌 ใช้เครื่องมือได้เฉพาะสินทรัพย์ <b>ทองคำ XAUUSD</b> · แท่งเทียน <b>H4 ตามเวลา HFM และ Exness</b> เท่านั้น</div>
  <form id="pgf" class="pgf" autocomplete="off">
   <label>เลขบัญชีเทรด<input id="pg-acct" placeholder="เช่น 12345678" autocapitalize="characters" required></label>
   <label>รหัสผ่านกราฟ (จากแอดมิน)<input id="pg-pw" type="password" placeholder="รหัส 8 ตัวที่แอดมินส่งให้" autocapitalize="characters" required></label>
