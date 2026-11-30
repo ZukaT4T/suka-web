@@ -99,7 +99,7 @@ export async function sessionFromToken(token, env) {
 // รหัสคอร์ส (ไม่มี kind) = นักเรียน ได้สิทธิ์สมาชิกฟรี ไม่หมดอายุ
 // เซสชันห้องกราฟแยกจากห้องเรียน: csession:<token> และ rec.chartSession (เข้าได้ทีละ 1 เครื่อง)
 export const CHART_DAYS = 30;
-export const CHART_PLANS = { 99: { tier: 2, name: "สมาชิกห้องกราฟ" } }; // จอไม่ล็อก — สมาชิก = บันทึกการเทรด + ปฏิทินเทรด
+export const CHART_PLANS = { 69: { tier: 2, days: 30, name: "สมาชิกห้องกราฟ 1 เดือน" }, 599: { tier: 2, days: 365, name: "สมาชิกห้องกราฟ 1 ปี" }, 99: { tier: 2, days: 30, name: "สมาชิกห้องกราฟ 1 เดือน" } }; // 99 = ราคาเดิม (ยังรับไว้) // จอไม่ล็อก — สมาชิก = บันทึกการเทรด + ปฏิทินเทรด
 export function chartAccess(rec, now = Date.now()) {
   if (!rec || rec.revoked) return { tier: 1, why: "revoked" };
   if (rec.kind === "chart") {
@@ -120,8 +120,9 @@ export async function uidAccess(uid, env) {
   let best = { tier: 1 }, jkey = "u:" + uid;
   const cc = await env.SUKA_KV.get("chartuser:" + uid);
   if (cc) {
-    jkey = cc;
-    const a = chartAccess(await env.SUKA_KV.get("code:" + cc, "json"));
+    const crec = await env.SUKA_KV.get("code:" + cc, "json");
+    jkey = (crec && crec.jkey) || cc;
+    const a = chartAccess(crec);
     if (a.tier > best.tier) best = a; else if (a.why === "expired") best = { ...best, why: "expired", expiresAt: a.expiresAt };
   }
   if (best.tier < 2 && (await env.SUKA_KV.get("privuser:" + uid))) best = { tier: 2, expiresAt: 0, kind: "student" }; // นักเรียนไพรเวท
@@ -152,7 +153,7 @@ export async function getChartSession(request, env) {
       await env.SUKA_KV.put("csession:" + token, JSON.stringify({ kicked: true, code: s.code }), { expirationTtl: 7 * 86400 });
       return { s: null, kicked: true };
     }
-    access = chartAccess(rec); jkey = s.code;
+    access = chartAccess(rec); jkey = rec.jkey || s.code; // jkey: บันทึกเดิมที่เชื่อมไว้ (สมัครใหม่แล้วดึงประวัติเก่ามา)
   }
   if (s.uid) {
     const ua = await uidAccess(s.uid, env);

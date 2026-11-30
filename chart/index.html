@@ -139,7 +139,9 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .jtag{background:#e6f5ec;color:#067a5f;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:600;margin-left:2px;white-space:nowrap}
 .jprice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
 .jprice>div{border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;gap:4px;line-height:1.35}
-.jprice b{font-size:22px}.jprice span{font-size:13px}
+.jprice b{font-size:22px}.jprice b small{font-size:13px;font-weight:500}.jprice b.y{font-size:15px}
+.jbuy{justify-content:center;flex-wrap:wrap}.lnk.gold,.pri.gold{background:var(--gold);color:#1a1300}.pr2{font-size:14px;font-weight:600;color:#8a6d00;margin-top:-4px}
+.jlink{padding:10px 14px}.jlink summary{cursor:pointer;font-size:14px}.jlink summary b{color:var(--acc)}.jlf{display:flex;gap:8px;margin:8px 0 4px;flex-wrap:wrap}.jlf input{flex:1;min-width:160px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;text-transform:uppercase}.jprice span{font-size:13px}
 .jp-free{background:#e6f5ec;border:2px solid #089981;color:#05624c}.jp-paid{background:#f3f5f8;border:1px solid var(--line);color:var(--ink)}.lockcard p{font-size:15px}
 .lockic{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--hi);color:var(--acc);margin:0 auto 10px}.lkbig{width:28px;height:28px}
 @media(max-width:600px){.plans{grid-template-columns:minmax(0,1fr)}.lform{grid-template-columns:minmax(0,1fr)}.memb{padding:6px 10px;font-size:14px}}
@@ -199,7 +201,7 @@ body:not([data-v=chart]) #chips{display:none!important}
 <header>
  <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ห้องกราฟ <small class="by">by สุขาสอนเทรด</small></span></div>
  <form class="search" id="sf"><input id="q" placeholder="ค้นหา เช่น XAUUSD, BTCUSDT, SET:PTT" autocomplete="off" aria-label="ค้นหาสินทรัพย์"><button>เปิด</button></form>
- <nav id="nav"><a href="#chart">กราฟ</a><a href="#market">ภาพรวมตลาด</a><a href="#calendar">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด <small class="jtag">นักเรียนฟรี</small></a><a href="#tools">เครื่องคำนวณ</a><a href="/chart/draw/" style="color:var(--acc);font-weight:500">กราฟสำหรับวางแผนเทรด <small style="background:var(--dn);color:#fff;border-radius:99px;padding:0 6px;font-size:11px">ใหม่</small></a></nav>
+ <nav id="nav"><a href="#chart">กราฟ</a><a href="#market">ภาพรวมตลาด</a><a href="#calendar">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด <small class="jtag">นักเรียนโค้ชสุขาฟรี</small></a><a href="#tools">เครื่องคำนวณ</a><a href="/chart/draw/" style="color:var(--acc);font-weight:500">กราฟสำหรับวางแผนเทรด <small style="background:var(--dn);color:#fff;border-radius:99px;padding:0 6px;font-size:11px">ใหม่</small></a></nav>
  <button class="memb" id="memb" type="button">เข้าสู่ระบบสมาชิก</button>
  <div class="ctas"><a class="cta gold" href="https://www.สุขาสอนเทรด.com/">ดูคอร์ส<span class="lg">เทรดทอง</span></a><a class="cta line" href="https://lin.ee/qyLgapx"><span class="lg">แอด </span>LINE @zuka</a></div>
 </header>
@@ -218,10 +220,15 @@ body:not([data-v=chart]) #chips{display:none!important}
  <section class="view" id="v-journal"><div class="jlock" id="jlock" hidden><div class="card lockcard">
   <div class="lockic"><svg class="lkbig" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" fill="currentColor"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></div>
   <h2>บันทึกการเทรด + ปฏิทินเทรด</h2>
-  <div class="jprice"><div class="jp-free"><b>ฟรี</b><span>นักเรียนที่ลงคอร์สโค้ชสุขา<br>(คอร์ส 1,490 และไพรเวท)</span></div><div class="jp-paid"><b>99 บาท/เดือน</b><span>ผู้ใช้ทั่วไป</span></div></div>
+  <div class="jprice"><div class="jp-free"><b>ฟรี</b><span>นักเรียนที่ลงคอร์สโค้ชสุขา<br>(คอร์ส 1,490 และไพรเวท)</span></div><div class="jp-paid"><b>69 บาท<small>/เดือน</small></b><span>หรือ <b class="y">599 บาท/ปี</b><br>ผู้ใช้ทั่วไป</span></div></div>
   <p>ปฏิทินกำไร/ขาดทุนรายวัน บันทึกทุกไม้ สถิติ Win rate และ Profit factor เก็บบนเซิร์ฟเวอร์ ล็อกอินเครื่องไหนก็เห็นบันทึกเดิม</p>
-  <div class="acts" style="justify-content:center"><button class="pri" type="button" data-up="journal">ดูแพ็กเกจสมาชิก</button><button class="btn" type="button" data-login>มีรหัสแล้ว เข้าสู่ระบบ</button></div>
+  <div class="acts jbuy"><a class="pri lnk" data-buy="69" href="#">สมัคร 69 บาท/เดือน</a><a class="pri lnk gold" data-buy="599" href="#">สมัคร 599 บาท/ปี (ประหยัดกว่า)</a></div>
+  <p class="msg">โอนเงินแล้วส่งสลิปใน LINE @zuka ระบบส่งรหัสเข้าใช้ 1 เดือนหรือ 1 ปีให้ทันที · ต่ออายุด้วย LINE เดิม บันทึกเดิมอยู่ครบ</p>
+  <div class="acts" style="justify-content:center"><button class="btn" type="button" data-login>นักเรียน / มีรหัสแล้ว เข้าสู่ระบบ</button></div>
    </div></div><div class="jr" id="jr">
+  <details class="card jlink" id="jlink"><summary>เคยเป็นสมาชิกด้วยรหัสอื่นมาก่อน? <b>ดึงบันทึกเดิม</b></summary>
+   <p class="msg">ใส่รหัสสมาชิกเก่า (CHART-XXXX) บันทึกการเทรดเก่าจะรวมกับบันทึกปัจจุบัน และใช้ต่อด้วยรหัสนี้ · ลืมรหัสเก่า พิมพ์ "ขอรหัสห้องกราฟ" ใน LINE @zuka ด้วย LINE ที่เคยสมัคร</p>
+   <form id="jlf" class="jlf"><input id="jl-code" placeholder="CHART-XXXX" autocapitalize="characters" autocomplete="off" required><button class="pri" id="jlBtn">ดึงบันทึกเดิม</button></form><span class="msg" id="jlMsg"></span></details>
   <div class="stats" id="st"></div>
   <div class="card">
    <div class="calhd"><button class="btn" id="mPrev" aria-label="เดือนก่อน">‹</button><h2 id="mTitle"></h2><button class="btn" id="mToday">วันนี้</button><button class="btn" id="mNext" aria-label="เดือนถัดไป">›</button></div>
@@ -310,10 +317,10 @@ body:not([data-v=chart]) #chips{display:none!important}
  <div id="mAcc" hidden><div class="out" id="mAccIn"></div><div class="acts"><button class="btn" type="button" id="logout">ออกจากระบบ</button></div></div>
  <div class="plans">
   <div class="plan"><h3>ฟรี</h3><div class="pr">0 บาท</div><ul><li>กราฟสูงสุด 4 จอ (มือถือ 2 จอ)</li><li>เครื่องคำนวณ ภาพรวมตลาด ปฏิทินข่าว</li><li>จำการตั้งค่าอัตโนมัติ</li></ul></div>
-  <div class="plan best"><h3>สมาชิก</h3><div class="pr">99 บาท<small>/30 วัน</small></div><ul><li>บันทึกการเทรดทุกไม้</li><li>ปฏิทินเทรด กำไร/ขาดทุนรายวัน</li><li>สถิติ Win rate, Profit factor ใช้ได้ทุกเครื่อง</li></ul><a class="pri lnk" id="buy99" href="#">สมัคร 99 บาท</a></div>
+  <div class="plan best"><h3>สมาชิก</h3><div class="pr">69 บาท<small>/เดือน</small></div><div class="pr2">หรือ 599 บาท/ปี</div><ul><li>บันทึกการเทรดทุกไม้</li><li>ปฏิทินเทรด กำไร/ขาดทุนรายวัน</li><li>สถิติ Win rate, Profit factor ใช้ได้ทุกเครื่อง</li></ul><a class="pri lnk" data-buy="69" href="#">สมัคร 69 บาท/เดือน</a><a class="pri lnk gold" data-buy="599" href="#">สมัคร 599 บาท/ปี</a></div>
  </div>
  <p class="msg">นักเรียนคอร์สออนไลน์ 1,490 และนักเรียนไพรเวท: ใช้บันทึกการเทรดฟรี เข้าด้วย LINE เดียวกับที่สมัครเรียน หรือรหัส VIP เดิม</p>
- <details class="how"><summary>วิธีสมัคร</summary><ol><li>โอน 99 บาท เข้า ธ.กสิกรไทย 746-2-43028-5 ชื่อ ปุญภัช ภูธาราพงษ์</li><li>ส่งรูปสลิปในแชต LINE @zuka</li><li>ระบบส่งรหัสสมาชิกให้ทันที นำมากรอกช่องด้านบน (โอนซ้ำด้วย LINE เดิม = ต่ออายุอีก 30 วัน)</li></ol></details>
+ <details class="how"><summary>วิธีสมัคร</summary><ol><li>โอน 69 บาท (1 เดือน) หรือ 599 บาท (1 ปี) เข้า ธ.กสิกรไทย 746-2-43028-5 ชื่อ ปุญภัช ภูธาราพงษ์</li><li>ส่งรูปสลิปในแชต LINE @zuka</li><li>ระบบส่งรหัสสมาชิกให้ทันที นำมากรอกช่องด้านบน</li><li>ต่ออายุ: โอนด้วย LINE เดิม ระบบต่ออายุรหัสเดิม บันทึกการเทรดเดิมอยู่ครบ</li><li>ได้รหัสใหม่แต่อยากได้บันทึกเก่า: เข้าหน้าบันทึกเทรด กด "ดึงบันทึกเดิม" แล้วใส่รหัสเก่า</li></ol></details>
 
 </div></div>
 
@@ -639,7 +646,7 @@ function openFav(k){
  document.querySelector(`.fv[data-fav="${k}"]`)?.classList.add('on');
  const body=$('drwBody');
  if(f.reg&&cfgLine&&!authed){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>ลงทะเบียนฟรีเพื่อใช้เครื่องมือนี้</h2><p>เข้าด้วย LINE ครั้งเดียว ระบบจำการตั้งค่าให้ทุกเครื่อง</p><a class="linebtn" href="/api/line/login">ลงทะเบียน / เข้าสู่ระบบด้วย LINE</a></div>';return}
- if(f.mem&&mem.tier<2){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>บันทึกการเทรด สำหรับสมาชิก</h2><p><b style="color:#067a5f">ฟรีสำหรับนักเรียนคอร์สโค้ชสุขา</b> · ผู้ใช้ทั่วไป 99 บาท/เดือน</p><button class="pri" type="button" data-up="journal">ดูแพ็กเกจสมาชิก</button></div>';return}
+ if(f.mem&&mem.tier<2){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>บันทึกการเทรด สำหรับสมาชิก</h2><p><b style="color:#067a5f">ฟรีสำหรับนักเรียนคอร์สโค้ชสุขา</b> · ผู้ใช้ทั่วไป 69 บาท/เดือน หรือ 599 บาท/ปี</p><button class="pri" type="button" data-up="journal">ดูแพ็กเกจสมาชิก</button></div>';return}
  if(f.card){const el=$(f.card);moved={el,parent:el.parentNode,next:el.nextSibling};body.appendChild(el);if(k==='add'&&!$('t-id').value)$('t-date').value=TODAY;return}
  body.innerHTML='<div class="dwid" id="dwid"></div>';
  embed($('dwid'),f.w,f.w==='technical-analysis'?{interval:'1h',symbol:syms[act],showIntervalTabs:true,displayMode:'single'}:f.cfg);
@@ -665,7 +672,7 @@ renderFav();
 const API='/api/chart/';
 let ctoken=store.get('ctoken','');
 const lineMsg=t=>'https://line.me/R/oaMessage/@925ixdwa/?'+encodeURIComponent(t);
-$('buy99').href=lineMsg('สมัครสมาชิกห้องกราฟ 99 บาท');
+document.querySelectorAll('[data-buy]').forEach(a=>{a.href=lineMsg('สมัครสมาชิกห้องกราฟ '+a.dataset.buy+' บาท');a.target='_blank';a.rel='noopener'});
 function api(path,opt={}){
  return fetch(API+path,{...opt,headers:{'content-type':'application/json',...(ctoken?{authorization:'Bearer '+ctoken}:{}),...(opt.headers||{})}})
   .then(r=>r.json().catch(()=>({ok:false,error:'ระบบขัดข้อง ลองใหม่อีกครั้ง'}))).catch(()=>({ok:false,error:'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต'}));
@@ -730,6 +737,12 @@ function gateJournal(){
  if(ok)pullTrades();
 }
 let pulled=false;
+$('jlf').addEventListener('submit',async e=>{e.preventDefault();const c=$('jl-code').value.trim();if(!c)return;
+ $('jlBtn').disabled=true;$('jlMsg').textContent='กำลังดึงบันทึก…';$('jlMsg').className='msg';
+ const r=await api('link',{method:'POST',body:JSON.stringify({code:c})});$('jlBtn').disabled=false;
+ if(!r.ok){$('jlMsg').textContent=r.error||'ดึงไม่สำเร็จ';$('jlMsg').className='msg dn';if(r.kicked)kicked(r.error);return}
+ $('jlMsg').textContent=r.already?'รหัสนี้เชื่อมกับบันทึกเดิมอยู่แล้ว':'ดึงบันทึกเดิมแล้ว รวม '+r.n+' รายการ';$('jlMsg').className='msg up';
+ pulled=false;await pullTrades()});
 async function pullTrades(){
  if(pulled||!ctoken)return;pulled=true;
  const r=await api('journal');
