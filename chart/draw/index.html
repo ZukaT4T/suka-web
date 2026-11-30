@@ -189,47 +189,86 @@ function setEmas(){for(const [n] of EMAS)emaSeries[n].setData(emaOn.includes(n)&
 function fmtP(p){const d=SYMS[symI].dp;return Number(p).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function parseK(k){return{time:Math.floor(k[0]/1000)+TZ,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}}
 
-async function fetchK(end){
- const S=SYMS[symI],q=new URLSearchParams({symbol:S.s,interval:tf[0],limit:S.m==='f'?1500:1000});
+// ---------- เวลาแท่งเทียนแบบ OANDA (ทอง/เงิน) ----------
+// OANDA ปิดวันตอน 17:00 นิวยอร์ก: H4 เริ่ม 17/21/01/05/09/13 น. NY, D1 เริ่ม 17:00 NY (เปลี่ยนตามเวลาออมแสงอัตโนมัติ)
+// ช่วงตลาด OANDA ปิด (ศุกร์ 17:00 ถึงอาทิตย์ 18:00 NY และพักทุกวัน 17-18 น.) ไม่แสดงแท่ง
+const NYF=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+const nyC=new Map();
+function ny(u){const k=Math.floor(u/3600);let v=nyC.get(k);if(v)return v;
+ const o={};for(const p of NYF.formatToParts(new Date(k*3600000)))o[p.type]=p.value;
+ const loc=Date.UTC(+o.year,+o.month-1,+o.day,+o.hour,+o.minute)/1000;v={off:loc-k*3600,dow:o.weekday,h:+o.hour};nyC.set(k,v);return v}
+function closedNY(u){const n=ny(u);return n.h===17||(n.dow==='Fri'&&n.h>=17)||n.dow==='Sat'||(n.dow==='Sun'&&n.h<18)}
+function bucketNY(u,span){const n=ny(u),loc=u+n.off,anc=Math.floor((loc-61200)/86400)*86400+61200;return anc+Math.floor((loc-anc)/span)*span-n.off}
+const isOanda=()=>SYMS[symI].m==='f';
+const aggMode=()=>isOanda()&&(tf[0]==='4h'||tf[0]==='1d');
+const spanOf=()=>tf[0]==='4h'?14400:86400;
+function oFilter(a){return isOanda()&&tf[0]!=='1w'?a.filter(b=>!closedNY(b.time-TZ)):a}
+function agg(hrs){const out=[],span=spanOf();let cur=null;
+ for(const h of hrs){const t=bucketNY(h.time-TZ,span)+TZ;
+  if(cur&&cur.time===t){if(h.high>cur.high)cur.high=h.high;if(h.low<cur.low)cur.low=h.low;cur.close=h.close}
+  else{cur={time:t,open:h.open,high:h.high,low:h.low,close:h.close};out.push(cur)}}
+ return out}
+let hours=[];
+
+async function rawK(interval,end){
+ const S=SYMS[symI],q=new URLSearchParams({symbol:S.s,interval,limit:S.m==='f'?1500:1000});
  if(end)q.set('endTime',end);
  const r=await fetch(REST[S.m]+'?'+q);
  if(!r.ok)throw new Error('HTTP '+r.status);
  return (await r.json()).map(parseK);
 }
+// โหมดรวมแท่ง: ดึงแท่ง 1 ชม. หลายหน้าแล้วรวมเป็น H4/D1 แบบ OANDA
+async function fetchK(end){
+ if(!aggMode())return oFilter(await rawK(tf[0],end));
+ let all=[],e=end;const pages=tf[0]==='1d'?5:3;
+ for(let i=0;i<pages;i++){const k=await rawK('1h',e);if(!k.length)break;all=k.concat(all);e=(k[0].time-TZ)*1000-1;if(k.length<1500)break}
+ return oFilter(all);
+}
 let loadId=0;
 async function load(){
  const my=++loadId;
  if(ws){ws.onclose=null;ws.close();ws=null}
- bars=[];noMore=false;series.setData([]);setEmas();
+ bars=[];hours=[];noMore=false;series.setData([]);setEmas();
  const S=SYMS[symI];
  series.applyOptions({priceFormat:{type:'price',precision:S.dp,minMove:Math.pow(10,-S.dp)}});
  setLegend('กำลังโหลดราคา…');
  try{
   const k=await fetchK();
   if(my!==loadId)return;
-  bars=k;series.setData(bars);setEmas();chart.timeScale().fitContent();
+  if(aggMode()){hours=k;bars=agg(hours)}else bars=k;
+  series.setData(bars);setEmas();chart.timeScale().fitContent();
   if(bars.length>150)chart.timeScale().setVisibleLogicalRange({from:bars.length-150,to:bars.length+8});
   setLegend();openWS(my);
  }catch(e){if(my===loadId)setLegend('โหลดราคาไม่ได้ ตรวจอินเทอร์เน็ตแล้วรีเฟรช ('+esc(e.message)+')')}
  loadDrawings();
 }
 async function loadMore(){
- if(loadingMore||noMore||!bars.length)return;loadingMore=true;
+ if(loadingMore||noMore||!bars.length)return;loadingMore=true;const my=loadId;
  try{
-  const k=await fetchK((bars[0].time-TZ)*1000-1);
-  const older=k.filter(b=>b.time<bars[0].time);
-  if(!older.length)noMore=true;else{const r=chart.timeScale().getVisibleLogicalRange();bars=older.concat(bars);series.setData(bars);setEmas();if(r)chart.timeScale().setVisibleLogicalRange({from:r.from+older.length,to:r.to+older.length})}
+  const A=aggMode(),first=A?hours[0]:bars[0];
+  const k=await fetchK((first.time-TZ)*1000-1);
+  if(my!==loadId)throw 0;
+  const older=k.filter(b=>b.time<first.time);
+  if(!older.length)noMore=true;else{const r=chart.timeScale().getVisibleLogicalRange();let add;
+   if(A){hours=older.concat(hours);const nb=agg(hours);add=nb.length-bars.length;bars=nb}else{bars=older.concat(bars);add=older.length}
+   series.setData(bars);setEmas();if(r)chart.timeScale().setVisibleLogicalRange({from:r.from+add,to:r.to+add})}
  }catch(e){}
  loadingMore=false;
 }
 function openWS(my){
- const S=SYMS[symI];
- try{ws=new WebSocket(WSS[S.m]+S.s.toLowerCase()+'@kline_'+tf[0])}catch(e){return}
+ const S=SYMS[symI],A=aggMode();
+ try{ws=new WebSocket(WSS[S.m]+S.s.toLowerCase()+'@kline_'+(A?'1h':tf[0]))}catch(e){return}
  ws.onmessage=ev=>{
   if(my!==loadId)return;
   let d;try{d=JSON.parse(ev.data)}catch(e){return}
   const k=d.k;if(!k)return;
-  const b={time:Math.floor(k.t/1000)+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c};
+  let b={time:Math.floor(k.t/1000)+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c};
+  if(isOanda()&&tf[0]!=='1w'&&closedNY(b.time-TZ))return;
+  if(A){const lh=hours[hours.length-1];
+   if(lh&&b.time===lh.time)hours[hours.length-1]=b;else if(!lh||b.time>lh.time)hours.push(b);else return;
+   const t=bucketNY(b.time-TZ,spanOf())+TZ;let nb=null;
+   for(let i=hours.length-1;i>=0&&bucketNY(hours[i].time-TZ,spanOf())+TZ===t;i--){const h=hours[i];if(!nb)nb={time:t,open:h.open,high:h.high,low:h.low,close:h.close};else{nb.open=h.open;if(h.high>nb.high)nb.high=h.high;if(h.low<nb.low)nb.low=h.low}}
+   b=nb}
   const last=bars[bars.length-1];
   if(last&&b.time===last.time)bars[bars.length-1]=b;else if(!last||b.time>last.time)bars.push(b);else return;
   series.update(b);
