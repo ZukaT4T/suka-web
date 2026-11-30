@@ -145,6 +145,11 @@ export async function getChartSession(request, env) {
   const s = await env.SUKA_KV.get("csession:" + token, "json");
   if (!s) return { s: null };
   if (s.kicked) return { s: null, kicked: true };
+  if (s.ib) { // ลูกค้า IB เข้ากราฟวางแผนเทรดด้วยเลขบัญชีเทรด + รหัสผ่านที่แอดมินออกให้
+    const acc = await env.SUKA_KV.get("ibacc:" + s.ib, "json");
+    if (!acc || acc.revoked || acc.pv !== s.pv) return { s: null, revoked: true };
+    return { s: { ...s, token }, rec: null, access: { tier: 1 }, jkey: null, skey: "i:" + s.ib };
+  }
   let rec = null, access = { tier: 1 }, jkey = null;
   if (s.code) {
     rec = await env.SUKA_KV.get("code:" + s.code, "json");
@@ -166,3 +171,15 @@ export const thDate = (t) => new Date(t + 7 * 3600 * 1000).toISOString().slice(0
 // LINE Login channel "ห้องกราฟ สุขาสอนเทรด" (provider ZUKA AI OFFICE) — Channel ID ไม่ใช่ความลับ
 // Channel secret ต้องตั้งเป็น secret ใน Cloudflare: LINE_LOGIN_CHANNEL_SECRET
 export const lineLoginId = (env) => env.LINE_LOGIN_CHANNEL_ID || "2012856799";
+
+// ---- รหัสผ่านลูกค้า IB (กราฟวางแผนเทรด) ----
+const PW_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export function randomPassword(n = 8) {
+  const a = new Uint8Array(n); crypto.getRandomValues(a);
+  return Array.from(a, (b) => PW_ABC[b % PW_ABC.length]).join("");
+}
+export async function hashPw(pw, salt) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + String(pw).trim().toUpperCase()));
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+export const normAcct = (s) => String(s || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase().slice(0, 20);

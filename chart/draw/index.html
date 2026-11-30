@@ -28,7 +28,17 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(-
 .grp::-webkit-scrollbar{display:none}
 .grp button{border:0;background:none;border-radius:7px;padding:5px 9px;white-space:nowrap;min-height:32px;color:var(--mute)}
 .grp button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:500}
-select.sym[hidden]{display:none}select.symlbl{cursor:pointer;min-height:38px;padding:6px 8px;font-size:14px}.rebbtn{border:1px solid #f5c67a;background:linear-gradient(#fff7e6,#ffecc7);color:#8a4b00;border-radius:9px;padding:7px 12px;font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer}.rebbtn u{text-underline-offset:2px}.rebbtn:hover{background:#ffe2a8}
+select.sym[hidden]{display:none}select.symlbl{cursor:pointer;min-height:38px;padding:6px 8px;font-size:14px}.pgate{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}.pgate[hidden]{display:none}
+.pgc{background:#fff;border:1px solid var(--line);border-radius:18px;max-width:440px;width:100%;padding:26px 24px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.pglogo svg{width:44px;height:44px}.pgc h1{font-size:22px;margin:8px 0 4px}.pgsub{color:var(--mute);margin:0 0 16px;font-size:14px}
+.pgf{display:flex;flex-direction:column;gap:10px;text-align:left}.pgf label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.pgf input{border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;color:var(--ink);background:var(--soft)}
+.pgbtn{border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;padding:12px;font-size:16px;cursor:pointer}.pgbtn:disabled{opacity:.6}
+.pgmsg{min-height:18px;margin:0;font-size:13px;color:var(--dn);text-align:center}.pgwarn{font-size:12px;color:#8a4b00;background:#fff4e0;border-radius:8px;padding:8px 10px;margin:12px 0}
+.pgacts{display:flex;flex-direction:column;gap:8px}.pgline{background:#06c755;color:#fff;border-radius:10px;padding:11px;font-weight:600;text-decoration:none}
+.pgreb{border:1px solid #f5c67a;background:#fff7e6;color:#8a4b00;border-radius:10px;padding:11px;font-weight:600;cursor:pointer}.pgback{display:inline-block;margin-top:14px;color:var(--acc);text-decoration:none;font-size:14px}
+.lo{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;color:var(--mute);cursor:pointer}.lo[hidden]{display:none}body.emb .lo{display:none!important}
+.rebbtn{border:1px solid #f5c67a;background:linear-gradient(#fff7e6,#ffecc7);color:#8a4b00;border-radius:9px;padding:7px 12px;font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer}.rebbtn u{text-underline-offset:2px}.rebbtn:hover{background:#ffe2a8}
 .rebm{position:fixed;inset:0;z-index:50;background:rgba(15,18,26,.45);display:flex;align-items:center;justify-content:center;padding:12px}.rebm[hidden]{display:none}
 .rebc{position:relative;background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .rebc h2{margin:0 30px 4px 0;font-size:20px}.rebsub{margin:0 0 12px;color:var(--mute);font-size:14px}.rebc h3{font-size:15px;margin:16px 0 6px}
@@ -120,7 +130,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
  <div class="grp" id="emas" aria-label="เส้นค่าเฉลี่ย"></div>
  <div class="grp" id="lays" aria-label="จำนวนจอ"></div>
  <span class="sp"></span>
- <span class="who" id="who"></span>
+ <span class="who" id="who"></span><button type="button" class="lo" id="logout" hidden>ออกจากระบบ</button>
  <a class="lnk" href="/chart/">← ห้องกราฟ</a>
 </header>
 <main>
@@ -138,6 +148,21 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
  </div>
 </main>
 <div id="grid" hidden></div>
+<div class="pgate" id="pgate" hidden><div class="pgc">
+ <div class="pglogo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <h1>กราฟสำหรับวางแผนเทรด</h1>
+ <p class="pgsub">สิทธิ์พิเศษเฉพาะลูกค้าที่ต่อ IB สายงานสุขา (HFM / Exness)</p>
+ <form id="pgf" class="pgf" autocomplete="off">
+  <label>เลขบัญชีเทรด<input id="pg-acct" inputmode="numeric" placeholder="เช่น 12345678" required></label>
+  <label>รหัสผ่านกราฟ (จากแอดมิน)<input id="pg-pw" type="password" placeholder="รหัส 8 ตัวที่แอดมินส่งให้" autocapitalize="characters" required></label>
+  <button class="pgbtn" id="pgBtn">เข้าสู่ระบบ</button>
+  <p class="pgmsg" id="pgMsg"></p>
+ </form>
+ <p class="pgwarn">⚠️ รหัสผ่านนี้แอดมินออกให้เพื่อเข้ากราฟเท่านั้น <b>ห้ามกรอกรหัสผ่านบัญชีเทรดของโบรก</b></p>
+ <div class="pgacts"><a class="pgline" href="https://line.me/R/oaMessage/@925ixdwa/?%E0%B8%82%E0%B8%AD%E0%B8%A3%E0%B8%AB%E0%B8%B1%E0%B8%AA%E0%B9%80%E0%B8%82%E0%B9%89%E0%B8%B2%E0%B8%81%E0%B8%A3%E0%B8%B2%E0%B8%9F%E0%B8%A7%E0%B8%B2%E0%B8%87%E0%B9%81%E0%B8%9C%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A3%E0%B8%94%20%E0%B9%82%E0%B8%9A%E0%B8%A3%E0%B8%81%3A%20%E2%80%A6%20%E0%B9%80%E0%B8%A5%E0%B8%82%E0%B8%9A%E0%B8%B1%E0%B8%8D%E0%B8%8A%E0%B8%B5%E0%B9%80%E0%B8%97%E0%B8%A3%E0%B8%94%3A%20" target="_blank" rel="noopener">ต่อ IB แล้ว ขอรหัสผ่านที่ LINE @zuka</a><button type="button" class="pgreb" id="pgReb">ยังไม่ได้ต่อ IB? ดูวิธีเปิดบัญชี + รับค่ารีเบท</button></div>
+ <a class="pgback" href="/chart/">← กลับห้องกราฟ</a>
+</div></div>
+
 <div class="rebm" id="rebm" hidden role="dialog" aria-modal="true" aria-labelledby="rebt"><div class="rebc">
  <button type="button" class="rebx" data-rebclose aria-label="ปิด">✕</button>
  <h2 id="rebt">รับค่ารีเบทคืน กับสายงานสุขา</h2>
@@ -647,7 +672,7 @@ $('tfs').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!
 $('emas').addEventListener('click',e=>{if(e.target.closest('[data-sto]')){stoOn=!stoOn;store.set(PK('d_sto'),stoOn);renderTF();setSto();saveState();return}const b=e.target.closest('[data-ema]');if(!b)return;const n=+b.dataset.ema;emaOn=emaOn.includes(n)?emaOn.filter(x=>x!==n):emaOn.concat(n);store.set(PK('d_ema'),emaOn);renderTF();setEmas();saveState()});
 
 // ---------- saving (บัญชีห้องกราฟ ถ้าเข้าสู่ระบบแล้ว ไม่งั้นเก็บในเครื่อง) ----------
-const ctoken=store.get('ctoken','');
+let ctoken=store.get('ptoken',''); // token ลูกค้า IB (แยกจากห้องกราฟ)
 let authed=false;
 function api(path,opt={}){return fetch('/api/chart/'+path,{...opt,headers:{'content-type':'application/json',...(ctoken?{authorization:'Bearer '+ctoken}:{})}}).then(r=>r.json()).catch(()=>({ok:false}))}
 let saveT=null,saveSym=null;
@@ -691,11 +716,23 @@ addEventListener('storage',e=>{if(!e.key||!e.key.startsWith('hk_'))return;const 
  else if(k==='d_magnet'){magnet=!!v;renderRail()}
  else if(k==='d_style'){lastStyle=v||{}}
  else if(k==='d_favs'&&Array.isArray(v)){favs=v;renderRail();placeFav()}});
+function showGate(msg){if(EMB){document.body.innerHTML='<p style="padding:20px;text-align:center;color:#5d6878">กรุณาเข้าสู่ระบบที่หน้าหลัก</p>';return}
+ $('pgate').hidden=false;if(msg)$('pgMsg').textContent=msg;setTimeout(()=>$('pg-acct').focus(),50)}
+$('pgf').addEventListener('submit',async e=>{e.preventDefault();$('pgBtn').disabled=true;$('pgMsg').textContent='';
+ const r=await fetch('/api/plan/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({acct:$('pg-acct').value,password:$('pg-pw').value})}).then(x=>x.json()).catch(()=>({ok:false,error:'เชื่อมต่อไม่ได้ ลองใหม่'}));
+ $('pgBtn').disabled=false;if(!r.ok){$('pgMsg').textContent=r.error||'เข้าสู่ระบบไม่สำเร็จ';return}
+ store.set('ptoken',r.token);if(r.broker==='hfm'||r.broker==='exn')store.set('d_brk',r.broker);location.reload()});
+$('pgReb').addEventListener('click',()=>{$('rebm').hidden=false});
+$('logout').addEventListener('click',async()=>{try{await api('me',{method:'DELETE'})}catch(_){}store.set('ptoken','');location.reload()});
 async function init(){
  if(EMB){const t=document.createElement('span');t.className='pn';t.textContent='จอ '+PANE;$('tfs').before(t)}
  renderLays();
  renderRail();renderTF();foot();
  requestAnimationFrame(placeFav);addEventListener('resize',placeFav);
+ // เฉพาะลูกค้า IB: ยังไม่เข้าสู่ระบบ -> หน้าล็อกอิน (ไม่โหลดราคา)
+ if(!ctoken){showGate();return}
+ {const m=await api('me');if(!m.ok){ctoken='';store.set('ptoken','');showGate('กรุณาเข้าสู่ระบบอีกครั้ง (รหัสผ่านถูกเปลี่ยน หรือสิทธิ์ถูกยกเลิก)');return}}
+ $('logout').hidden=false;
  if(ctoken){const m=await api('me');authed=!!m.ok;$('who').textContent=authed?('● '+(m.name||'')):'';$('who').className='who'+(authed?' on':'');
   if(authed){const g=await api('state');const d=g.ok&&g.state&&g.state.draw;
    if(d){if(!EMB){const i=SYMS.findIndex(x=>x.s===d.sym);if(i>=0)symI=i;tf=TFS.find(x=>x[0]===d.tf)||tf;if(Array.isArray(d.ema))emaOn=d.ema.map(Number);if(typeof d.sto==='boolean')stoOn=d.sto;if([1,2,4].includes(d.layout))layout=d.layout}if(d.brk==='hfm'||d.brk==='exn')brk=d.brk;if(typeof d.magnet==='boolean')magnet=d.magnet;if(Array.isArray(d.favs))favs=d.favs.filter(f=>TOOLMAP[f]);if(d.favpos)store.set('d_favpos',d.favpos);

@@ -68,6 +68,14 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
   </div>
 
   <div class="card">
+    <div class="row" style="justify-content:space-between"><h2>สิทธิ์กราฟสำหรับวางแผนเทรด (ลูกค้า IB) <span class="muted" id="ipStats"></span></h2><button class="btn ghost small" id="ipReload">โหลดใหม่</button></div>
+    <p class="muted" style="margin:4px 0 8px">ตรวจเลขบัญชีเทรดในหน้า Partner ของโบรกก่อน แล้วออกรหัสผ่านให้ลูกค้า ลูกค้าเข้า zuka-t4tacademy.com/chart/draw/ ด้วยเลขบัญชีเทรด + รหัสผ่านนี้ (ไม่ใช่รหัสผ่านโบรก)</p>
+    <div class="row"><select id="ipBroker"><option value="hfm">HFM</option><option value="exn">Exness</option></select><input id="ipAcct" placeholder="เลขบัญชีเทรด" style="flex:1;min-width:140px"><input id="ipName" placeholder="ชื่อลูกค้า (ไม่บังคับ)" style="flex:1;min-width:140px"><button class="btn" id="ipAdd">ออกรหัสผ่าน</button></div>
+    <div id="ipOut" class="muted" style="margin:8px 0"></div>
+    <div class="tablewrap"><table id="ipList"><thead><tr><th>เลขบัญชีเทรด</th><th>โบรก</th><th>ชื่อ</th><th>สถานะ</th><th class="hide-m">เข้าใช้ล่าสุด</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="card">
     <div class="row" style="justify-content:space-between"><h2>คำขอสิทธิ์ลูกค้า IB <small class="muted">(พักไว้ บอทยังไม่รับคำขอ)</small> <span class="muted" id="ibStats"></span></h2><button class="btn ghost small" id="ibReload">โหลดใหม่</button></div>
     <p class="muted" style="margin:4px 0 8px">ลูกค้าพิมพ์ "ต่อIB เลขบัญชี" ใน LINE @zuka → เช็คเลขบัญชีในหน้า Partner ของโบรก → กดอนุมัติ ระบบแจ้งลูกค้าใน LINE ให้อัตโนมัติ (ได้บันทึกการเทรดฟรีตลอด)</p>
     <div class="tablewrap"><table id="ibreqs"><thead><tr><th>ชื่อ LINE</th><th>เลขบัญชีเทรด</th><th>สถานะ</th><th class="hide-m">วันที่ขอ</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -117,7 +125,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     $('keyMsg').textContent='กำลังตรวจสอบ…'; $('keyMsg').className='msg';
     api('/api/admin/codes').then(function(r){
       if(!r.ok){ $('keyMsg').textContent=r.error||'กุญแจไม่ถูกต้อง'; $('keyMsg').className='msg err'; try{sessionStorage.removeItem(KEY)}catch(e){} return; }
-      $('login').hidden=true; $('panel').hidden=false; renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia(); loadCU(); loadIB();
+      $('login').hidden=true; $('panel').hidden=false; renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia(); loadCU(); loadIB(); loadIP();
     }).catch(function(){ $('keyMsg').textContent='ติดต่อเซิร์ฟเวอร์ไม่ได้'; $('keyMsg').className='msg err'; });
   }
 
@@ -144,6 +152,19 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     tb.innerHTML=r.users.map(function(u){ if(u.tier>1) paid++; return '<tr><td>'+escH(u.name)+'</td><td>'+(u.tier>1?'<span class="pill p-used">'+(u.kind==='student'?'นักเรียน':u.kind==='ib'?'ลูกค้า IB':'สมาชิก')+'</span>':'<span class="pill p-new">ฟรี</span>')+'</td><td class="hide-m muted">'+fmt(u.createdAt)+'</td><td class="muted">'+fmt(u.lastAt)+'</td></tr>'; }).join('');
     $('cuStats').textContent='· '+r.users.length+' คน · มีสิทธิ์สมาชิก '+paid; }); }
   $('cuReload').onclick=loadCU;
+  function ipShow(acct,pw){ var msg='สิทธิ์ใช้กราฟสำหรับวางแผนเทรด สุขาสอนเทรด ✅\nเข้าที่ https://www.zuka-t4tacademy.com/chart/draw/\nเลขบัญชีเทรด: '+acct+'\nรหัสผ่าน: '+pw+'\n(รหัสนี้ใช้เข้ากราฟเท่านั้น ไม่ใช่รหัสผ่านโบรก)';
+    $('ipOut').innerHTML='<b>รหัสผ่านของ '+escH(acct)+': <code style="font-size:18px">'+escH(pw)+'</code></b> <button class="btn ghost small" data-copy="'+escH(msg)+'">คัดลอกข้อความส่งลูกค้า</button><br><span class="muted">แสดงครั้งเดียว ถ้าหายให้กด "รหัสใหม่"</span>'; }
+  function loadIP(){ api('/api/admin/ibplan').then(function(r){ if(!r.ok) return; var act=0;
+    $('ipList').querySelector('tbody').innerHTML=r.items.length?r.items.map(function(x){ if(!x.revoked) act++;
+      return '<tr><td><b>'+escH(x.acct)+'</b></td><td>'+(x.broker==='exn'?'Exness':'HFM')+'</td><td>'+escH(x.name||'')+'</td><td>'+(x.revoked?'<span class="pill p-rev">ยกเลิกแล้ว</span>':'<span class="pill p-used">ใช้งานได้</span>')+'</td><td class="hide-m muted">'+(x.lastAt?fmt(x.lastAt):'ยังไม่เคยเข้า')+'</td><td style="white-space:nowrap">'+(x.revoked?'<button class="btn ghost small" data-ip="restore" data-acct="'+escH(x.acct)+'">เปิดสิทธิ์คืน</button>':'<button class="btn ghost small" data-ip="reset" data-acct="'+escH(x.acct)+'">รหัสใหม่</button> <button class="btn ghost small" data-ip="revoke" data-acct="'+escH(x.acct)+'">ยกเลิกสิทธิ์</button>')+'</td></tr>'; }).join(''):'<tr><td colspan="6" class="muted">ยังไม่มีลูกค้า IB</td></tr>';
+    $('ipStats').textContent='· ใช้งานได้ '+act+' บัญชี'; }); }
+  $('ipReload').onclick=loadIP;
+  $('ipAdd').onclick=function(){ var acct=$('ipAcct').value.trim(); if(!acct) return; $('ipAdd').disabled=true;
+    api('/api/admin/ibplan',{method:'POST',body:JSON.stringify({broker:$('ipBroker').value,acct:acct,name:$('ipName').value.trim()})}).then(function(r){ $('ipAdd').disabled=false;
+      if(!r.ok){ $('ipOut').textContent=r.error||'ไม่สำเร็จ'; return; } ipShow(r.acct,r.password); $('ipAcct').value=''; $('ipName').value=''; loadIP(); }); };
+  document.addEventListener('click',function(e){ var b=e.target.closest('[data-ip]'); if(!b) return; var a=b.dataset.ip;
+    if(a==='revoke'&&!confirm('ยกเลิกสิทธิ์บัญชี '+b.dataset.acct+'? ลูกค้าจะเข้ากราฟไม่ได้ทันที')) return;
+    api('/api/admin/ibplan',{method:'PATCH',body:JSON.stringify({acct:b.dataset.acct,action:a})}).then(function(r){ if(!r.ok){alert(r.error||'ไม่สำเร็จ');return} if(r.password) ipShow(r.acct,r.password); loadIP(); }); });
   var IBST={pending:['รอตรวจ','p-new'],approved:['อนุมัติแล้ว','p-used'],rejected:['ไม่ผ่าน','p-rev'],revoked:['ยกเลิกสิทธิ์','p-rev']};
   function loadIB(){ api('/api/admin/ib').then(function(r){ if(!r.ok) return; var pend=0;
     $('ibreqs').querySelector('tbody').innerHTML=r.items.length?r.items.map(function(x){ var st=IBST[x.status]||[x.status,'']; if(x.status==='pending') pend++;
