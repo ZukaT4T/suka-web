@@ -229,7 +229,7 @@ const SYMS=[
 const TFS=[['1m','M1',60],['5m','M5',300],['15m','M15',900],['1h','H1',3600],['4h','H4',14400],['1d','D1',86400],['1w','W1',604800]];
 const EMAS=[[20,'#f59e0b'],[50,'#2962ff'],[200,'#9333ea']];
 const REST={f:'https://fapi.binance.com/fapi/v1/klines',s:'https://data-api.binance.vision/api/v3/klines'};
-const WSS={f:'wss://fstream.binance.com/ws/',s:'wss://data-stream.binance.vision/ws/'};
+const WSS={f:'wss://fstream.binance.com/market/ws/',s:'wss://data-stream.binance.vision/ws/'}; // Binance ย้ายสตรีมราคา Futures ไป /market/ws/ (ที่อยู่เดิมต่อได้แต่ไม่ส่งราคา)
 
 let symI=Math.max(0,SYMS.findIndex(x=>x.s===store.get('d_sym','XAUUSDT')));
 let tf=TFS.find(x=>x[0]===store.get(PK('d_tf'),EMB?PDEF[PANE]:'1h'))||TFS[3];
@@ -357,11 +357,16 @@ async function loadMore(){
  }catch(e){}
  loadingMore=false;
 }
+// เฝ้าสัญญาณราคา: ตลาดเปิดอยู่แต่ไม่มีราคาเข้าเกิน 30 วินาที -> ต่อใหม่
+let wsLast=0;
+setInterval(()=>{if(!ws||!bars.length||document.hidden)return;if(isOanda()&&closedNY(Math.floor(Date.now()/1000)))return;
+ if(Date.now()-wsLast>30000){const my=loadId;ws.onclose=null;try{ws.close()}catch(e){}ws=null;openWS(my)}},10000);
 function openWS(my){
  const S=SYMS[symI],A=aggMode();
  try{ws=new WebSocket(WSS[S.m]+S.s.toLowerCase()+'@kline_'+(A?'1h':tf[0]))}catch(e){return}
+ wsLast=Date.now();
  ws.onmessage=ev=>{
-  if(my!==loadId)return;
+  if(my!==loadId)return;wsLast=Date.now();
   let d;try{d=JSON.parse(ev.data)}catch(e){return}
   const k=d.k;if(!k)return;
   let b={time:Math.floor(k.t/1000)+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c};
