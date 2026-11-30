@@ -1,0 +1,39 @@
+// GET /api/chart/drawings?sym=XAUUSDT -> { ok, items }      PUT { sym, items } -> { ok, n }
+// เส้นที่ตีไว้ในหน้า "กราฟตีเส้น" — เก็บแยกตามบัญชีและสินทรัพย์ (ใช้ได้ทุกไทม์เฟรม)
+import { json, bad, readJSON, getChartSession } from "../../_lib.js";
+
+const TYPES = new Set(["hline", "trend", "ray", "rect", "fib", "up", "dn", "text"]);
+const SYM = /^[A-Z0-9]{3,20}$/;
+const MAX = 400;
+const num = (v) => (Number.isFinite(+v) ? +v : null);
+function clean(it) {
+  if (!it || !TYPES.has(it.type) || !Array.isArray(it.pts)) return null;
+  const pts = it.pts.slice(0, 2).map((p) => ({ t: Math.round(num(p && p.t)), p: num(p && p.p) })).filter((p) => Number.isFinite(p.t) && p.p !== null);
+  const need = ["trend", "ray", "rect", "fib"].includes(it.type) ? 2 : 1;
+  if (pts.length < need) return null;
+  const out = { id: String(it.id || "").slice(0, 24) || Math.random().toString(36).slice(2, 10), type: it.type, pts: pts.slice(0, need) };
+  if (/^#[0-9a-fA-F]{6}$/.test(it.color || "")) out.color = it.color;
+  if (it.type === "text") out.text = String(it.text || "").slice(0, 80);
+  return out;
+}
+
+export async function onRequest({ request, env }) {
+  if (!env.SUKA_KV) return bad("ระบบยังไม่พร้อม (KV)", 500);
+  const r = await getChartSession(request, env);
+  if (r.kicked) return json({ ok: false, kicked: true, error: "เข้าสู่ระบบจากเครื่องอื่นแล้ว" }, 401);
+  if (!r.s) return bad("ไม่ได้เข้าสู่ระบบ", 401);
+  if (request.method === "GET") {
+    const sym = new URL(request.url).searchParams.get("sym") || "";
+    if (!SYM.test(sym)) return bad("สินทรัพย์ไม่ถูกต้อง");
+    return json({ ok: true, items: (await env.SUKA_KV.get("cdraw:" + r.skey + ":" + sym, "json")) || [] });
+  }
+  if (request.method === "PUT") {
+    const body = await readJSON(request);
+    const sym = String(body.sym || "");
+    if (!SYM.test(sym) || !Array.isArray(body.items)) return bad("ข้อมูลไม่ถูกต้อง");
+    const items = body.items.slice(0, MAX).map(clean).filter(Boolean);
+    await env.SUKA_KV.put("cdraw:" + r.skey + ":" + sym, JSON.stringify(items));
+    return json({ ok: true, n: items.length });
+  }
+  return bad("method not allowed", 405);
+}

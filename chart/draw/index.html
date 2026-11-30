@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>กราฟตีเส้น | ห้องกราฟ สุขาสอนเทรด</title>
+<meta name="description" content="กราฟทองและคริปโต ตีเส้นแนวรับแนวต้าน เทรนด์ กล่องโซน ฟีโบ แล้วระบบจำเส้นไว้ทุกครั้งที่เปิด">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the same calm trading desk as ห้องกราฟ
+   IDEA: a chart you mark up like paper — lines stay where you drew them
+   PICTURE: full-bleed candle chart with a tool rail and a floating favourites strip
+   COLOUR and TYPE: white panels on #f4f5f7, signal blue #2962ff, up #089981 / down #f23645, gold #c9a227; Inter Tight + IBM Plex Sans Thai
+   LAYOUT: header (symbol, timeframe, EMA) / tool rail left (bottom on phones) / chart */
+:root{--bg:#f4f5f7;--panel:#fff;--line:#e2e5ea;--ink:#131722;--mute:#5d6878;--acc:#2962ff;--gold:#c9a227;--hi:#eef2ff;--soft:#f3f5f8;--up:#089981;--dn:#f23645;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans Thai",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font:700 18px "Inter Tight","IBM Plex Sans Thai",sans-serif;display:flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.logo svg{width:24px;height:24px}
+.logo small{font:500 12px "IBM Plex Sans Thai",sans-serif;color:var(--gold)}
+.grp{display:flex;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:2px;overflow-x:auto;scrollbar-width:none}
+.grp::-webkit-scrollbar{display:none}
+.grp button{border:0;background:none;border-radius:7px;padding:5px 9px;white-space:nowrap;min-height:32px;color:var(--mute)}
+.grp button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:500}
+select.sym{border:1px solid var(--line);border-radius:9px;background:#fff;padding:6px 8px;min-height:38px;font-weight:500}
+.sp{flex:1}
+.lnk{color:var(--acc);text-decoration:none;font-weight:500;white-space:nowrap;padding:6px 8px}
+.who{font-size:13px;color:var(--mute);white-space:nowrap}
+.who.on{color:var(--up)}
+main{flex:1;display:flex;min-height:0}
+.rail{width:52px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;overflow-y:auto}
+.tb{position:relative;width:42px;height:42px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--ink)}
+.tb:hover{background:var(--soft)}.tb.on{background:var(--hi);color:var(--acc)}
+.tb svg{width:22px;height:22px}
+.tb .st{position:absolute;right:1px;top:1px;width:15px;height:15px;font-size:11px;line-height:15px;color:#c9ccd3;border-radius:4px}
+.tb .st.fav{color:var(--gold)}
+.tb .st:hover{background:#fff}
+.rail hr{width:30px;border:0;border-top:1px solid var(--line);margin:4px 0}
+.stage{flex:1;position:relative;min-height:0}
+#chart{position:absolute;inset:0}
+#ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+.favbar{position:absolute;z-index:5;display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:3px}
+.favbar .grip{width:14px;align-self:stretch;cursor:grab;display:grid;place-items:center;color:#b5bac4;font-size:12px;touch-action:none}
+.favbar .tb{width:36px;height:36px}.favbar .tb svg{width:20px;height:20px}
+.favbar .empty{font-size:12px;color:var(--mute);padding:0 8px;white-space:nowrap}
+.selbar{position:absolute;z-index:6;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:5px 8px}
+.selbar[hidden]{display:none}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.sw.on{box-shadow:0 0 0 2px var(--ink)}
+.selbar .del{border:0;background:var(--soft);border-radius:7px;padding:4px 10px;color:var(--dn);font-weight:500}
+.hint{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);background:rgba(19,23,34,.85);color:#fff;font-size:13px;border-radius:8px;padding:6px 12px;pointer-events:none;white-space:nowrap}
+.hint[hidden]{display:none}
+.txtin{position:absolute;z-index:7;display:flex;gap:4px;background:#fff;border:1px solid var(--acc);border-radius:8px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.txtin[hidden]{display:none}
+.txtin input{border:0;outline:0;font-size:16px;width:180px}
+.txtin button{border:0;background:var(--acc);color:#fff;border-radius:6px;padding:4px 10px}
+.status{position:absolute;z-index:4;left:10px;top:8px;font-size:13px;color:var(--mute);background:rgba(255,255,255,.85);border-radius:6px;padding:2px 8px;pointer-events:none}
+.legend b{color:var(--ink)}
+.foot{font-size:12px;color:var(--mute);padding:5px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.foot a{color:var(--acc)}
+.confirm{position:fixed;inset:0;background:rgba(19,23,34,.4);display:grid;place-items:center;z-index:20}
+.confirm[hidden]{display:none}
+.confirm div{background:#fff;border-radius:14px;padding:18px;max-width:320px;text-align:center}
+.confirm p{margin:0 0 14px}
+.confirm button{border:0;border-radius:8px;padding:9px 16px;margin:0 4px;min-height:40px}
+.confirm .y{background:var(--dn);color:#fff}.confirm .n{background:var(--soft)}
+@media(max-width:820px){
+ header{gap:6px;padding:6px 8px}
+ .logo small,.who{display:none}
+ main{flex-direction:column-reverse}
+ .rail{width:auto;height:52px;flex-direction:row;border-right:0;border-top:1px solid var(--line);overflow-x:auto;overflow-y:hidden;padding:0 6px;justify-content:flex-start}
+ .rail hr{width:auto;height:30px;border-top:0;border-left:1px solid var(--line);margin:0 4px}
+ .tb .st{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+ <a class="logo" href="/chart/"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>กราฟตีเส้น <small>by สุขาสอนเทรด</small></span></a>
+ <select class="sym" id="sym" aria-label="สินทรัพย์"></select>
+ <div class="grp" id="tfs" aria-label="ไทม์เฟรม"></div>
+ <div class="grp" id="emas" aria-label="เส้นค่าเฉลี่ย"></div>
+ <span class="sp"></span>
+ <span class="who" id="who"></span>
+ <a class="lnk" href="/chart/">← ห้องกราฟ</a>
+</header>
+<main>
+ <nav class="rail" id="rail" aria-label="เครื่องมือตีเส้น"></nav>
+ <div class="stage" id="stage">
+  <div id="chart"></div>
+  <canvas id="ov"></canvas>
+  <div class="status legend" id="legend"></div>
+  <div class="favbar" id="favbar"></div>
+  <div class="selbar" id="selbar" hidden></div>
+  <div class="hint" id="hint" hidden></div>
+  <form class="txtin" id="txtin" hidden><input id="txtv" maxlength="80" placeholder="พิมพ์ข้อความ" autocomplete="off"><button>ใส่</button></form>
+ </div>
+</main>
+<div class="foot" id="foot"></div>
+<div class="confirm" id="cfm" hidden><div><p id="cfmT"></p><button class="n" type="button" id="cfmN">ยกเลิก</button><button class="y" type="button" id="cfmY">ลบ</button></div></div>
+
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('hk_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('hk_'+k,JSON.stringify(v))}catch(e){}}};
+const TZ=7*3600; // แสดงเวลาไทย
+
+// ---------- markets (ราคาจาก Binance: ทอง/เงิน = สัญญา perpetual XAUUSDT/XAGUSDT, คริปโต = spot) ----------
+const SYMS=[
+ {s:'XAUUSDT',n:'ทองคำ · XAUUSDT',m:'f',dp:2},
+ {s:'XAGUSDT',n:'เงิน · XAGUSDT',m:'f',dp:3},
+ {s:'BTCUSDT',n:'บิทคอยน์ · BTCUSDT',m:'s',dp:2},
+ {s:'ETHUSDT',n:'อีเธอเรียม · ETHUSDT',m:'s',dp:2},
+ {s:'SOLUSDT',n:'โซลานา · SOLUSDT',m:'s',dp:2},
+ {s:'BNBUSDT',n:'BNB · BNBUSDT',m:'s',dp:2},
+ {s:'XRPUSDT',n:'XRP · XRPUSDT',m:'s',dp:4}
+];
+const TFS=[['5m','M5',300],['15m','M15',900],['1h','H1',3600],['4h','H4',14400],['1d','D1',86400],['1w','W1',604800]];
+const EMAS=[[20,'#f59e0b'],[50,'#2962ff'],[200,'#9333ea']];
+const REST={f:'https://fapi.binance.com/fapi/v1/klines',s:'https://data-api.binance.vision/api/v3/klines'};
+const WSS={f:'wss://fstream.binance.com/ws/',s:'wss://data-stream.binance.vision/ws/'};
+
+let symI=Math.max(0,SYMS.findIndex(x=>x.s===store.get('d_sym','XAUUSDT')));
+let tf=TFS.find(x=>x[0]===store.get('d_tf','1h'))||TFS[2];
+let emaOn=store.get('d_ema',[50]);
+let favs=store.get('d_favs',['hline','trend','rect','fib','text']);
+let bars=[],ws=null,loadingMore=false,noMore=false;
+
+// ---------- chart ----------
+const chart=LightweightCharts.createChart($('chart'),{autoSize:true,
+ layout:{background:{color:'#ffffff'},textColor:'#131722',fontFamily:'Inter Tight, IBM Plex Sans Thai, sans-serif'},
+ grid:{vertLines:{color:'rgba(0,0,0,.04)'},horzLines:{color:'rgba(0,0,0,.04)'}},
+ rightPriceScale:{borderColor:'#e2e5ea'},timeScale:{borderColor:'#e2e5ea',timeVisible:true,secondsVisible:false,rightOffset:8},
+ crosshair:{mode:0},localization:{locale:'th-TH'}});
+const series=chart.addCandlestickSeries({upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'});
+const emaSeries={};
+for(const [n,c] of EMAS)emaSeries[n]=chart.addLineSeries({color:c,lineWidth:1.5,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+
+function ema(n){const k=2/(n+1);let e=null;return bars.map(b=>{e=e===null?b.close:b.close*k+e*(1-k);return{time:b.time,value:e}})}
+function setEmas(){for(const [n] of EMAS)emaSeries[n].setData(emaOn.includes(n)&&bars.length?ema(n):[])}
+
+function fmtP(p){const d=SYMS[symI].dp;return Number(p).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function parseK(k){return{time:Math.floor(k[0]/1000)+TZ,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}}
+
+async function fetchK(end){
+ const S=SYMS[symI],q=new URLSearchParams({symbol:S.s,interval:tf[0],limit:S.m==='f'?1500:1000});
+ if(end)q.set('endTime',end);
+ const r=await fetch(REST[S.m]+'?'+q);
+ if(!r.ok)throw new Error('HTTP '+r.status);
+ return (await r.json()).map(parseK);
+}
+let loadId=0;
+async function load(){
+ const my=++loadId;
+ if(ws){ws.onclose=null;ws.close();ws=null}
+ bars=[];noMore=false;series.setData([]);setEmas();
+ const S=SYMS[symI];
+ series.applyOptions({priceFormat:{type:'price',precision:S.dp,minMove:Math.pow(10,-S.dp)}});
+ setLegend('กำลังโหลดราคา…');
+ try{
+  const k=await fetchK();
+  if(my!==loadId)return;
+  bars=k;series.setData(bars);setEmas();chart.timeScale().fitContent();
+  if(bars.length>150)chart.timeScale().setVisibleLogicalRange({from:bars.length-150,to:bars.length+8});
+  setLegend();openWS(my);
+ }catch(e){if(my===loadId)setLegend('โหลดราคาไม่ได้ ตรวจอินเทอร์เน็ตแล้วรีเฟรช ('+esc(e.message)+')')}
+ loadDrawings();
+}
+async function loadMore(){
+ if(loadingMore||noMore||!bars.length)return;loadingMore=true;
+ try{
+  const k=await fetchK((bars[0].time-TZ)*1000-1);
+  const older=k.filter(b=>b.time<bars[0].time);
+  if(!older.length)noMore=true;else{const r=chart.timeScale().getVisibleLogicalRange();bars=older.concat(bars);series.setData(bars);setEmas();if(r)chart.timeScale().setVisibleLogicalRange({from:r.from+older.length,to:r.to+older.length})}
+ }catch(e){}
+ loadingMore=false;
+}
+function openWS(my){
+ const S=SYMS[symI];
+ try{ws=new WebSocket(WSS[S.m]+S.s.toLowerCase()+'@kline_'+tf[0])}catch(e){return}
+ ws.onmessage=ev=>{
+  if(my!==loadId)return;
+  let d;try{d=JSON.parse(ev.data)}catch(e){return}
+  const k=d.k;if(!k)return;
+  const b={time:Math.floor(k.t/1000)+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c};
+  const last=bars[bars.length-1];
+  if(last&&b.time===last.time)bars[bars.length-1]=b;else if(!last||b.time>last.time)bars.push(b);else return;
+  series.update(b);
+  if(emaOn.length){const k2=bars.length;for(const n of emaOn){const a=ema(n);emaSeries[n].update(a[k2-1])}}
+  setLegend();
+ };
+ ws.onclose=()=>{if(my===loadId)setTimeout(()=>{if(my===loadId)openWS(my)},3000)};
+}
+function setLegend(msg){
+ if(msg){$('legend').textContent=msg;return}
+ const b=bars[bars.length-1];if(!b){$('legend').textContent='';return}
+ const p=bars[bars.length-2],ch=p?b.close-p.close:0;
+ $('legend').innerHTML=`<b>${esc(SYMS[symI].s)}</b> · ${esc(tf[1])} · <b>${esc(fmtP(b.close))}</b> <span style="color:${ch>=0?'var(--up)':'var(--dn)'}">${ch>=0?'+':''}${esc(fmtP(ch))}</span>`;
+}
+chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<20)loadMore()});
+
+// ---------- time <-> logical (ใช้วาดเส้นเลยแท่งสุดท้ายไปอนาคตได้) ----------
+function t2l(t){
+ const n=bars.length;if(!n)return null;const iv=tf[2];
+ if(t<=bars[0].time)return (t-bars[0].time)/iv;
+ if(t>=bars[n-1].time)return n-1+(t-bars[n-1].time)/iv;
+ let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(bars[m].time<=t)lo=m;else hi=m}
+ return lo+(t-bars[lo].time)/(bars[hi].time-bars[lo].time);
+}
+function l2t(l){
+ const n=bars.length;if(!n)return null;const iv=tf[2];
+ if(l<=0)return Math.round(bars[0].time+l*iv);
+ if(l>=n-1)return Math.round(bars[n-1].time+(l-(n-1))*iv);
+ const i=Math.floor(l),f=l-i;return Math.round(bars[i].time+f*(bars[i+1].time-bars[i].time));
+}
+// logicalToCoordinate ใช้ได้กับเลขแท่งจำนวนเต็มเท่านั้น จึงคำนวณส่วนทศนิยมเอง
+function lx(l){const ts=chart.timeScale(),f=Math.floor(l),a=ts.logicalToCoordinate(f),b=ts.logicalToCoordinate(f+1);if(a===null||b===null)return null;return a+(l-f)*(b-a)}
+function xl(x){const ts=chart.timeScale(),l0=ts.coordinateToLogical(x);if(l0===null)return null;const f=Math.round(l0),a=ts.logicalToCoordinate(f),b=ts.logicalToCoordinate(f+1);if(a===null||b===null||b===a)return l0;return f+(x-a)/(b-a)}
+function toXY(pt){const l=t2l(pt.t);if(l===null)return null;const x=lx(l),y=series.priceToCoordinate(pt.p);if(x===null||y===null)return null;return{x,y}}
+function fromXY(x,y){const l=xl(x),p=series.coordinateToPrice(y);if(l===null||p===null)return null;return{t:l2t(l),p}}
+
+// ---------- drawings ----------
+const COLORS=['#2962ff','#f23645','#089981','#c9a227','#131722','#9333ea'];
+const FIB=[0,.382,.5,.618,.668,.786,.886,1];
+const TOOLS=[
+ ['cursor','เลือก / เลื่อนกราฟ','<path d="M5 3l12 8-5 1.2 3 6-2.2 1-3-6L5 17z" fill="currentColor"/>'],
+ ['hline','เส้นแนวนอน','<path d="M3 12h18" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/>'],
+ ['trend','เส้นเทรนด์','<path d="M4 19L20 5" stroke="currentColor" stroke-width="2"/><circle cx="4" cy="19" r="2.2" fill="currentColor"/><circle cx="20" cy="5" r="2.2" fill="currentColor"/>'],
+ ['ray','เส้นต่อขยาย','<path d="M4 18L21 6" stroke="currentColor" stroke-width="2"/><circle cx="4" cy="18" r="2.2" fill="currentColor"/><path d="M17 6h4v4" stroke="currentColor" stroke-width="2" fill="none"/>'],
+ ['rect','กล่องโซน','<rect x="4" y="7" width="16" height="10" rx="1" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/>'],
+ ['fib','ฟีโบ','<path d="M3 5h18M3 10h18M3 14h18M3 19h18" stroke="currentColor" stroke-width="1.6"/><path d="M5 19L19 5" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/>'],
+ ['up','ลูกศร Buy','<path d="M12 4l7 8h-4.5v8h-5v-8H5z" fill="currentColor"/>'],
+ ['dn','ลูกศร Sell','<path d="M12 20l7-8h-4.5V4h-5v8H5z" fill="currentColor"/>'],
+ ['text','ข้อความ','<path d="M5 5h14v3M12 5v14M9 19h6" stroke="currentColor" stroke-width="2" fill="none"/>']
+];
+const TOOLMAP=Object.fromEntries(TOOLS.map(t=>[t[0],t]));
+const TWO=new Set(['trend','ray','rect','fib']);
+const DEFCOL={hline:'#2962ff',trend:'#131722',ray:'#131722',rect:'#2962ff',fib:'#c9a227',up:'#089981',dn:'#f23645',text:'#131722'};
+let items=[],tool='cursor',pending=null,sel=null,drag=null,hover=null,undo=[];
+
+function snap(){undo.push(JSON.stringify(items));if(undo.length>50)undo.shift()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+// overlay canvas sized to the price pane (ซ้ายของแกนราคา เหนือแกนเวลา)
+const ov=$('ov'),ctx=ov.getContext('2d');
+function paneSize(){const w=$('chart').clientWidth-chart.priceScale('right').width(),h=$('chart').clientHeight-chart.timeScale().height();return{w:Math.max(0,w),h:Math.max(0,h)}}
+function fitOv(){const {w,h}=paneSize(),r=devicePixelRatio||1;if(ov.width!==Math.round(w*r)||ov.height!==Math.round(h*r)){ov.width=Math.round(w*r);ov.height=Math.round(h*r);ov.style.width=w+'px';ov.style.height=h+'px'}ctx.setTransform(r,0,0,r,0,0);return{w,h}}
+
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function drawItem(it,W,H,isSel,preview){
+ const c=it.color||DEFCOL[it.type];ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=isSel?2.4:1.6;ctx.setLineDash([]);
+ const A=toXY(it.pts[0]),B=it.pts[1]?toXY(it.pts[1]):null;
+ const handles=[];
+ if(it.type==='hline'){if(!A)return;ctx.beginPath();ctx.moveTo(0,A.y);ctx.lineTo(W,A.y);ctx.stroke();
+  label(fmtP(it.pts[0].p),W-4,A.y-4,c,'right');handles.push(A)}
+ else if(it.type==='trend'||it.type==='ray'){if(!A||!B)return;let ex=B.x,ey=B.y;
+  if(it.type==='ray'&&B.x!==A.x){const k=(B.y-A.y)/(B.x-A.x),dir=B.x>A.x?1:-1;ex=dir>0?W:0;ey=A.y+k*(ex-A.x)}
+  ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(ex,ey);ctx.stroke();handles.push(A,B)}
+ else if(it.type==='rect'){if(!A||!B)return;const x=Math.min(A.x,B.x),y=Math.min(A.y,B.y),w=Math.abs(B.x-A.x),h=Math.abs(B.y-A.y);
+  ctx.fillStyle=rgba(c,.14);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+  if(isSel)handles.push(A,B,{x:A.x,y:B.y},{x:B.x,y:A.y})}
+ else if(it.type==='fib'){if(!A||!B)return;const x1=Math.min(A.x,B.x),x2=Math.max(A.x,B.x,x1+40);
+  ctx.save();ctx.setLineDash([4,4]);ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();ctx.restore();
+  const pa=it.pts[0].p,pb=it.pts[1].p;
+  for(const l of FIB){const p=pb-(pb-pa)*l,y=series.priceToCoordinate(p);if(y===null)continue;
+   ctx.globalAlpha=l===.618||l===.5?1:.75;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.globalAlpha=1;
+   label((l*100).toFixed(1).replace('.0','')+' ('+fmtP(p)+')',x1+3,y-3,c,'left')}
+  handles.push(A,B)}
+ else if(it.type==='up'||it.type==='dn'){if(!A)return;const s=it.type==='up'?1:-1,y0=A.y+s*4;
+  ctx.beginPath();ctx.moveTo(A.x,y0);ctx.lineTo(A.x-9,y0+s*12);ctx.lineTo(A.x-4,y0+s*12);ctx.lineTo(A.x-4,y0+s*24);ctx.lineTo(A.x+4,y0+s*24);ctx.lineTo(A.x+4,y0+s*12);ctx.lineTo(A.x+9,y0+s*12);ctx.closePath();ctx.fill();
+  if(isSel){ctx.strokeStyle='#131722';ctx.lineWidth=1;ctx.stroke()}}
+ else if(it.type==='text'){if(!A)return;ctx.font='500 14px "IBM Plex Sans Thai",sans-serif';const tw=ctx.measureText(it.text||'').width;
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(A.x-3,A.y-17,tw+6,22);ctx.fillStyle=c;ctx.fillText(it.text||'',A.x,A.y);
+  if(isSel){ctx.strokeStyle=c;ctx.lineWidth=1;ctx.strokeRect(A.x-3,A.y-17,tw+6,22)}}
+ if(isSel&&!preview)for(const h of handles){ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,5,0,7);ctx.fill();ctx.stroke()}
+}
+function label(t,x,y,c,align){ctx.font='12px "Inter Tight","IBM Plex Sans Thai",sans-serif';ctx.textAlign=align;const w=ctx.measureText(t).width;
+ ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(align==='right'?x-w-2:x-2,y-11,w+4,14);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign='left'}
+function render(){
+ const {w,h}=fitOv();ctx.clearRect(0,0,w,h);
+ if(bars.length){for(const it of items)drawItem(it,w,h,it.id===sel,false);if(pending&&pending.b)drawItem({type:pending.type,pts:[pending.a,pending.b],color:DEFCOL[pending.type]},w,h,false,true)}
+ requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+// hit testing
+function dSeg(px,py,a,b){const dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy;let t=L?((px-a.x)*dx+(py-a.y)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(a.x+t*dx),py-(a.y+t*dy))}
+function hitHandle(it,x,y){
+ const A=toXY(it.pts[0]),B=it.pts[1]?toXY(it.pts[1]):null,R=11;
+ if(A&&Math.hypot(x-A.x,y-A.y)<R&&it.type!=='hline')return 0;
+ if(B&&Math.hypot(x-B.x,y-B.y)<R)return 1;
+ if(it.type==='rect'&&A&&B){if(Math.hypot(x-A.x,y-B.y)<R)return 2;if(Math.hypot(x-B.x,y-A.y)<R)return 3}
+ return -1;
+}
+function hitItem(x,y){
+ const {w}=paneSize();
+ for(let i=items.length-1;i>=0;i--){const it=items[i],A=toXY(it.pts[0]),B=it.pts[1]?toXY(it.pts[1]):null;if(!A)continue;
+  if(it.type==='hline'&&Math.abs(y-A.y)<7)return it;
+  if((it.type==='trend')&&B&&dSeg(x,y,A,B)<7)return it;
+  if(it.type==='ray'&&B){let e=B;if(B.x!==A.x){const k=(B.y-A.y)/(B.x-A.x),ex=B.x>A.x?w:0;e={x:ex,y:A.y+k*(ex-A.x)}}if(dSeg(x,y,A,e)<7)return it}
+  if(it.type==='rect'&&B&&x>=Math.min(A.x,B.x)-5&&x<=Math.max(A.x,B.x)+5&&y>=Math.min(A.y,B.y)-5&&y<=Math.max(A.y,B.y)+5)return it;
+  if(it.type==='fib'&&B&&x>=Math.min(A.x,B.x)-5&&x<=Math.max(A.x,B.x,Math.min(A.x,B.x)+40)+5&&y>=Math.min(A.y,B.y)-6&&y<=Math.max(A.y,B.y)+6)return it;
+  if((it.type==='up'||it.type==='dn')&&Math.abs(x-A.x)<12&&(it.type==='up'?(y>=A.y&&y<=A.y+30):(y<=A.y&&y>=A.y-30)))return it;
+  if(it.type==='text'){ctx.font='500 14px "IBM Plex Sans Thai",sans-serif';const tw=ctx.measureText(it.text||'').width;if(x>=A.x-4&&x<=A.x+tw+4&&y>=A.y-18&&y<=A.y+6)return it}
+ }
+ return null;
+}
+
+// pointer handling (capture on the chart container so the chart doesn't pan while drawing/dragging)
+const stage=$('stage');
+let eat=false;
+function local(e){const r=$('chart').getBoundingClientRect();const p=e.touches?e.touches[0]||e.changedTouches[0]:e;return{x:p.clientX-r.left,y:p.clientY-r.top}}
+function inPane(x,y){const {w,h}=paneSize();return x>=0&&y>=0&&x<=w&&y<=h}
+$('chart').addEventListener('pointerdown',e=>{
+ if(e.button>0)return;
+ const {x,y}=local(e);if(!inPane(x,y)||!bars.length)return;
+ if(tool!=='cursor'){
+  eat=true;e.stopPropagation();e.preventDefault();
+  const pt=fromXY(x,y);if(!pt)return;
+  if(TWO.has(tool)){
+   if(!pending){pending={type:tool,a:pt,b:null};showHint('แตะ/คลิกจุดที่สองเพื่อจบเส้น')}
+   else{snap();const it={id:uid(),type:tool,pts:[pending.a,pt],color:DEFCOL[tool]};items.push(it);pending=null;sel=it.id;afterCreate()}
+  }else if(tool==='text'){openText(x,y,pt)}
+  else{snap();const it={id:uid(),type:tool,pts:[pt],color:DEFCOL[tool]};items.push(it);sel=it.id;afterCreate()}
+  return;
+ }
+ const cur=items.find(i=>i.id===sel);
+ if(cur){const hI=hitHandle(cur,x,y);if(hI>=0){eat=true;e.stopPropagation();e.preventDefault();snap();drag={id:cur.id,h:hI,start:{x,y},orig:JSON.parse(JSON.stringify(cur.pts)),moved:false};return}}
+ const hit=hitItem(x,y);
+ if(hit){eat=true;e.stopPropagation();e.preventDefault();sel=hit.id;showSel();snap();drag={id:hit.id,h:-1,start:{x,y},orig:JSON.parse(JSON.stringify(hit.pts)),moved:false};return}
+ if(sel){sel=null;showSel()}
+},true);
+for(const ev of ['mousedown','touchstart'])$('chart').addEventListener(ev,e=>{if(eat){e.stopPropagation();if(ev==='touchstart')e.preventDefault()}},{capture:true,passive:false});
+for(const ev of ['mousemove','touchmove'])$('chart').addEventListener(ev,e=>{if(drag){e.stopPropagation();if(ev==='touchmove')e.preventDefault()}},{capture:true,passive:false});
+addEventListener('pointermove',e=>{
+ const {x,y}=local(e);
+ if(pending&&tool!=='cursor'){const pt=fromXY(x,y);if(pt)pending.b=pt}
+ if(!drag)return;
+ const it=items.find(i=>i.id===drag.id);if(!it)return;
+ if(!drag.moved&&Math.hypot(x-drag.start.x,y-drag.start.y)<3)return;drag.moved=true;
+ if(drag.h>=0){const pt=fromXY(x,y);if(!pt)return;
+  if(it.type==='rect'&&drag.h>=2){if(drag.h===2){it.pts[0].t=pt.t;it.pts[1].p=pt.p}else{it.pts[1].t=pt.t;it.pts[0].p=pt.p}}
+  else it.pts[drag.h]={t:pt.t,p:pt.p}}
+ else{const a=fromXY(drag.start.x,drag.start.y),b=fromXY(x,y);if(!a||!b)return;
+  const dl=t2l(b.t)-t2l(a.t),dp=b.p-a.p;
+  it.pts=drag.orig.map(o=>({t:l2t(t2l(o.t)+dl),p:o.p+dp}))}
+});
+addEventListener('pointerup',()=>{eat=false;if(drag){if(drag.moved)save();else undo.pop();drag=null}});
+addEventListener('pointercancel',()=>{eat=false;drag=null});
+function afterCreate(){save();showSel();if(!lockTool)setTool('cursor');hideHint()}
+
+// text input
+let txtPt=null;
+function openText(x,y,pt){txtPt=pt;const f=$('txtin');f.hidden=false;f.style.left=Math.min(x,stage.clientWidth-240)+'px';f.style.top=Math.max(4,y-44)+'px';$('txtv').value='';setTimeout(()=>$('txtv').focus(),0)}
+$('txtin').addEventListener('submit',e=>{e.preventDefault();const v=$('txtv').value.trim();$('txtin').hidden=true;if(!v||!txtPt)return;snap();const it={id:uid(),type:'text',pts:[txtPt],text:v,color:DEFCOL.text};items.push(it);sel=it.id;txtPt=null;afterCreate()});
+
+// selection bar
+function showSel(){
+ const it=items.find(i=>i.id===sel),b=$('selbar');
+ if(!it){b.hidden=true;return}
+ b.hidden=false;
+ b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+COLORS.map(c=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" aria-label="สี"></button>`).join('')+`<button type="button" class="del" data-del>ลบ</button>`;
+}
+$('selbar').addEventListener('click',e=>{
+ const it=items.find(i=>i.id===sel);if(!it)return;
+ const c=e.target.closest('[data-col]');if(c){snap();it.color=c.dataset.col;save();showSel();return}
+ if(e.target.closest('[data-del]'))delSel();
+});
+function delSel(){if(!sel)return;snap();items=items.filter(i=>i.id!==sel);sel=null;showSel();save()}
+
+// tools rail + favourites
+let lockTool=false;
+function toolBtn(id,inFav){const t=TOOLMAP[id];return`<button type="button" class="tb${tool===id?' on':''}" data-tool="${id}" title="${esc(t[1])}" aria-label="${esc(t[1])}"><svg viewBox="0 0 24 24">${t[2]}</svg>${!inFav&&id!=='cursor'?`<span class="st${favs.includes(id)?' fav':''}" data-star="${id}" title="เครื่องมือโปรด">${favs.includes(id)?'★':'☆'}</span>`:''}</button>`}
+const ACT=[['undo','ย้อนกลับ (Ctrl+Z)','<path d="M9 7H4v5M4.5 11.5A8 8 0 1 1 7 18" stroke="currentColor" stroke-width="2" fill="none"/>'],['clear','ลบเส้นทั้งหมดของสินทรัพย์นี้','<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" stroke="currentColor" stroke-width="2" fill="none"/>']];
+function renderRail(){
+ $('rail').innerHTML=TOOLS.map(t=>toolBtn(t[0],false)).join('')+'<hr>'+ACT.map(a=>`<button type="button" class="tb" data-act="${a[0]}" title="${esc(a[1])}" aria-label="${esc(a[1])}"><svg viewBox="0 0 24 24">${a[2]}</svg></button>`).join('');
+ const fb=$('favbar');
+ fb.innerHTML='<span class="grip" id="grip" title="ลากเพื่อย้าย">⋮⋮</span>'+(favs.length?favs.map(f=>toolBtn(f,true)).join(''):'<span class="empty">กด ☆ ที่แถบซ้ายเพื่อเพิ่มเครื่องมือโปรด</span>');
+}
+function placeFav(){const p=store.get('d_favpos',null),fb=$('favbar');const W=stage.clientWidth,H=stage.clientHeight;
+ let x=p?p.x:Math.max(8,(W-fb.offsetWidth)/2),y=p?p.y:10;x=Math.max(0,Math.min(W-fb.offsetWidth,x));y=Math.max(0,Math.min(H-fb.offsetHeight,y));fb.style.left=x+'px';fb.style.top=y+'px'}
+function setTool(t){tool=t;pending=null;hideHint();renderRail();placeFav();
+ if(t!=='cursor')showHint(TWO.has(t)?'แตะ/คลิกจุดแรกบนกราฟ':'แตะ/คลิกบนกราฟเพื่อวาง');}
+document.addEventListener('click',e=>{
+ const s=e.target.closest('[data-star]');
+ if(s){e.stopPropagation();const id=s.dataset.star;favs=favs.includes(id)?favs.filter(x=>x!==id):favs.concat(id);store.set('d_favs',favs);renderRail();placeFav();saveState();return}
+ const b=e.target.closest('[data-tool]');if(b){setTool(b.dataset.tool===tool&&tool!=='cursor'?'cursor':b.dataset.tool);return}
+ const a=e.target.closest('[data-act]');
+ if(a&&a.dataset.act==='undo')doUndo();
+ if(a&&a.dataset.act==='clear'&&items.length)ask(`ลบเส้นทั้งหมดของ ${SYMS[symI].s} (${items.length} รายการ)?`,()=>{snap();items=[];sel=null;showSel();save()});
+});
+// drag the favourites bar
+{let d=null;
+ $('favbar').addEventListener('pointerdown',e=>{if(!e.target.closest('#grip'))return;e.preventDefault();const r=$('favbar').getBoundingClientRect(),s=stage.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,s}});
+ addEventListener('pointermove',e=>{if(!d)return;const fb=$('favbar');let x=e.clientX-d.s.left-d.dx,y=e.clientY-d.s.top-d.dy;x=Math.max(0,Math.min(stage.clientWidth-fb.offsetWidth,x));y=Math.max(0,Math.min(stage.clientHeight-fb.offsetHeight,y));fb.style.left=x+'px';fb.style.top=y+'px'});
+ addEventListener('pointerup',()=>{if(!d)return;d=null;store.set('d_favpos',{x:parseFloat($('favbar').style.left),y:parseFloat($('favbar').style.top)});saveState()});
+}
+function doUndo(){const s=undo.pop();if(s===undefined)return;items=JSON.parse(s);if(!items.find(i=>i.id===sel))sel=null;showSel();save()}
+function showHint(t){$('hint').textContent=t;$('hint').hidden=false}
+function hideHint(){$('hint').hidden=true}
+function ask(t,yes){$('cfmT').textContent=t;$('cfm').hidden=false;$('cfmY').onclick=()=>{$('cfm').hidden=true;yes()};$('cfmN').onclick=()=>{$('cfm').hidden=true}}
+addEventListener('keydown',e=>{
+ if(e.target.closest('input,select,textarea'))return;
+ if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delSel()}
+ if(e.key==='Escape'){if(pending){pending=null}setTool('cursor');$('txtin').hidden=true;sel=null;showSel()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo()}
+});
+
+// ---------- header controls ----------
+$('sym').innerHTML=SYMS.map((s,i)=>`<option value="${i}"${i===symI?' selected':''}>${esc(s.n)}</option>`).join('');
+$('sym').addEventListener('change',()=>{symI=+$('sym').value;store.set('d_sym',SYMS[symI].s);sel=null;showSel();undo=[];load();saveState()});
+function renderTF(){$('tfs').innerHTML=TFS.map(t=>`<button type="button" data-tf="${t[0]}" class="${t===tf?'on':''}">${t[1]}</button>`).join('');
+ $('emas').innerHTML=EMAS.map(([n,c])=>`<button type="button" data-ema="${n}" class="${emaOn.includes(n)?'on':''}" style="${emaOn.includes(n)?'color:'+c:''}">EMA ${n}</button>`).join('')}
+$('tfs').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;tf=TFS.find(t=>t[0]===b.dataset.tf);store.set('d_tf',tf[0]);renderTF();load();saveState()});
+$('emas').addEventListener('click',e=>{const b=e.target.closest('[data-ema]');if(!b)return;const n=+b.dataset.ema;emaOn=emaOn.includes(n)?emaOn.filter(x=>x!==n):emaOn.concat(n);store.set('d_ema',emaOn);renderTF();setEmas();saveState()});
+
+// ---------- saving (บัญชีห้องกราฟ ถ้าเข้าสู่ระบบแล้ว ไม่งั้นเก็บในเครื่อง) ----------
+const ctoken=store.get('ctoken','');
+let authed=false;
+function api(path,opt={}){return fetch('/api/chart/'+path,{...opt,headers:{'content-type':'application/json',...(ctoken?{authorization:'Bearer '+ctoken}:{})}}).then(r=>r.json()).catch(()=>({ok:false}))}
+let saveT=null,saveSym=null;
+function save(){
+ const S=SYMS[symI].s;store.set('draw_'+S,items);
+ if(!authed)return;
+ clearTimeout(saveT);saveSym=S;const snapItems=items.slice();
+ saveT=setTimeout(async()=>{const r=await api('drawings',{method:'PUT',body:JSON.stringify({sym:saveSym,items:snapItems})});foot(r.ok?'saved':'savefail')},700);
+}
+let drawLoadId=0;
+async function loadDrawings(){
+ const S=SYMS[symI].s,my=++drawLoadId;
+ items=store.get('draw_'+S,[]);sel=null;showSel();
+ if(!authed)return;
+ const r=await api('drawings?sym='+encodeURIComponent(S));
+ if(my!==drawLoadId||!r.ok)return;
+ if((!r.items||!r.items.length)&&items.length)save();else{items=r.items||[];store.set('draw_'+S,items)}
+}
+let stT=null;
+function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};st.draw={sym:SYMS[symI].s,tf:tf[0],ema:emaOn,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
+function foot(s){
+ const base=authed?'<span style="color:var(--up)">●</span> เส้นทั้งหมดบันทึกในบัญชีอัตโนมัติ เปิดเครื่องไหนก็อยู่':'<span style="color:var(--gold)">●</span> ยังไม่ได้เข้าสู่ระบบ: เส้นจำไว้ในเครื่องนี้เท่านั้น · <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> เพื่อบันทึกทุกเครื่อง';
+ $('foot').innerHTML=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · ราคาจาก Binance (ทอง/เงิน = สัญญา XAUUSDT/XAGUSDT ซื้อขาย 24 ชม. ใกล้เคียงแต่ไม่ตรงกับ XAUUSD ของโบรก)';
+}
+async function init(){
+ renderRail();renderTF();foot();
+ requestAnimationFrame(placeFav);addEventListener('resize',placeFav);
+ if(ctoken){const m=await api('me');authed=!!m.ok;$('who').textContent=authed?('● '+(m.name||'')):'';$('who').className='who'+(authed?' on':'');
+  if(authed){const g=await api('state');const d=g.ok&&g.state&&g.state.draw;
+   if(d){const i=SYMS.findIndex(x=>x.s===d.sym);if(i>=0)symI=i;tf=TFS.find(x=>x[0]===d.tf)||tf;if(Array.isArray(d.ema))emaOn=d.ema.map(Number);if(Array.isArray(d.favs))favs=d.favs.filter(f=>TOOLMAP[f]);if(d.favpos)store.set('d_favpos',d.favpos);
+    $('sym').value=symI;renderRail();renderTF();placeFav()}}
+  foot()}
+ load();
+}
+init();
+}
+</script>
+</body>
+</html>

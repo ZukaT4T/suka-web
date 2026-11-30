@@ -188,7 +188,7 @@ body:not([data-v=chart]) #chips{display:none!important}
 <header>
  <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ห้องกราฟ <small class="by">by สุขาสอนเทรด</small></span></div>
  <form class="search" id="sf"><input id="q" placeholder="ค้นหา เช่น XAUUSD, BTCUSDT, SET:PTT" autocomplete="off" aria-label="ค้นหาสินทรัพย์"><button>เปิด</button></form>
- <nav id="nav"><a href="#chart">กราฟ</a><a href="#market">ภาพรวมตลาด</a><a href="#calendar">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด</a><a href="#tools">เครื่องคำนวณ</a></nav>
+ <nav id="nav"><a href="#chart">กราฟ</a><a href="#market">ภาพรวมตลาด</a><a href="#calendar">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด</a><a href="#tools">เครื่องคำนวณ</a><a href="/chart/draw/" style="color:var(--acc);font-weight:500">กราฟตีเส้น <small style="background:var(--dn);color:#fff;border-radius:99px;padding:0 6px;font-size:11px">ใหม่</small></a></nav>
  <button class="memb" id="memb" type="button">เข้าสู่ระบบสมาชิก</button>
  <div class="ctas"><a class="cta gold" href="https://www.สุขาสอนเทรด.com/">ดูคอร์ส<span class="lg">เทรดทอง</span></a><a class="cta line" href="https://lin.ee/qyLgapx"><span class="lg">แอด </span>LINE @zuka</a></div>
 </header>
@@ -669,7 +669,8 @@ function setMem(m){
 const SKEYS=['syms','ivs','stds','layout','mine','calc','favs'];
 let stateReady=false,stTimer=null;
 saveHook=k=>{if(!SKEYS.includes(k)||!authed||!stateReady)return;clearTimeout(stTimer);stTimer=setTimeout(pushState,800)};
-function curState(){return{syms,ivs,stds,layout,mine,favs,calc:store.get('calc',[]),at:Date.now()}}
+let otherState={};
+function curState(){return{...otherState,syms,ivs,stds,layout,mine,favs,calc:store.get('calc',[]),at:Date.now()}}
 async function pushState(){const r=await api('state',{method:'PUT',body:JSON.stringify({state:curState()})});if(r.kicked)kicked(r.error)}
 async function pullState(){
  stateReady=false;
@@ -677,6 +678,7 @@ async function pullState(){
  if(!r.ok){if(r.kicked)kicked(r.error);return}
  const st=r.state;
  if(st&&typeof st==='object'){
+  otherState=st.draw?{draw:st.draw}:{};
   const arr=(x,n)=>Array.isArray(x)?x.slice(0,n).map(String):null;
   syms=arr(st.syms,4)||syms;while(syms.length<4)syms.push('OANDA:XAUUSD');
   ivs=arr(st.ivs,4)||ivs;stds=(arr(st.stds,8)||stds).filter(x=>STUDIES.some(z=>z[0]===x));
