@@ -264,6 +264,12 @@ function lx(l){const ts=chart.timeScale(),f=Math.floor(l),a=ts.logicalToCoordina
 function xl(x){const ts=chart.timeScale(),l0=ts.coordinateToLogical(x);if(l0===null)return null;const f=Math.round(l0),a=ts.logicalToCoordinate(f),b=ts.logicalToCoordinate(f+1);if(a===null||b===null||b===a)return l0;return f+(x-a)/(b-a)}
 function toXY(pt){const l=t2l(pt.t);if(l===null)return null;const x=lx(l),y=series.priceToCoordinate(pt.p);if(x===null||y===null)return null;return{x,y}}
 function fromXY(x,y){const l=xl(x),p=series.coordinateToPrice(y);if(l===null||p===null)return null;return{t:l2t(l),p}}
+// แม่เหล็ก: ดูดจุดเข้าหา เปิด/สูง/ต่ำ/ปิด ของแท่งที่ใกล้ที่สุด (ถ้าอยู่ไม่เกิน 50px)
+let magnet=store.get('d_magnet',false);
+function pickXY(x,y){const pt=fromXY(x,y);if(!pt||!magnet||!bars.length)return pt;
+ const l=Math.round(xl(x));if(l<0||l>bars.length-1)return pt;const b=bars[l];let best=null,bd=50;
+ for(const v of [b.open,b.high,b.low,b.close]){const vy=series.priceToCoordinate(v);if(vy===null)continue;const d=Math.abs(vy-y);if(d<bd){bd=d;best=v}}
+ return best===null?pt:{t:b.time,p:best}}
 
 // ---------- drawings ----------
 const COLORS=[['#089981','เขียว'],['#131722','ดำ'],['#1e40af','น้ำเงิน'],['#f57c00','ส้ม'],['#9333ea','ม่วง'],['#0ea5e9','ฟ้า'],['#f23645','แดง']];
@@ -366,7 +372,7 @@ $('chart').addEventListener('pointerdown',e=>{
  const {x,y}=local(e);if(!inPane(x,y)||!bars.length)return;
  if(tool!=='cursor'){
   eat=true;e.stopPropagation();e.preventDefault();
-  const pt=fromXY(x,y);if(!pt)return;
+  const pt=pickXY(x,y);if(!pt)return;
   if(TWO.has(tool)){
    if(!pending){pending={type:tool,a:pt,b:null};showHint('แตะ/คลิกจุดที่สองเพื่อจบเส้น')}
    else{snap();const it={id:uid(),type:tool,pts:[pending.a,pt],...newStyle(tool)};items.push(it);pending=null;sel=it.id;afterCreate()}
@@ -384,11 +390,11 @@ for(const ev of ['mousedown','touchstart'])$('chart').addEventListener(ev,e=>{if
 for(const ev of ['mousemove','touchmove'])$('chart').addEventListener(ev,e=>{if(drag){e.stopPropagation();if(ev==='touchmove')e.preventDefault()}},{capture:true,passive:false});
 addEventListener('pointermove',e=>{
  const {x,y}=local(e);
- if(pending&&tool!=='cursor'){const pt=fromXY(x,y);if(pt)pending.b=pt}
+ if(pending&&tool!=='cursor'){const pt=pickXY(x,y);if(pt)pending.b=pt}
  if(!drag)return;
  const it=items.find(i=>i.id===drag.id);if(!it)return;
  if(!drag.moved&&Math.hypot(x-drag.start.x,y-drag.start.y)<3)return;drag.moved=true;
- if(drag.h>=0){const pt=fromXY(x,y);if(!pt)return;
+ if(drag.h>=0){const pt=pickXY(x,y);if(!pt)return;
   if(it.type==='rect'&&drag.h>=2){if(drag.h===2){it.pts[0].t=pt.t;it.pts[1].p=pt.p}else{it.pts[1].t=pt.t;it.pts[0].p=pt.p}}
   else it.pts[drag.h]={t:pt.t,p:pt.p}}
  else{const a=fromXY(drag.start.x,drag.start.y),b=fromXY(x,y);if(!a||!b)return;
@@ -423,11 +429,13 @@ function delSel(){if(!sel)return;snap();items=items.filter(i=>i.id!==sel);sel=nu
 // tools rail + favourites
 let lockTool=false;
 function toolBtn(id,inFav){const t=TOOLMAP[id];return`<button type="button" class="tb${tool===id?' on':''}" data-tool="${id}" title="${esc(t[1])}" aria-label="${esc(t[1])}"><svg viewBox="0 0 24 24">${t[2]}</svg>${!inFav&&id!=='cursor'?`<span class="st${favs.includes(id)?' fav':''}" data-star="${id}" title="เครื่องมือโปรด">${favs.includes(id)?'★':'☆'}</span>`:''}</button>`}
+const MAGSVG='<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 8h4M14 8h4" stroke="currentColor" stroke-width="2"/>';
+function magBtn(){return`<button type="button" class="tb mag${magnet?' on':''}" data-act="magnet" title="แม่เหล็ก ${magnet?'(เปิด)':'(ปิด)'}" aria-label="แม่เหล็ก" aria-pressed="${magnet}"><svg viewBox="0 0 24 24">${MAGSVG}</svg></button>`}
 const ACT=[['undo','ย้อนกลับ (Ctrl+Z)','<path d="M9 7H4v5M4.5 11.5A8 8 0 1 1 7 18" stroke="currentColor" stroke-width="2" fill="none"/>'],['clear','ลบเส้นทั้งหมดของสินทรัพย์นี้','<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" stroke="currentColor" stroke-width="2" fill="none"/>']];
 function renderRail(){
- $('rail').innerHTML=TOOLS.map(t=>toolBtn(t[0],false)).join('')+'<hr>'+ACT.map(a=>`<button type="button" class="tb" data-act="${a[0]}" title="${esc(a[1])}" aria-label="${esc(a[1])}"><svg viewBox="0 0 24 24">${a[2]}</svg></button>`).join('');
+ $('rail').innerHTML=TOOLS.map(t=>toolBtn(t[0],false)).join('')+'<hr>'+magBtn()+ACT.map(a=>`<button type="button" class="tb" data-act="${a[0]}" title="${esc(a[1])}" aria-label="${esc(a[1])}"><svg viewBox="0 0 24 24">${a[2]}</svg></button>`).join('');
  const fb=$('favbar');
- fb.innerHTML='<span class="grip" id="grip" title="ลากเพื่อย้าย">⋮⋮</span>'+(favs.length?favs.map(f=>toolBtn(f,true)).join(''):'<span class="empty">กด ☆ ที่แถบซ้ายเพื่อเพิ่มเครื่องมือโปรด</span>');
+ fb.innerHTML='<span class="grip" id="grip" title="ลากเพื่อย้าย">⋮⋮</span>'+(favs.length?favs.map(f=>toolBtn(f,true)).join(''):'<span class="empty">กด ☆ ที่แถบซ้ายเพื่อเพิ่มเครื่องมือโปรด</span>')+magBtn();
 }
 function placeFav(){const p=store.get('d_favpos',null),fb=$('favbar');const W=stage.clientWidth,H=stage.clientHeight;
  let x=p?p.x:Math.max(8,(W-fb.offsetWidth)/2),y=p?p.y:10;x=Math.max(0,Math.min(W-fb.offsetWidth,x));y=Math.max(0,Math.min(H-fb.offsetHeight,y));fb.style.left=x+'px';fb.style.top=y+'px'}
@@ -438,6 +446,7 @@ document.addEventListener('click',e=>{
  if(s){e.stopPropagation();const id=s.dataset.star;favs=favs.includes(id)?favs.filter(x=>x!==id):favs.concat(id);store.set('d_favs',favs);renderRail();placeFav();saveState();return}
  const b=e.target.closest('[data-tool]');if(b){setTool(b.dataset.tool===tool&&tool!=='cursor'?'cursor':b.dataset.tool);return}
  const a=e.target.closest('[data-act]');
+ if(a&&a.dataset.act==='magnet'){magnet=!magnet;store.set('d_magnet',magnet);renderRail();placeFav();saveState();showHint(magnet?'เปิดแม่เหล็ก: จุดจะดูดเข้าหา เปิด/สูง/ต่ำ/ปิด ของแท่งเทียน':'ปิดแม่เหล็ก');setTimeout(()=>{if(tool==='cursor')hideHint()},1800);return}
  if(a&&a.dataset.act==='undo')doUndo();
  if(a&&a.dataset.act==='clear'&&items.length)ask(`ลบเส้นทั้งหมดของ ${SYMS[symI].s} (${items.length} รายการ)?`,()=>{snap();items=[];sel=null;showSel();save()});
 });
@@ -487,7 +496,7 @@ async function loadDrawings(){
  if((!r.items||!r.items.length)&&items.length)save();else{items=r.items||[];store.set('draw_'+S,items)}
 }
 let stT=null;
-function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};st.draw={sym:SYMS[symI].s,tf:tf[0],ema:emaOn,sto:stoOn,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
+function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};st.draw={sym:SYMS[symI].s,tf:tf[0],ema:emaOn,sto:stoOn,magnet,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
 function foot(s){
  const base=authed?'<span style="color:var(--up)">●</span> เส้นทั้งหมดบันทึกในบัญชีอัตโนมัติ เปิดเครื่องไหนก็อยู่':'<span style="color:var(--gold)">●</span> ยังไม่ได้เข้าสู่ระบบ: เส้นจำไว้ในเครื่องนี้เท่านั้น · <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> เพื่อบันทึกทุกเครื่อง';
  $('foot').innerHTML=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · ราคาจาก Binance (ทอง/เงิน = สัญญา XAUUSDT/XAGUSDT ซื้อขาย 24 ชม. ใกล้เคียงแต่ไม่ตรงกับ XAUUSD ของโบรก)';
@@ -497,7 +506,7 @@ async function init(){
  requestAnimationFrame(placeFav);addEventListener('resize',placeFav);
  if(ctoken){const m=await api('me');authed=!!m.ok;$('who').textContent=authed?('● '+(m.name||'')):'';$('who').className='who'+(authed?' on':'');
   if(authed){const g=await api('state');const d=g.ok&&g.state&&g.state.draw;
-   if(d){const i=SYMS.findIndex(x=>x.s===d.sym);if(i>=0)symI=i;tf=TFS.find(x=>x[0]===d.tf)||tf;if(Array.isArray(d.ema))emaOn=d.ema.map(Number);if(typeof d.sto==='boolean')stoOn=d.sto;if(Array.isArray(d.favs))favs=d.favs.filter(f=>TOOLMAP[f]);if(d.favpos)store.set('d_favpos',d.favpos);
+   if(d){const i=SYMS.findIndex(x=>x.s===d.sym);if(i>=0)symI=i;tf=TFS.find(x=>x[0]===d.tf)||tf;if(Array.isArray(d.ema))emaOn=d.ema.map(Number);if(typeof d.sto==='boolean')stoOn=d.sto;if(typeof d.magnet==='boolean')magnet=d.magnet;if(Array.isArray(d.favs))favs=d.favs.filter(f=>TOOLMAP[f]);if(d.favpos)store.set('d_favpos',d.favpos);
     $('sym').value=symI;renderRail();renderTF();placeFav()}}
   foot()}
  load();
