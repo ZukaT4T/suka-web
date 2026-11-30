@@ -136,7 +136,7 @@ const TZ=7*3600; // แสดงเวลาไทย
 const SYMS=[
  {s:'XAUUSDT',d:'XAUUSD',n:'ทองคำ · XAUUSD',m:'f',dp:2}
 ];
-const TFS=[['5m','M5',300],['15m','M15',900],['1h','H1',3600],['4h','H4',14400],['1d','D1',86400],['1w','W1',604800]];
+const TFS=[['1m','M1',60],['5m','M5',300],['15m','M15',900],['1h','H1',3600],['4h','H4',14400],['1d','D1',86400],['1w','W1',604800]];
 const EMAS=[[20,'#f59e0b'],[50,'#2962ff'],[200,'#9333ea']];
 const REST={f:'https://fapi.binance.com/fapi/v1/klines',s:'https://data-api.binance.vision/api/v3/klines'};
 const WSS={f:'wss://fstream.binance.com/ws/',s:'wss://data-stream.binance.vision/ws/'};
@@ -408,7 +408,7 @@ function nameTag(t,x,y,c,align){ctx.font='600 13px "IBM Plex Sans Thai","Inter T
 function label(t,x,y,c,align){ctx.font='12px "Inter Tight","IBM Plex Sans Thai",sans-serif';ctx.textAlign=align;const w=ctx.measureText(t).width;
  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(align==='right'?x-w-2:x-2,y-11,w+4,14);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign='left'}
 // เวลานับถอยหลังจนแท่งปัจจุบันปิด (ใต้ป้ายราคาล่าสุด)
-const TFSEC={'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
+const TFSEC={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
 function barEnd(b){const st=b.time-TZ;if(aggMode()&&tf[0]==='1w')return st+5*86400;return st+TFSEC[tf[0]]}
 function fmtCd(r){const d=Math.floor(r/86400),h=Math.floor(r%86400/3600),m=Math.floor(r%3600/60),x=Math.floor(r%60),p=n=>String(n).padStart(2,'0');
  return (d?d+'ว ':'')+(d||h?p(h)+':':'')+p(m)+':'+p(x)}
