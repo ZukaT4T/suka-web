@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คู่มือการใช้งาน ห้องกราฟ | สุขาสอนเทรด</title>
+<meta name="description" content="คู่มือการใช้งานห้องกราฟ บันทึกเทรด และกราฟสำหรับวางแผนเทรด โดยสุขาสอนเทรด">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#131722;--mute:#5d6878;--line:#e2e5ea;--soft:#f3f5f8;--acc:#2962ff;--gold:#c9a227;--red:#e51919}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fa;color:var(--ink);font:16px/1.65 "IBM Plex Sans Thai",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.hd{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 16px}
+.logo{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:700;font-size:18px}
+.logo svg{width:26px;height:26px}.sp{flex:1}
+.back{color:var(--acc);text-decoration:none;font-weight:500;white-space:nowrap}
+.toc{max-width:960px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.toc a{flex:none;font-size:13px;color:var(--mute);text-decoration:none;background:var(--soft);border-radius:99px;padding:4px 12px}
+main{max-width:960px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:28px;margin:6px 0 4px}.lead{color:var(--mute);margin:0 0 20px}
+section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 18px;scroll-margin-top:110px}
+h2{font-size:21px;margin:0 0 10px}h3{font-size:17px;margin:18px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+.tw{overflow-x:auto}
+figure{margin:14px 0 6px}figure img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;font-weight:700;margin:0 3px 0 6px;vertical-align:1px}
+.note{background:#fff4e0;border-radius:10px;padding:10px 12px;font-size:14px;color:#7a4a00}
+.ok{color:#089981;font-weight:600}.no{color:#b3b9c4}
+ul,ol{padding-left:22px}li{margin:3px 0}
+.btn{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;border-radius:10px;padding:9px 16px;font-weight:600;margin:4px 6px 4px 0}
+.btn.line{background:#06c755}
+@media(max-width:600px){h1{font-size:23px}section{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="hd"><a class="logo" href="/chart/"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>คู่มือการใช้งาน</a><span class="sp"></span><a class="back" href="/chart/">← กลับห้องกราฟ</a></div>
+ <nav class="toc" aria-label="สารบัญ"><a href="#who">ใครใช้อะไรได้</a><a href="#start">เข้าเว็บ</a><a href="#login">เข้าสู่ระบบ</a><a href="#chart">ห้องกราฟ</a><a href="#calc">เครื่องคำนวณ</a><a href="#news">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด</a><a href="#plan">กราฟวางแผนเทรด</a><a href="#faq">คำถามที่พบบ่อย</a></nav>
+</header>
+<main>
+<h1>คู่มือการใช้งาน ห้องกราฟ by สุขาสอนเทรด</h1>
+<p class="lead">ทุกภาพมีกรอบแดงพร้อมเลข <span class="n">1</span> <span class="n">2</span> บอกจุดที่อธิบาย</p>
+
+<section id="who"><h2>ใครใช้อะไรได้บ้าง</h2>
+<div class="tw"><table>
+<tr><th>ส่วนของเว็บ</th><th>ผู้ใช้ทั่วไป (ฟรี)</th><th>นักเรียนโค้ชสุขา<br>(คอร์ส 1,490 / ไพรเวท)</th><th>ลูกค้า IB Rebate<br>(HFM / Exness)</th></tr>
+<tr><td>ห้องกราฟราคาสด 1 / 2 / 4 จอ</td><td class="ok">ใช้ได้</td><td class="ok">ใช้ได้</td><td class="ok">ใช้ได้</td></tr>
+<tr><td>เครื่องคำนวณ · ภาพรวมตลาด · ปฏิทินข่าว (ลงทะเบียน LINE ฟรี)</td><td class="ok">ใช้ได้</td><td class="ok">ใช้ได้</td><td class="ok">ใช้ได้</td></tr>
+<tr><td>บันทึกเทรด + ปฏิทินเทรด</td><td>69 บาท/เดือน หรือ 599 บาท/ปี</td><td class="ok">ฟรี</td><td>69 บาท/เดือน หรือ 599 บาท/ปี</td></tr>
+<tr><td>กราฟสำหรับวางแผนเทรด (ทองคำ)</td><td class="no">–</td><td class="no">–</td><td class="ok">ใช้ได้</td></tr>
+<tr><td>รับค่ารีเบทคืน</td><td class="no">–</td><td class="no">–</td><td class="ok">ใช้ได้</td></tr>
+</table></div>
+</section>
+
+<section id="start"><h2>ขั้นที่ 1 เข้าเว็บแล้วเปิดห้องกราฟ</h2>
+<p>พิมพ์ <b>www.สุขาสอนเทรด.com</b> แล้วกดเข้าห้องกราฟได้ 2 ที่</p>
+<figure><img src="img/01-home.jpg" alt="หน้าแรกเว็บสุขาสอนเทรด" loading="lazy"><figcaption><span class="n">1</span>ปุ่มเปิดห้องกราฟ (แถบบนสุด) <span class="n">2</span>ปุ่มห้องกราฟฟรี ในเมนู</figcaption></figure>
+</section>
+
+<section id="login"><h2>ขั้นที่ 2 ลงทะเบียน / เข้าสู่ระบบ</h2>
+<p>กดปุ่ม <b>ลงทะเบียน / เข้าสู่ระบบ</b> มุมบนของห้องกราฟ</p>
+<ul>
+<li><b>ผู้ใช้ทั่วไป:</b> กดปุ่มเขียว ลงทะเบียน / เข้าสู่ระบบด้วย LINE (ฟรี) ในกล่องแพ็กเกจฟรี</li>
+<li><b>นักเรียน:</b> กรอกรหัส VIP (SUKA-XXXX) หรือเข้าด้วย LINE ที่ใช้สมัครเรียน</li>
+<li><b>สมาชิก:</b> กรอกรหัสสมาชิก (CHART-XXXX)</li>
+</ul>
+<p>รหัสหนึ่งรหัสเข้าได้ทีละ 1 เครื่อง · ลืมรหัส VIP พิมพ์ "ขอรหัส" · ลืมรหัสสมาชิก พิมพ์ "ขอรหัสห้องกราฟ" ใน LINE @zuka</p>
+<figure><img src="img/04-login-v2.jpg" alt="หน้าต่างเข้าสู่ระบบ" loading="lazy"><figcaption><span class="n">1</span>ลงทะเบียนด้วย LINE (ฟรี) <span class="n">2</span>เข้าสู่ระบบด้วยรหัส <span class="n">3</span>สมัครสมาชิก 69 บาท/เดือน หรือ 599 บาท/ปี</figcaption></figure>
+</section>
+
+<section id="chart"><h2>ห้องกราฟ (ใช้ฟรี)</h2>
+<p>กราฟราคาสดพื้นหลังขาว ดูได้ทุกสินทรัพย์ ไม่ต้องล็อกอิน (เส้นที่ตีในห้องกราฟไม่ถูกบันทึก ถ้าอยากให้เส้นอยู่ถาวร ใช้กราฟสำหรับวางแผนเทรด)</p>
+<figure><img src="img/02-chart.jpg" alt="ห้องกราฟ 1 จอ" loading="lazy"><figcaption><span class="n">1</span>รายการสินทรัพย์ <span class="n">2</span>ไทม์เฟรม <span class="n">3</span>ƒx เพิ่มอินดิเคเตอร์ <span class="n">4</span>ปุ่ม 1/2/4 จอ <span class="n">5</span>แถบเครื่องมือโปรด <span class="n">6</span>ลงทะเบียน / เข้าสู่ระบบ</figcaption></figure>
+<figure><img src="img/03-chart4.jpg" alt="ห้องกราฟ 4 จอ" loading="lazy"><figcaption><span class="n">1</span>เลือกจำนวนจอ (แต่ละจอเลือกไทม์เฟรมเองได้ · มือถือสูงสุด 2 จอ)</figcaption></figure>
+</section>
+
+<section id="calc"><h2>เครื่องคำนวณ</h2>
+<p>ใช้ได้หลังลงทะเบียนด้วย LINE (ฟรี) ระบบจำค่าที่กรอกไว้ให้</p>
+<div class="tw"><table>
+<tr><th>เครื่องคำนวณ</th><th>กรอก</th><th>ได้</th></tr>
+<tr><td>คำนวณขนาดล็อต</td><td>ทุน, % เสี่ยงต่อไม้, ราคาเข้า, SL</td><td>ขนาดล็อต เงินที่ยอมเสีย ระยะ SL</td></tr>
+<tr><td>วางแผนเทรดต่อวัน (ทองคำ)</td><td>ทุนต่อวัน, ยอมกี่เหรียญต่อแผน, SL กี่จุด</td><td>ล็อตที่ควรเปิด และจำนวนแผนต่อวัน</td></tr>
+<tr><td>Risk : Reward</td><td>ราคาเข้า, SL, TP</td><td>RR และเตือนถ้าต่ำกว่า 1:2</td></tr>
+<tr><td>ระดับฟีโบนัชชี</td><td>จุดสูง, จุดต่ำ</td><td>ราคาแต่ละระดับตามที่สอนในคอร์ส</td></tr>
+</table></div>
+<p>ตัวอย่าง: ทุนต่อวัน 100 · ยอม 20 เหรียญต่อแผน · SL 1,000 จุด → เปิด 0.02 ล็อต ได้ 5 แผนต่อวัน</p>
+<figure><img src="img/05-tools.jpg" alt="เครื่องคำนวณ" loading="lazy"><figcaption><span class="n">1</span>คำนวณขนาดล็อต <span class="n">2</span>วางแผนเทรดต่อวัน <span class="n">3</span>Risk : Reward</figcaption></figure>
+</section>
+
+<section id="news"><h2>ปฏิทินข่าว</h2>
+<p>ข่าวเศรษฐกิจตามเวลาไทย ข่าวกลางและข่าวแรงของประเทศหลัก</p>
+<figure><img src="img/06-news.jpg" alt="ปฏิทินข่าว" loading="lazy"><figcaption><span class="n">1</span>แถบวันในสัปดาห์ <span class="n">2</span>ความหมายระดับข่าว เหลือง / ส้ม / แดง <span class="n">3</span>ไอคอนแท่งฟ้าบอกระดับข่าว (1 ขีด เบา · 2 ขีด กลาง · 3 ขีด แรง)</figcaption></figure>
+</section>
+
+<section id="journal"><h2>บันทึกเทรด + ปฏิทินเทรด</h2>
+<p><b>ฟรีสำหรับนักเรียนโค้ชสุขา</b> · ผู้ใช้ทั่วไป 69 บาท/เดือน หรือ 599 บาท/ปี</p>
+<h3>วิธีสมัครสมาชิก</h3>
+<ol>
+<li>เปิดเมนู <b>บันทึกเทรด</b> แล้วกดปุ่มสมัคร 69 บาท/เดือน หรือ 599 บาท/ปี (เปิดแชต LINE @zuka)</li>
+<li>โอนเข้า ธ.กสิกรไทย 746-2-43028-5 ชื่อ ปุญภัช ภูธาราพงษ์</li>
+<li>ส่งรูปสลิปใน LINE @zuka ระบบส่งรหัส CHART-XXXX ให้ทันที</li>
+<li>กลับมาห้องกราฟ กด <b>นักเรียน / มีรหัสแล้ว เข้าสู่ระบบ</b> แล้วกรอกรหัส</li>
+</ol>
+<p><b>ต่ออายุ:</b> โอนด้วย LINE เดิม ระบบต่ออายุรหัสเดิม บันทึกเก่าอยู่ครบ · <b>ได้รหัสใหม่:</b> กด "ดึงบันทึกเดิม" แล้วใส่รหัสเก่า</p>
+<figure><img src="img/07-journal-lock-v2.jpg" alt="บันทึกเทรด ก่อนมีสิทธิ์" loading="lazy"><figcaption><span class="n">1</span>ราคา <span class="n">2</span>ปุ่มสมัครสมาชิก <span class="n">3</span>นักเรียน / มีรหัสแล้ว เข้าสู่ระบบ</figcaption></figure>
+<figure><img src="img/07b-journal.jpg" alt="บันทึกเทรด หลังเข้าสู่ระบบ" loading="lazy"><figcaption><span class="n">1</span>ดึงบันทึกเดิมด้วยรหัสเก่า <span class="n">2</span>สถิติการเทรด <span class="n">3</span>ฟอร์มบันทึกไม้ใหม่</figcaption></figure>
+</section>
+
+<section id="plan"><h2>กราฟสำหรับวางแผนเทรด (ลูกค้า IB โค้ชสุขา)</h2>
+<p>กราฟทองคำ XAUUSD ที่เส้นที่ตีไว้อยู่ถาวร เปิดเครื่องไหนก็เห็น แท่งเทียน H4 ตามเวลา HFM / Exness สำหรับลูกค้าที่ต่อ IB สายงานสุขา</p>
+<h3>ขอสิทธิ์เข้าใช้</h3>
+<ol>
+<li>พิมพ์ <b>"กราฟวางแผนเทรด"</b> ใน LINE @zuka แล้วกดเลือก <b>HFM</b> หรือ <b>Exness</b></li>
+<li>ทำตามขั้นตอนที่บอทส่ง (สมัครใหม่ หรือย้ายเข้าพาร์ทเนอร์สุขา)</li>
+<li>ส่ง <b>เลขบัญชีเทรด + อีเมลที่ใช้สมัครโบรก</b> ในข้อความเดียว เช่น 12345678 name@gmail.com</li>
+<li>แอดมินตรวจแล้ว บอทส่งรหัสผ่านกราฟให้ในแชต</li>
+</ol>
+<p class="note">รหัสผ่านกราฟแอดมินออกให้ <b>ไม่ใช่รหัสผ่านบัญชีเทรดของโบรก</b> ห้ามกรอกรหัสผ่านโบรกเด็ดขาด</p>
+<figure><img src="img/08-plan-gate.jpg" alt="หน้าล็อกอินกราฟวางแผนเทรด" loading="lazy"><figcaption><span class="n">1</span>เลขบัญชีเทรด + รหัสผ่านกราฟ <span class="n">2</span>ขอสิทธิ์ทาง LINE @zuka <span class="n">3</span>ยังไม่ได้ต่อ IB ดูวิธีเปิดบัญชี + รับค่ารีเบท</figcaption></figure>
+<h3>ใช้งานกราฟ</h3>
+<figure><img src="img/09-plan.jpg" alt="กราฟวางแผนเทรด" loading="lazy"><figcaption><span class="n">1</span>เลือกโบรก HFM / Exness <span class="n">2</span>รับค่ารีเบทคืน <span class="n">3</span>ไทม์เฟรม <span class="n">4</span>EMA และ Sto 5,3,3 <span class="n">5</span>1/2/4 จอ <span class="n">6</span>เครื่องมือตีเส้น (กด ☆ เพิ่มเป็นเครื่องมือโปรด) <span class="n">7</span>แม่เหล็ก <span class="n">8</span>ราคาล่าสุด + เวลานับถอยหลัง <span class="n">9</span>หน้าต่าง Stochastic</figcaption></figure>
+<figure><img src="img/10-plan-style.jpg" alt="แถบตั้งค่าเส้น" loading="lazy"><figcaption>แตะเส้นแล้วจะมีแถบนี้ <span class="n">1</span>สี <span class="n">2</span>ความหนา <span class="n">3</span>ทึบ / ประ / จุด <span class="n">4</span>ตั้งชื่อเส้น <span class="n">5</span>ลบเส้น</figcaption></figure>
+<figure><img src="img/11-plan-name.jpg" alt="ตั้งชื่อเส้น" loading="lazy"><figcaption><span class="n">1</span>พิมพ์ชื่อเส้น <span class="n">2</span>ตำแหน่งแนวนอน ซ้าย / กลาง / ขวา <span class="n">3</span>ตำแหน่งแนวตั้ง บน / กลาง / ล่าง</figcaption></figure>
+<figure><img src="img/13-plan-4.jpg" alt="กราฟวางแผนเทรด 4 จอ" loading="lazy"><figcaption>ภาพตัวอย่างข้อมูลจำลอง <span class="n">1</span>ปุ่ม 1/2/4 จอ <span class="n">2</span>แต่ละจอตั้งไทม์เฟรมเอง <span class="n">3</span>เครื่องมือตีเส้นของแต่ละจอ (เส้นขึ้นทุกจอ)</figcaption></figure>
+<h3>รับค่ารีเบทคืน</h3>
+<figure><img src="img/12-plan-rebate.jpg" alt="หน้าต่างรับค่ารีเบท" loading="lazy"><figcaption><span class="n">1</span>เลือกโบรก <span class="n">2</span>รหัสแนะนำ + ปุ่มคัดลอก <span class="n">3</span>สมัครผ่านลิงก์สุขา และแจ้งเลขบัญชีที่ LINE @zuka</figcaption></figure>
+<p>ราคาบนกราฟอ้างอิงสัญญา XAUUSDT ของ Binance ใกล้เคียงกับราคาในโบรก แต่อาจห่างกันเล็กน้อย</p>
+</section>
+
+<section id="faq"><h2>คำถามที่พบบ่อย</h2>
+<div class="tw"><table>
+<tr><th>คำถาม</th><th>คำตอบ</th></tr>
+<tr><td>กราฟไม่ขึ้น</td><td>รีเฟรชหน้าเว็บ 1 ครั้ง หรือเช็คอินเทอร์เน็ต</td></tr>
+<tr><td>เข้าสู่ระบบแล้วเครื่องอื่นหลุด</td><td>รหัสเข้าได้ทีละ 1 เครื่อง เข้าเครื่องใหม่ เครื่องเก่าจะออกเอง</td></tr>
+<tr><td>ลืมรหัสสมาชิก</td><td>พิมพ์ "ขอรหัสห้องกราฟ" ใน LINE @zuka ด้วย LINE ที่เคยสมัคร</td></tr>
+<tr><td>สมาชิกหมดอายุ บันทึกหายไหม</td><td>ไม่หาย ต่ออายุด้วย LINE เดิม บันทึกเดิมกลับมาครบ</td></tr>
+<tr><td>เส้นที่ตีในห้องกราฟหายหลังรีเฟรช</td><td>ห้องกราฟบันทึกเส้นไม่ได้ ใช้กราฟสำหรับวางแผนเทรดแทน</td></tr>
+<tr><td>ยังไม่ได้ต่อ IB อยากใช้กราฟวางแผนเทรด</td><td>พิมพ์ "กราฟวางแผนเทรด" ใน LINE @zuka หรือกดปุ่มรับค่ารีเบทคืนในห้องกราฟ</td></tr>
+</table></div>
+<p><a class="btn" href="/chart/">เข้าห้องกราฟ</a><a class="btn line" href="https://lin.ee/qyLgapx">ทัก LINE @zuka</a></p>
+</section>
+</main>
+</body>
+</html>
