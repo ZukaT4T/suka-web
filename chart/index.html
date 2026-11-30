@@ -687,7 +687,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mdl').hidden)closeMdl()}
 gateJournal();
 {const h=location.hash;
  if(/^#lt=[0-9a-f]{48}$/.test(h)){ctoken=h.slice(4);store.set('ctoken',ctoken);history.replaceState(null,'',location.pathname+'#tools')}
- else if(h==='#lerr'){history.replaceState(null,'',location.pathname+'#chart');setTimeout(()=>openMdl('เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองใหม่อีกครั้ง'),300)}}
+ else if(h.startsWith('#lerr')){const why=h.slice(6).replace(/[^a-z0-9_]/gi,'');history.replaceState(null,'',location.pathname+'#chart');setTimeout(()=>openMdl('เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองใหม่อีกครั้ง'+(why?' (รหัส: '+why+')':'')),300)}}
 api('config').then(c=>{cfgLine=!!(c&&c.lineLogin);if(!authed)setMem(null);
  if(ctoken)api('me').then(r=>{if(r.kicked)kicked(r.error);else{if(!r.ok&&r.error==='ไม่ได้เข้าสู่ระบบ'){ctoken='';store.set('ctoken','')}setMem(r)}});});
 
