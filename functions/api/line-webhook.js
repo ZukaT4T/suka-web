@@ -6,6 +6,7 @@
 // ต้องตั้งค่า secret: LINE_CHANNEL_SECRET, LINE_CHANNEL_TOKEN, EASYSLIP_KEY  และ KV: SUKA_KV
 // (ไม่บังคับ) SHEET_URL + SHEET_SECRET = ส่งผลตรวจสลิปลง Google Sheet "ออเดอร์และตรวจสลิป โค้ชสุขา"
 import { randomCode, CHART_PLANS, extendChart, thDate } from "../_lib.js";
+import { planBot } from "../_planbot.js";
 
 const PACKAGES = {
   1490: { key: "online", name: "คอร์สออนไลน์ 48 บท" },
@@ -161,6 +162,7 @@ async function handleEvent(ev, env) {
   const userId = ev.source?.userId || "";
   if (ev.message?.type === "text") {
     const t = norm(ev.message.text);
+    if (await planBot(ev, env, userId, { replyMessages, displayName, pushText, adminUser: ADMIN_LINE_USER })) return;
     // ลูกค้า IB: "ต่อIB 12345678" -> ส่งคำขอให้แอดมินตรวจ
     const ibm = t.match(/^(?:ต่อ|ขอ|ขอสิทธิ์)?ib(?:ฟรี)?[:：#\-]?(\d{5,15})$/);
     if (IB_OPEN && ibm) return ibRequest(ev, env, userId, ibm[1]);

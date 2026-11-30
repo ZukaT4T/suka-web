@@ -70,6 +70,9 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
   <div class="card">
     <div class="row" style="justify-content:space-between"><h2>สิทธิ์กราฟสำหรับวางแผนเทรด (ลูกค้า IB) <span class="muted" id="ipStats"></span></h2><button class="btn ghost small" id="ipReload">โหลดใหม่</button></div>
     <p class="muted" style="margin:4px 0 8px">ตรวจเลขบัญชีเทรดในหน้า Partner ของโบรกก่อน แล้วออกรหัสผ่านให้ลูกค้า ลูกค้าเข้า zuka-t4tacademy.com/chart/draw/ ด้วยเลขบัญชีเทรด + รหัสผ่านนี้ (ไม่ใช่รหัสผ่านโบรก)</p>
+    <h3 style="margin:10px 0 6px;font-size:15px">คำขอจาก LINE <span class="muted" id="prStats"></span></h3>
+    <div class="tablewrap"><table id="prList"><thead><tr><th>ชื่อ LINE</th><th>โบรก</th><th>เลขบัญชีเทรด</th><th>อีเมล</th><th>สถานะ</th><th></th></tr></thead><tbody></tbody></table></div>
+    <h3 style="margin:14px 0 6px;font-size:15px">เพิ่มเอง / รายชื่อที่มีสิทธิ์</h3>
     <div class="row"><select id="ipBroker"><option value="hfm">HFM</option><option value="exn">Exness</option></select><input id="ipAcct" placeholder="เลขบัญชีเทรด" style="flex:1;min-width:140px"><input id="ipName" placeholder="ชื่อลูกค้า (ไม่บังคับ)" style="flex:1;min-width:140px"><button class="btn" id="ipAdd">ออกรหัสผ่าน</button></div>
     <div id="ipOut" class="muted" style="margin:8px 0"></div>
     <div class="tablewrap"><table id="ipList"><thead><tr><th>เลขบัญชีเทรด</th><th>โบรก</th><th>ชื่อ</th><th>สถานะ</th><th class="hide-m">เข้าใช้ล่าสุด</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -125,7 +128,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     $('keyMsg').textContent='กำลังตรวจสอบ…'; $('keyMsg').className='msg';
     api('/api/admin/codes').then(function(r){
       if(!r.ok){ $('keyMsg').textContent=r.error||'กุญแจไม่ถูกต้อง'; $('keyMsg').className='msg err'; try{sessionStorage.removeItem(KEY)}catch(e){} return; }
-      $('login').hidden=true; $('panel').hidden=false; renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia(); loadCU(); loadIB(); loadIP();
+      $('login').hidden=true; $('panel').hidden=false; renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia(); loadCU(); loadIB(); loadIP(); loadPR();
     }).catch(function(){ $('keyMsg').textContent='ติดต่อเซิร์ฟเวอร์ไม่ได้'; $('keyMsg').className='msg err'; });
   }
 
@@ -158,7 +161,16 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     $('ipList').querySelector('tbody').innerHTML=r.items.length?r.items.map(function(x){ if(!x.revoked) act++;
       return '<tr><td><b>'+escH(x.acct)+'</b></td><td>'+(x.broker==='exn'?'Exness':'HFM')+'</td><td>'+escH(x.name||'')+'</td><td>'+(x.revoked?'<span class="pill p-rev">ยกเลิกแล้ว</span>':'<span class="pill p-used">ใช้งานได้</span>')+'</td><td class="hide-m muted">'+(x.lastAt?fmt(x.lastAt):'ยังไม่เคยเข้า')+'</td><td style="white-space:nowrap">'+(x.revoked?'<button class="btn ghost small" data-ip="restore" data-acct="'+escH(x.acct)+'">เปิดสิทธิ์คืน</button>':'<button class="btn ghost small" data-ip="reset" data-acct="'+escH(x.acct)+'">รหัสใหม่</button> <button class="btn ghost small" data-ip="revoke" data-acct="'+escH(x.acct)+'">ยกเลิกสิทธิ์</button>')+'</td></tr>'; }).join(''):'<tr><td colspan="6" class="muted">ยังไม่มีลูกค้า IB</td></tr>';
     $('ipStats').textContent='· ใช้งานได้ '+act+' บัญชี'; }); }
-  $('ipReload').onclick=loadIP;
+  var PRST={pending:['รอตรวจ','p-new'],approved:['อนุมัติแล้ว','p-used'],rejected:['ไม่ผ่าน','p-rev']};
+  function loadPR(){ api('/api/admin/planreq').then(function(r){ if(!r.ok) return; var pend=0;
+    $('prList').querySelector('tbody').innerHTML=r.items.length?r.items.map(function(x){ var st=PRST[x.status]||[x.status,'']; if(x.status==='pending') pend++;
+      return '<tr><td>'+escH(x.name||'-')+'<br><span class="muted">'+fmt(x.at)+'</span></td><td>'+(x.broker==='exn'?'Exness':'HFM')+'</td><td><b>'+escH(x.acct)+'</b></td><td>'+escH(x.email)+'</td><td><span class="pill '+st[1]+'">'+st[0]+'</span></td><td style="white-space:nowrap">'+(x.status==='pending'?'<button class="btn small" data-pr="approve" data-uid="'+escH(x.uid)+'">อนุมัติ + ส่งรหัส</button> <button class="btn ghost small" data-pr="reject" data-uid="'+escH(x.uid)+'">ไม่ผ่าน</button>':'')+'</td></tr>'; }).join(''):'<tr><td colspan="6" class="muted">ยังไม่มีคำขอ</td></tr>';
+    $('prStats').textContent='· รอตรวจ '+pend; }); }
+  document.addEventListener('click',function(e){ var b=e.target.closest('[data-pr]'); if(!b) return; var a=b.dataset.pr;
+    if(a==='reject'&&!confirm('แจ้งลูกค้าว่ายังไม่พบบัญชีในพาร์ทเนอร์?')) return; b.disabled=true;
+    api('/api/admin/planreq',{method:'POST',body:JSON.stringify({uid:b.dataset.uid,action:a})}).then(function(r){ if(!r.ok){alert(r.error||'ไม่สำเร็จ');b.disabled=false;return}
+      if(a==='approve'){ ipShow(r.acct,r.password); if(!r.sent) alert('ส่ง LINE ไม่สำเร็จ กรุณาคัดลอกข้อความส่งลูกค้าเอง'); } loadPR(); loadIP(); }); });
+  $('ipReload').onclick=function(){loadIP();loadPR()};
   $('ipAdd').onclick=function(){ var acct=$('ipAcct').value.trim(); if(!acct) return; $('ipAdd').disabled=true;
     api('/api/admin/ibplan',{method:'POST',body:JSON.stringify({broker:$('ipBroker').value,acct:acct,name:$('ipName').value.trim()})}).then(function(r){ $('ipAdd').disabled=false;
       if(!r.ok){ $('ipOut').textContent=r.error||'ไม่สำเร็จ'; return; } ipShow(r.acct,r.password); $('ipAcct').value=''; $('ipName').value=''; loadIP(); }); };
