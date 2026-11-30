@@ -8,13 +8,16 @@ const MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "
 const th = (ms) => new Date(ms + 7 * 3600 * 1000); // อ่านค่าแบบ UTC = เวลาไทย
 const hhmm = (d) => String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
 
-export async function buildMessage(now = Date.now()) {
+export async function buildMessage(now = Date.now(), feed = null) {
   const t = th(now);
   const start = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), 7) - 7 * 3600 * 1000; // 07:00 วันนี้ (ไทย)
   const end = start + 24 * 3600 * 1000; // ถึง 07:00 พรุ่งนี้
-  const r = await fetch(FEED, { headers: { "user-agent": "Mozilla/5.0 (suka-news)" }, cf: { cacheTtl: 600 } });
-  if (!r.ok) throw new Error("feed " + r.status);
-  const all = await r.json();
+  let all = feed;
+  if (!all) {
+    const r = await fetch(FEED, { headers: { "user-agent": "Mozilla/5.0 (suka-news)" }, cf: { cacheTtl: 600 } });
+    if (!r.ok) throw new Error("feed " + r.status);
+    all = await r.json();
+  }
   const items = all
     .filter((e) => e.country === "USD" && (e.impact === "High" || e.impact === "Medium"))
     .map((e) => ({ ...e, ms: Date.parse(e.date) }))
@@ -34,11 +37,22 @@ export async function buildMessage(now = Date.now()) {
   };
 }
 
-export async function onRequestGet({ request, env }) {
+// POST (body = JSON ของ ff_calendar_thisweek.json, header x-news-token) ใช้เมื่อ Forex Factory บล็อก IP ของ Cloudflare (429)
+const TOKEN_SHA256 = "ac7430028d8a5cbbbd8e2cf11c05df9e2bba1b4ee7aad8ea902fdfe1cb1403ff";
+async function sha256(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+export async function onRequestPost(ctx) {
+  if ((await sha256(ctx.request.headers.get("x-news-token") || "")) !== TOKEN_SHA256) return new Response(JSON.stringify({ ok: false, error: "auth" }), { status: 401 });
+  let feed; try { feed = await ctx.request.json(); } catch (_) { feed = null; }
+  if (!Array.isArray(feed)) return new Response(JSON.stringify({ ok: false, error: "feed json" }), { status: 400 });
+  return run(ctx, feed);
+}
+export async function onRequestGet(ctx) { return run(ctx, null); }
+
+async function run({ request, env }, feed) {
   const url = new URL(request.url);
   const now = Date.now();
   let msg;
-  try { msg = await buildMessage(now); } catch (e) { return new Response(JSON.stringify({ ok: false, error: String(e.message || e) }), { status: 502 }); }
+  try { msg = await buildMessage(now, feed); } catch (e) { return new Response(JSON.stringify({ ok: false, error: String(e.message || e) }), { status: 200 }); }
   if (url.searchParams.get("preview") === "1") return new Response(JSON.stringify({ ok: true, ...msg }), { headers: { "content-type": "application/json; charset=utf-8" } });
   const t = th(now);
   const wd = t.getUTCDay();
@@ -52,6 +66,6 @@ export async function onRequestGet({ request, env }) {
     headers: { "content-type": "application/json", authorization: `Bearer ${env.LINE_CHANNEL_TOKEN}` },
     body: JSON.stringify({ to: TO, messages: [{ type: "text", text: msg.text }] }),
   });
-  if (!r.ok) { await env.SUKA_KV.delete(key); return new Response(JSON.stringify({ ok: false, line: r.status }), { status: 502 }); }
+  if (!r.ok) { await env.SUKA_KV.delete(key); return new Response(JSON.stringify({ ok: false, line: r.status }), { status: 200 }); }
   return new Response(JSON.stringify({ ok: true, sent: true, count: msg.count }));
 }
