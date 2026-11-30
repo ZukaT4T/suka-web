@@ -83,6 +83,24 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .note{font-size:12px;color:var(--mute);padding:6px 14px 14px}
 /* favourites bar + drawer */
 .mid{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+.favrow{display:flex;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);flex:none;min-width:0}.favrow .favbar{flex:1;min-width:0;border-bottom:0}
+.rebbtn{flex:none;margin:4px 10px 4px 4px;border:0;border-radius:999px;padding:7px 16px;font-weight:700;font-size:14px;white-space:nowrap;cursor:pointer;color:#fff;background:linear-gradient(135deg,#ff8a00,#e52e71);box-shadow:0 0 0 0 rgba(229,46,113,.55);animation:rbpulse 1.8s infinite}
+.rebbtn u{text-underline-offset:2px}.rebbtn .rb-ic{margin-right:5px}.rebbtn:hover{filter:brightness(1.08)}
+@keyframes rbpulse{0%{box-shadow:0 0 0 0 rgba(229,46,113,.55)}70%{box-shadow:0 0 0 10px rgba(229,46,113,0)}100%{box-shadow:0 0 0 0 rgba(229,46,113,0)}}
+@media(max-width:640px){.favrow{flex-wrap:wrap}.rebbtn{order:-1;width:calc(100% - 16px);margin:6px 8px 0;font-size:14px;padding:8px 12px}.favrow .favbar{flex-basis:100%}}
+.rebm{position:fixed;inset:0;z-index:50;background:rgba(15,18,26,.45);display:flex;align-items:center;justify-content:center;padding:12px}.rebm[hidden]{display:none}
+.rebc{position:relative;background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.rebc h2{margin:0 30px 4px 0;font-size:20px}.rebsub{margin:0 0 12px;color:var(--mute);font-size:14px}.rebc h3{font-size:15px;margin:16px 0 6px}
+.rebc ol{margin:0;padding-left:20px;font-size:14px}.rebc li{margin:4px 0}
+.rebx{position:absolute;right:12px;top:12px;border:0;background:var(--soft);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer}
+.rebtabs{display:flex;gap:6px;margin-bottom:12px}.rebtabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px;font-weight:600;cursor:pointer}.rebtabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rcode{display:flex;align-items:center;gap:10px;border-radius:10px;padding:10px 12px;flex-wrap:wrap}.rcode span{font-size:13px}.rcode b{font-size:18px;letter-spacing:.5px}
+.rcode button{margin-left:auto;border:0;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer;background:#fff}.rcode button i{font-style:normal}
+.rcode.hfm{background:#fff4e0;color:#8a4b00}.rcode.exn{background:#fffbd6;color:#5c5000}.rcode button.ok{color:#089981}
+.racts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.racts a{flex:1;min-width:200px;text-align:center;border-radius:10px;padding:11px;font-weight:600;text-decoration:none}
+.rgo.hfm{background:#e8890c;color:#fff}.rgo.exn{background:#f2d21b;color:#2a2400}.rline{background:#06c755;color:#fff}
+.rnote{font-size:12px;color:var(--mute);margin:14px 0 0}
+
 .favbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:none}
 .favbar::-webkit-scrollbar{display:none}
 .favbar .lbl{font-size:13px;color:var(--mute);white-space:nowrap}
@@ -212,7 +230,7 @@ body:not([data-v=chart]) #chips{display:none!important}
 <main>
  <section class="view" id="v-chart">
   <aside id="wl"></aside>
-  <div class="mid"><div class="favbar" id="favbar"></div><div class="charts l1" id="charts"></div></div>
+  <div class="mid"><div class="favrow"><div class="favbar" id="favbar"></div><button type="button" class="rebbtn" id="rebbtn"><span class="rb-ic">💰</span>ต้องการรับค่ารีเบทคืน <u>คลิก</u></button></div><div class="charts l1" id="charts"></div></div>
   <div class="side"><h4>สัญญาณเทคนิค — <span id="taName"></span></h4><div id="ta"></div><div class="note">สรุปจากค่าเฉลี่ยเคลื่อนที่และออสซิลเลเตอร์ ใช้ประกอบการตัดสินใจเท่านั้น</div></div>
  </section>
  <section class="view" id="v-market"><div class="full">
@@ -331,6 +349,40 @@ body:not([data-v=chart]) #chips{display:none!important}
  <p class="msg">นักเรียนคอร์สออนไลน์ 1,490 และนักเรียนไพรเวท: ใช้บันทึกการเทรดฟรี เข้าด้วย LINE เดียวกับที่สมัครเรียน หรือรหัส VIP เดิม</p>
  <details class="how"><summary>วิธีสมัคร</summary><ol><li>โอน 69 บาท (1 เดือน) หรือ 599 บาท (1 ปี) เข้า ธ.กสิกรไทย 746-2-43028-5 ชื่อ ปุญภัช ภูธาราพงษ์</li><li>ส่งรูปสลิปในแชต LINE @zuka</li><li>ระบบส่งรหัสสมาชิกให้ทันที นำมากรอกช่องด้านบน</li><li>ต่ออายุ: โอนด้วย LINE เดิม ระบบต่ออายุรหัสเดิม บันทึกการเทรดเดิมอยู่ครบ</li><li>ได้รหัสใหม่แต่อยากได้บันทึกเก่า: เข้าหน้าบันทึกเทรด กด "ดึงบันทึกเดิม" แล้วใส่รหัสเก่า</li></ol></details>
 
+</div></div>
+
+<div class="rebm" id="rebm" hidden role="dialog" aria-modal="true" aria-labelledby="rebt"><div class="rebc">
+ <button type="button" class="rebx" data-rebclose aria-label="ปิด">✕</button>
+ <h2 id="rebt">รับค่ารีเบทคืน กับสายงานสุขา</h2>
+ <p class="rebsub">เปิดบัญชีเทรดผ่านลิงก์หรือรหัสแนะนำของสุขา แล้วแจ้งเลขบัญชีเทรดที่ LINE @zuka เพื่อลงทะเบียนรับค่ารีเบท</p>
+ <div class="rebtabs" role="tablist"><button type="button" class="on" data-rtab="hfm">HFM</button><button type="button" data-rtab="exn">Exness</button></div>
+ <section data-rpane="hfm">
+  <div class="rcode hfm"><span>รหัสผู้แนะนำ (IB) HFM</span><b>30478829</b><button type="button" data-ref="30478829"><i>คัดลอก</i></button></div>
+  <h3>🆕 ยังไม่เคยมีบัญชี HFM</h3>
+  <ol><li>กดปุ่ม <b>สมัคร HFM ผ่านลิงก์สุขา</b> ด้านล่าง (ลิงก์ใส่รหัสผู้แนะนำให้แล้ว ถ้าหน้าสมัครมีช่อง IB / Referral ให้ใส่ <b>30478829</b>)</li>
+  <li>กรอกข้อมูล ยืนยันอีเมล และยืนยันตัวตนใน myHFM (บัตรประชาชน + เอกสารยืนยันที่อยู่)</li>
+  <li>เปิดบัญชีเทรด แล้วฝากเงิน</li>
+  <li>ส่ง <b>เลขบัญชีเทรด</b> ให้แอดมินที่ LINE @zuka เพื่อลงทะเบียนรับรีเบท</li></ol>
+  <h3>🔁 มีบัญชี HFM อยู่แล้ว ต้องการย้ายเข้าพาร์ทเนอร์สุขา</h3>
+  <ol><li><b>บัญชีเดิมยังไม่ได้อยู่กับ IB ใคร:</b> ติดต่อฝ่ายบริการลูกค้า HFM (Live Chat ใน myHFM หรืออีเมลจากอีเมลที่ลงทะเบียนไว้) แจ้งเลขบัญชีเทรด และขอผูกบัญชีกับ IB รหัส <b>30478829</b></li>
+  <li><b>บัญชีเดิมอยู่กับ IB คนอื่นแล้ว:</b> โดยทั่วไปย้ายบัญชีเดิมไม่ได้ ให้ขอฝ่ายบริการลูกค้าเปิด <b>บัญชีเทรดใหม่ภายใต้ IB 30478829</b> แล้วโอนเงินจากบัญชีเดิมไปบัญชีใหม่</li>
+  <li>เมื่อได้บัญชีแล้ว ส่ง <b>เลขบัญชีเทรด</b> ให้แอดมินที่ LINE @zuka</li></ol>
+  <div class="racts"><a class="rgo hfm" href="https://register.hfm.com/sv/en/new-live-account/?refid=30478829" target="_blank" rel="noopener sponsored">สมัคร HFM ผ่านลิงก์สุขา</a><a class="rline" href="https://line.me/R/oaMessage/@925ixdwa/?%E0%B8%82%E0%B8%AD%E0%B8%A3%E0%B8%B1%E0%B8%9A%E0%B8%A3%E0%B8%B5%E0%B9%80%E0%B8%9A%E0%B8%97%20HFM%20%E0%B9%80%E0%B8%A5%E0%B8%82%E0%B8%9A%E0%B8%B1%E0%B8%8D%E0%B8%8A%E0%B8%B5%E0%B9%80%E0%B8%97%E0%B8%A3%E0%B8%94%3A%20" target="_blank" rel="noopener">แจ้งเลขบัญชีที่ LINE @zuka</a></div>
+ </section>
+ <section data-rpane="exn" hidden>
+  <div class="rcode exn"><span>รหัสพาร์ทเนอร์ Exness</span><b>d4nl4ml05k</b><button type="button" data-ref="d4nl4ml05k"><i>คัดลอก</i></button></div>
+  <h3>🆕 ยังไม่เคยมีบัญชี Exness</h3>
+  <ol><li>กดปุ่ม <b>สมัคร Exness ผ่านลิงก์สุขา</b> ด้านล่าง (ลิงก์ผูกรหัสพาร์ทเนอร์ให้แล้ว ถ้ามีช่อง Partner code ให้ใส่ <b>d4nl4ml05k</b>)</li>
+  <li>ยืนยันอีเมล เบอร์โทร และยืนยันตัวตนใน Personal Area</li>
+  <li>เปิดบัญชีเทรด แล้วฝากเงิน</li>
+  <li>ส่ง <b>เลขบัญชีเทรด</b> ให้แอดมินที่ LINE @zuka เพื่อลงทะเบียนรับรีเบท</li></ol>
+  <h3>🔁 มีบัญชี Exness อยู่แล้ว ต้องการย้ายเข้าพาร์ทเนอร์สุขา</h3>
+  <ol><li><b>ทางที่ 1 (เร็วที่สุด):</b> สมัคร Exness ใหม่ผ่านลิงก์สุขา ด้วย <b>อีเมลใหม่</b> ที่ไม่เคยใช้กับ Exness แล้วยืนยันตัวตนตามขั้นตอน</li>
+  <li><b>ทางที่ 2 (ใช้โปรไฟล์เดิม):</b> ติดต่อ Exness Support (Live Chat ใน Personal Area) ขอเปลี่ยนพาร์ทเนอร์เป็นรหัส <b>d4nl4ml05k</b> เมื่ออนุมัติแล้วให้ <b>เปิดบัญชีเทรดใหม่</b> ใน Personal Area (การเปลี่ยนพาร์ทเนอร์มีผลกับบัญชีที่เปิดหลังอนุมัติ) แล้วโอนเงินไปบัญชีใหม่</li>
+  <li>ส่ง <b>เลขบัญชีเทรดใหม่</b> ให้แอดมินที่ LINE @zuka</li></ol>
+  <div class="racts"><a class="rgo exn" href="https://one.toexness.com/a/d4nl4ml05k" target="_blank" rel="noopener sponsored">สมัคร Exness ผ่านลิงก์สุขา</a><a class="rline" href="https://line.me/R/oaMessage/@925ixdwa/?%E0%B8%82%E0%B8%AD%E0%B8%A3%E0%B8%B1%E0%B8%9A%E0%B8%A3%E0%B8%B5%E0%B9%80%E0%B8%9A%E0%B8%97%20Exness%20%E0%B9%80%E0%B8%A5%E0%B8%82%E0%B8%9A%E0%B8%B1%E0%B8%8D%E0%B8%8A%E0%B8%B5%E0%B9%80%E0%B8%97%E0%B8%A3%E0%B8%94%3A%20" target="_blank" rel="noopener">แจ้งเลขบัญชีที่ LINE @zuka</a></div>
+ </section>
+ <p class="rnote">ขั้นตอนของโบรกอาจเปลี่ยนตามนโยบายแต่ละช่วง ติดขัดตรงไหนทักแอดมิน LINE @zuka ได้เลย · การเทรดมีความเสี่ยง ควรศึกษาก่อนลงทุน</p>
 </div></div>
 
 <script src="https://s3.tradingview.com/tv.js"></script>
@@ -761,6 +813,14 @@ $('jlf').addEventListener('submit',async e=>{e.preventDefault();const c=$('jl-co
  if(!r.ok){$('jlMsg').textContent=r.error||'ดึงไม่สำเร็จ';$('jlMsg').className='msg dn';if(r.kicked)kicked(r.error);return}
  $('jlMsg').textContent=r.already?'รหัสนี้เชื่อมกับบันทึกเดิมอยู่แล้ว':'ดึงบันทึกเดิมแล้ว รวม '+r.n+' รายการ';$('jlMsg').className='msg up';
  pulled=false;await pullTrades()});
+// ปุ่มรับค่ารีเบทคืน (HFM / Exness)
+$('rebbtn').addEventListener('click',()=>{$('rebm').hidden=false});
+$('rebm').addEventListener('click',e=>{if(e.target===$('rebm')||e.target.closest('[data-rebclose]')){$('rebm').hidden=true;return}
+ const t=e.target.closest('[data-rtab]');if(t){$('rebm').querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on',x===t));$('rebm').querySelectorAll('[data-rpane]').forEach(x=>x.hidden=x.dataset.rpane!==t.dataset.rtab);return}
+ const r=e.target.closest('[data-ref]');if(r){const v=r.dataset.ref,i=r.querySelector('i');const ok=()=>{r.classList.add('ok');i.textContent='คัดลอกแล้ว ✓';setTimeout(()=>{r.classList.remove('ok');i.textContent='คัดลอก'},1600)};
+  const fb=()=>{try{const x=document.createElement('textarea');x.value=v;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();const k=document.execCommand('copy');x.remove();if(k)ok()}catch(_){}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(ok).catch(fb);else fb()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rebm').hidden)$('rebm').hidden=true},true);
 async function pullTrades(){
  if(pulled||!ctoken)return;pulled=true;
  const r=await api('journal');
