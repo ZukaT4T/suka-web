@@ -126,6 +126,7 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .mbox h2{margin:0 0 6px;font-size:22px}.mbox h3{margin:0 0 6px;font-size:16px}
 .mx{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;background:var(--soft);border-radius:50%;font-size:22px;line-height:1}
 .why{color:var(--dn);margin:0 0 10px;font-size:14px}.why:empty{display:none}
+.lgbox.inplan{margin-top:auto;border:0;padding:0;background:none;text-align:center}.lgbox.inplan .linebtn{width:100%;justify-content:center}.lgbox.inplan .consent{font-size:11px}
 .plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .plan{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
 .plan.best{border:2px solid var(--gold)}.plan ul{margin:0;padding-left:18px;font-size:14px;color:var(--mute);flex:1}
@@ -318,14 +319,13 @@ body:not([data-v=chart]) #chips{display:none!important}
  <button class="mx" type="button" data-close aria-label="ปิด">×</button>
  <h2 id="mdlT">สมาชิกห้องกราฟ</h2>
  <p class="why" id="mWhy"></p>
- <div class="lgbox" id="lgbox" hidden><a class="linebtn" href="/api/line/login"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.6 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>ลงทะเบียน / เข้าสู่ระบบด้วย LINE (ฟรี)</a><p class="consent">ใช้เครื่องมือฟรี + บันทึกการตั้งค่าอัตโนมัติ · ยินยอมให้เก็บชื่อและรูปโปรไฟล์ LINE เพื่อบันทึกการตั้งค่า</p></div>
  <form id="lf" class="lform"><h3>นักเรียนคอร์ส 1,490 / ไพรเวท / สมาชิก: เข้าสู่ระบบด้วยรหัส</h3>
   <label>รหัส VIP หรือรหัสสมาชิก<input id="l-code" placeholder="SUKA-XXXX หรือ CHART-XXXX" autocapitalize="characters" autocomplete="off" required></label>
   <label>ชื่อเล่น (ไม่บังคับ)<input id="l-name" autocomplete="nickname"></label>
   <button class="pri" id="lBtn">เข้าสู่ระบบ</button><span class="msg" id="lMsg">ใช้รหัสเดียวกับที่เข้าห้องเรียน 48 EP · ลืมรหัส พิมพ์ "ขอรหัส" ในแชต LINE @zuka</span></form>
  <div id="mAcc" hidden><div class="out" id="mAccIn"></div><div class="acts"><button class="btn" type="button" id="logout">ออกจากระบบ</button></div></div>
  <div class="plans">
-  <div class="plan"><h3>ฟรี</h3><div class="pr">0 บาท</div><ul><li>กราฟสูงสุด 4 จอ (มือถือ 2 จอ)</li><li>เครื่องคำนวณ ภาพรวมตลาด ปฏิทินข่าว</li><li>จำการตั้งค่าอัตโนมัติ</li></ul></div>
+  <div class="plan"><h3>ฟรี</h3><div class="pr">0 บาท</div><ul><li>กราฟสูงสุด 4 จอ (มือถือ 2 จอ)</li><li>เครื่องคำนวณ ภาพรวมตลาด ปฏิทินข่าว</li><li>จำการตั้งค่าอัตโนมัติ</li></ul><div class="lgbox inplan" id="lgbox" hidden><a class="linebtn" href="/api/line/login"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.6 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>ลงทะเบียน / เข้าสู่ระบบด้วย LINE (ฟรี)</a><p class="consent">ใช้เครื่องมือฟรี + บันทึกการตั้งค่าอัตโนมัติ · ยินยอมให้เก็บชื่อและรูปโปรไฟล์ LINE เพื่อบันทึกการตั้งค่า</p></div></div>
   <div class="plan best"><h3>สมาชิก</h3><div class="pr">69 บาท<small>/เดือน</small></div><div class="pr2">หรือ 599 บาท/ปี</div><ul><li>บันทึกการเทรดทุกไม้</li><li>ปฏิทินเทรด กำไร/ขาดทุนรายวัน</li><li>สถิติ Win rate, Profit factor ใช้ได้ทุกเครื่อง</li></ul><a class="pri lnk" data-buy="69" href="#">สมัคร 69 บาท/เดือน</a><a class="pri lnk gold" data-buy="599" href="#">สมัคร 599 บาท/ปี</a></div>
  </div>
  <p class="msg">นักเรียนคอร์สออนไลน์ 1,490 และนักเรียนไพรเวท: ใช้บันทึกการเทรดฟรี เข้าด้วย LINE เดียวกับที่สมัครเรียน หรือรหัส VIP เดิม</p>
