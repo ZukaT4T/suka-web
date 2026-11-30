@@ -48,6 +48,7 @@ main{flex:1;display:flex;min-height:0}
 body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 #stol{position:absolute;left:8px;top:4px;z-index:3;font-size:12px;color:var(--mute);pointer-events:none}#stol b{font-weight:500}
 #ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+#cd{position:absolute;padding:0 6px;z-index:4;pointer-events:none;color:#fff;font:500 11px/16px 'Inter Tight',sans-serif;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 2px 2px}
 .favbar{position:absolute;z-index:5;display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:3px}
 .favbar .grip{width:14px;align-self:stretch;cursor:grab;display:grid;place-items:center;color:#b5bac4;font-size:12px;touch-action:none}
 .favbar .tb{width:36px;height:36px}.favbar .tb svg{width:20px;height:20px}
@@ -104,6 +105,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
   <div id="chart"></div>
   <div id="stoc"><div id="stol"></div></div>
   <canvas id="ov"></canvas>
+  <div id="cd" hidden></div>
   <div class="status legend" id="legend"></div>
   <div class="favbar" id="favbar"></div>
   <div class="selbar" id="selbar" hidden></div>
@@ -149,7 +151,8 @@ const chart=LightweightCharts.createChart($('chart'),{autoSize:true,
  layout:{background:{color:'#ffffff'},textColor:'#131722',fontFamily:'Inter Tight, IBM Plex Sans Thai, sans-serif'},
  grid:{vertLines:{visible:false},horzLines:{visible:false}},
  rightPriceScale:{borderColor:'#e2e5ea'},timeScale:{borderColor:'#e2e5ea',timeVisible:true,secondsVisible:false,rightOffset:8},
- crosshair:{mode:0},localization:{locale:'th-TH'}});
+ crosshair:{mode:0},localization:{locale:'th-TH'},
+ watermark:{visible:true,text:'#สุขาสอนเทรด',fontSize:44,fontFamily:'IBM Plex Sans Thai, sans-serif',fontStyle:'600',color:'rgba(19,23,34,.06)',horzAlign:'center',vertAlign:'center'}});
 const series=chart.addCandlestickSeries({upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'});
 const emaSeries={};
 for(const [n,c] of EMAS)emaSeries[n]=chart.addLineSeries({color:c,lineWidth:1.5,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
@@ -398,7 +401,25 @@ function nameTag(t,x,y,c,align){ctx.font='600 13px "IBM Plex Sans Thai","Inter T
  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(l-3,y-13,w+6,17);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign='left'}
 function label(t,x,y,c,align){ctx.font='12px "Inter Tight","IBM Plex Sans Thai",sans-serif';ctx.textAlign=align;const w=ctx.measureText(t).width;
  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(align==='right'?x-w-2:x-2,y-11,w+4,14);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign='left'}
-function render(){
+// เวลานับถอยหลังจนแท่งปัจจุบันปิด (ใต้ป้ายราคาล่าสุด)
+const TFSEC={'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
+function barEnd(b){const st=b.time-TZ;if(aggMode()&&tf[0]==='1w')return st+5*86400;return st+TFSEC[tf[0]]}
+function fmtCd(r){const d=Math.floor(r/86400),h=Math.floor(r%86400/3600),m=Math.floor(r%3600/60),x=Math.floor(r%60),p=n=>String(n).padStart(2,'0');
+ return (d?d+'ว ':'')+(d||h?p(h)+':':'')+p(m)+':'+p(x)}
+let cdTxt='',cdTop=-1;
+function updCd(){const el=$('cd'),b=bars[bars.length-1];
+ if(!b){if(!el.hidden)el.hidden=true;return}
+ const now=Date.now()/1000,r=barEnd(b)-now,y=series.priceToCoordinate(b.close);
+ const closed=isOanda()&&closedNY(Math.floor(now));
+ const txt=closed?'ปิดตลาด':r>0?fmtCd(r):'00:00';
+ if(y===null||y<0||y>paneSize().h){if(!el.hidden)el.hidden=true;return}
+ if(el.hidden)el.hidden=false;
+ const top=Math.round(y+10),w=chart.priceScale('right').width();
+ if(txt!==cdTxt){el.textContent=txt;cdTxt=txt}
+ if(top!==cdTop){el.style.top=top+'px';cdTop=top}
+ el.style.left=($('chart').clientWidth-w)+'px';el.style.background=b.close>=b.open?'#089981':'#f23645'}
+
+function render(){updCd();
  const {w,h}=fitOv();ctx.clearRect(0,0,w,h);
  if(bars.length){for(const it of items)drawItem(it,w,h,it.id===sel,false);if(pending&&pending.b)drawItem({type:pending.type,pts:[pending.a,pending.b],...newStyle(pending.type)},w,h,false,true)}
  requestAnimationFrame(render);
