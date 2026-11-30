@@ -135,6 +135,7 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .lform{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:14px;margin:6px 0 14px;background:var(--soft)}
 .lform h3{grid-column:1/-1}.lform .msg{grid-column:1/-1}
 .jlock{flex:1;padding:16px;display:grid;place-items:start center;overflow-y:auto}.jlock[hidden]{display:none}
+.plan-day{margin-top:8px}.plans-n{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}.plans-n b{font-size:26px;color:var(--acc)}
 .lockcard{max-width:520px;text-align:center;margin-top:24px}
 .jtag{background:#e6f5ec;color:#067a5f;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:600;margin-left:2px;white-space:nowrap}
 .jprice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
@@ -275,8 +276,10 @@ body:not([data-v=chart]) #chips{display:none!important}
     <label>เสี่ยงต่อไม้ (%)<input id="ps-r" type="number" inputmode="decimal" value="1" step="0.1"></label>
     <label>ราคาเข้า<input id="ps-e" type="number" inputmode="decimal" value="2650"></label>
     <label>ตัดขาดทุน (SL)<input id="ps-s" type="number" inputmode="decimal" value="2640"></label>
+    <label>ทุนที่ยอมเสียได้ต่อวัน (USD)<input id="ps-day" type="number" inputmode="decimal" value="30"></label>
    </div>
-   <div class="out"><div class="kv"><span>ขนาดที่ควรเปิด</span></div><div class="big" id="ps-o">–</div><div id="ps-d"></div></div></div>
+   <div class="out"><div class="kv"><span>ขนาดที่ควรเปิด</span></div><div class="big" id="ps-o">–</div><div id="ps-d"></div></div>
+   <div class="out plan-day" id="ps-p"></div></div>
 
   <div class="card calc" id="c-rr"><h2>Risk : Reward</h2><p>กฎโค้ชสุขา: ทุกไม้ต้อง RR อย่างน้อย 1:2</p>
    <div class="f">
@@ -468,6 +471,16 @@ function calc(){
  $('ps-o').textContent=d>0&&isFinite(size)?f(size,unit==='ล็อต'?2:4)+' '+unit:'–';
  const pts=t==='fx'?d*10000:t==='jpy'?d*100:d;
  $('ps-d').innerHTML=kv('เงินที่ยอมเสียได้',f(risk)+' USD','dn')+kv('ระยะ SL',f(pts,1)+(t==='fx'||t==='jpy'?' pips':t==='gold'?' ดอลลาร์ ('+f(d*100,0)+' จุด)':''))+(unit==='ล็อต'?kv('มูลค่าต่อ 1 ล็อต เมื่อชน SL',f(per)+' USD'):'');
+ // แผนต่อวัน: ทุนที่ยอมเสียได้ต่อวัน ÷ เงินที่เสียจริงต่อแผน (ล็อตปัดลงเป็นทีละ 0.01)
+ const day=n('ps-day'),lotR=unit==='ล็อต'?Math.floor(size*100+1e-9)/100:size,lossPlan=lotR*per,plans=lossPlan>0?Math.floor(day/lossPlan+1e-9):0;
+ $('ps-p').innerHTML=d>0&&day>0&&isFinite(size)?'<div class="kv"><span><b>แผนการเทรดต่อวัน</b></span></div>'+
+  (t==='gold'?kv('ยอมกี่เหรียญต่อแผน',f(d,2)+' เหรียญ'):kv('ระยะ SL ต่อแผน',f(pts,1)+(t==='fx'||t==='jpy'?' pips':'')))+
+  (t==='gold'?kv('SL กี่จุด',f(d*100,0)+' จุด'):'')+
+  kv('ขนาดที่ควรเปิดออเดอร์',unit==='ล็อต'?(lotR>=0.01?f(lotR,2)+' ล็อต':'ต่ำกว่า 0.01 ล็อต'):f(size,4)+' หน่วย',lotR>=0.01||unit!=='ล็อต'?'':'dn')+
+  kv('เสียจริงต่อแผน (ถ้าชน SL)',lotR>0?f(lossPlan)+' USD':'–','dn')+
+  '<div class="plans-n"><span>จะได้กี่แผนต่อวัน</span><b>'+(lotR>0?plans+' แผน':'–')+'</b></div>'+
+  (lotR>0&&plans<1?'<div class="warn bad">ทุนต่อวันไม่พอ 1 แผน ลด % เสี่ยงต่อไม้ หรือเพิ่มทุนต่อวัน</div>':'')+
+  (unit==='ล็อต'&&lotR<0.01?'<div class="warn bad">ล็อตต่ำกว่าขั้นต่ำ 0.01 ระยะ SL กว้างเกินไปสำหรับเงินที่ยอมเสีย</div>':''):'';
  // RR
  const re=n('rr-e'),rs=n('rr-s'),rt=n('rr-t'),lo=Math.abs(re-rs),pr=Math.abs(rt-re),rr=pr/lo;
  const ok=lo>0&&((rt>re&&rs<re)||(rt<re&&rs>re));
