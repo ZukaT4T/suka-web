@@ -95,6 +95,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
  <a class="logo" href="/chart/"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>กราฟสำหรับวางแผนเทรด <small>by สุขาสอนเทรด</small></span></a>
  <select class="sym" id="sym" aria-label="สินทรัพย์" hidden></select><span class="symlbl">ทองคำ · XAUUSD</span>
  <div class="grp" id="tfs" aria-label="ไทม์เฟรม"></div>
+ <div class="grp" id="h4m" aria-label="รอบแท่ง H4" hidden></div>
  <div class="grp" id="emas" aria-label="เส้นค่าเฉลี่ย"></div>
  <span class="sp"></span>
  <span class="who" id="who"></span>
@@ -197,7 +198,9 @@ function ny(u){const k=Math.floor(u/3600);let v=nyC.get(k);if(v)return v;
  const o={};for(const p of NYF.formatToParts(new Date(k*3600000)))o[p.type]=p.value;
  const loc=Date.UTC(+o.year,+o.month-1,+o.day,+o.hour,+o.minute)/1000;v={off:loc-k*3600,dow:o.weekday,h:+o.hour};nyC.set(k,v);return v}
 function closedNY(u){const n=ny(u);return n.h===17||(n.dow==='Fri'&&n.h>=17)||n.dow==='Sat'||(n.dow==='Sun'&&n.h<18)}
-function bucketNY(u,span){const n=ny(u),loc=u+n.off;
+let h4Mode=store.get('d_h4','oanda'); // oanda = เริ่ม 01/05/09/13/17/21 น. (หน้าหนาว), th7 = เริ่ม 03/07/11/15/19/23 น.
+function bucketNY(u,span){if(span===14400&&h4Mode==='th7')return Math.floor(u/14400)*14400;
+ const n=ny(u),loc=u+n.off;
  if(span===604800){const a=Math.floor((loc-147600)/604800)*604800+147600;return a+172800-n.off} // สัปดาห์ OANDA: ศุกร์ 17:00 NY ถึงศุกร์ถัดไป (ป้ายเวลา = อาทิตย์ 17:00 NY)
  const anc=Math.floor((loc-61200)/86400)*86400+61200;return anc+Math.floor((loc-anc)/span)*span-n.off}
 const isOanda=()=>SYMS[symI].m==='f';
@@ -566,7 +569,9 @@ addEventListener('keydown',e=>{
 $('sym').innerHTML=SYMS.map((s,i)=>`<option value="${i}"${i===symI?' selected':''}>${esc(s.n)}</option>`).join('');
 $('sym').addEventListener('change',()=>{symI=+$('sym').value;store.set('d_sym',SYMS[symI].s);sel=null;showSel();undo=[];load();saveState()});
 function renderTF(){$('tfs').innerHTML=TFS.map(t=>`<button type="button" data-tf="${t[0]}" class="${t===tf?'on':''}">${t[1]}</button>`).join('');
+ $('h4m').hidden=tf[0]!=='4h';$('h4m').innerHTML=[['oanda','H4 แบบ OANDA'],['th7','H4 ปิด 07:00 · 11:00 …']].map(([v,n])=>`<button type="button" data-h4="${v}" class="${h4Mode===v?'on':''}">${n}</button>`).join('');
  $('emas').innerHTML=EMAS.map(([n,c])=>`<button type="button" data-ema="${n}" class="${emaOn.includes(n)?'on':''}" style="${emaOn.includes(n)?'color:'+c:''}">EMA ${n}</button>`).join('')+`<button type="button" data-sto="1" class="${stoOn?'on':''}" style="${stoOn?'color:#2962ff':''}">Sto 5,3,3</button>`}
+$('h4m').addEventListener('click',e=>{const b=e.target.closest('[data-h4]');if(!b||b.dataset.h4===h4Mode)return;h4Mode=b.dataset.h4;store.set('d_h4',h4Mode);renderTF();load();saveState()});
 $('tfs').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;tf=TFS.find(t=>t[0]===b.dataset.tf);store.set('d_tf',tf[0]);renderTF();load();saveState()});
 $('emas').addEventListener('click',e=>{if(e.target.closest('[data-sto]')){stoOn=!stoOn;store.set('d_sto',stoOn);renderTF();setSto();saveState();return}const b=e.target.closest('[data-ema]');if(!b)return;const n=+b.dataset.ema;emaOn=emaOn.includes(n)?emaOn.filter(x=>x!==n):emaOn.concat(n);store.set('d_ema',emaOn);renderTF();setEmas();saveState()});
 
@@ -591,7 +596,7 @@ async function loadDrawings(){
  if((!r.items||!r.items.length)&&items.length)save();else{items=r.items||[];store.set('draw_'+S,items)}
 }
 let stT=null;
-function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};st.draw={sym:SYMS[symI].s,tf:tf[0],ema:emaOn,sto:stoOn,magnet,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
+function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};st.draw={sym:SYMS[symI].s,tf:tf[0],ema:emaOn,sto:stoOn,h4:h4Mode,magnet,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
 function foot(s){
  const base=authed?'<span style="color:var(--up)">●</span> เส้นทั้งหมดบันทึกในบัญชีอัตโนมัติ เปิดเครื่องไหนก็อยู่':'<span style="color:var(--gold)">●</span> ยังไม่ได้เข้าสู่ระบบ: เส้นจำไว้ในเครื่องนี้เท่านั้น · <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> เพื่อบันทึกทุกเครื่อง';
  $('foot').innerHTML=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · ราคาอ้างอิงสัญญา XAUUSDT (Binance) เวลาแท่งเทียนตาม OANDA ราคาใกล้เคียงแต่อาจต่างจาก XAUUSD ของโบรกเล็กน้อย';
@@ -601,7 +606,7 @@ async function init(){
  requestAnimationFrame(placeFav);addEventListener('resize',placeFav);
  if(ctoken){const m=await api('me');authed=!!m.ok;$('who').textContent=authed?('● '+(m.name||'')):'';$('who').className='who'+(authed?' on':'');
   if(authed){const g=await api('state');const d=g.ok&&g.state&&g.state.draw;
-   if(d){const i=SYMS.findIndex(x=>x.s===d.sym);if(i>=0)symI=i;tf=TFS.find(x=>x[0]===d.tf)||tf;if(Array.isArray(d.ema))emaOn=d.ema.map(Number);if(typeof d.sto==='boolean')stoOn=d.sto;if(typeof d.magnet==='boolean')magnet=d.magnet;if(Array.isArray(d.favs))favs=d.favs.filter(f=>TOOLMAP[f]);if(d.favpos)store.set('d_favpos',d.favpos);
+   if(d){const i=SYMS.findIndex(x=>x.s===d.sym);if(i>=0)symI=i;tf=TFS.find(x=>x[0]===d.tf)||tf;if(Array.isArray(d.ema))emaOn=d.ema.map(Number);if(typeof d.sto==='boolean')stoOn=d.sto;if(d.h4==='oanda'||d.h4==='th7')h4Mode=d.h4;if(typeof d.magnet==='boolean')magnet=d.magnet;if(Array.isArray(d.favs))favs=d.favs.filter(f=>TOOLMAP[f]);if(d.favpos)store.set('d_favpos',d.favpos);
     $('sym').value=symI;renderRail();renderTF();placeFav()}}
   foot()}
  load();
