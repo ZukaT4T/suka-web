@@ -75,6 +75,25 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}.kv b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .note{font-size:12px;color:var(--mute);padding:6px 14px 14px}
+/* favourites bar + drawer */
+.mid{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+.favbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:none}
+.favbar::-webkit-scrollbar{display:none}
+.favbar .lbl{font-size:13px;color:var(--mute);white-space:nowrap}
+.fv{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:14px;white-space:nowrap;min-height:34px}
+.fv:hover{border-color:var(--acc);color:var(--acc)}.fv.on{background:var(--hi);border-color:var(--acc);color:var(--acc)}
+.fv.ed{border-style:dashed;color:var(--mute)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--bg);box-shadow:-10px 0 30px rgba(0,0,0,.15);z-index:45;display:flex;flex-direction:column}
+.drawer[hidden]{display:none}
+.drawer .dh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}
+.drawer .dh b{font-size:17px}.drawer .dh .mx{position:static}
+.drawer .db{flex:1;overflow-y:auto;padding:12px}
+.drawer .db .card{margin:0}.drawer .f{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.drawer .f3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.drawer .f3 .w2{grid-column:1/-1}
+.favedit label{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px;border-bottom:1px solid var(--line)}
+.favedit input{width:20px;height:20px}
+.dwid{height:520px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+@media(max-width:820px){.drawer{top:auto;width:100vw;height:82vh;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.2)}}
 /* timeframe + indicators */
 .tf{border:1px solid var(--line);background:#fff;border-radius:6px;height:30px;padding:0 4px;font-size:13px;color:var(--ink)}
 .fxb{position:relative;border:1px solid var(--line);background:#fff;border-radius:6px;height:30px;min-width:36px;font-weight:600;color:var(--mute);padding:0 6px}
@@ -159,7 +178,7 @@ body:not([data-v=chart]) #chips{display:none!important}
  .charts{min-height:0;height:calc(100svh - 8px);flex:none}
  .cell .bar{padding:3px 8px;font-size:12px}
  header{gap:8px}.ctas{order:4;flex-basis:100%}.cta{flex:1;justify-content:center}.search{order:3;max-width:none;flex-basis:100%}nav{order:2;margin-left:auto}
- #v-chart{flex-direction:column}
+ #v-chart{flex-direction:column}.mid{flex:none}
  .side{display:flex;width:auto;border:0}
  .f{grid-template-columns:minmax(0,1fr)}
 }
@@ -178,7 +197,7 @@ body:not([data-v=chart]) #chips{display:none!important}
 <main>
  <section class="view" id="v-chart">
   <aside id="wl"></aside>
-  <div class="charts l1" id="charts"></div>
+  <div class="mid"><div class="favbar" id="favbar"></div><div class="charts l1" id="charts"></div></div>
   <div class="side"><h4>สัญญาณเทคนิค — <span id="taName"></span></h4><div id="ta"></div><div class="note">สรุปจากค่าเฉลี่ยเคลื่อนที่และออสซิลเลเตอร์ ใช้ประกอบการตัดสินใจเท่านั้น</div></div>
  </section>
  <section class="view" id="v-market"><div class="full">
@@ -198,7 +217,7 @@ body:not([data-v=chart]) #chips{display:none!important}
    <div class="mgrid" id="mg"></div>
    <div class="wk" id="wk"></div>
   </div>
-  <div class="card"><h2 id="fTitle">บันทึกไม้ใหม่</h2><p>กรอกกำไร/ขาดทุนตามที่โบรกเกอร์แสดง (USD) ถ้าไม่ใส่ ระบบจะคำนวณจากราคาและล็อตให้</p>
+  <div class="card" id="j-form"><h2 id="fTitle">บันทึกไม้ใหม่</h2><p>กรอกกำไร/ขาดทุนตามที่โบรกเกอร์แสดง (USD) ถ้าไม่ใส่ ระบบจะคำนวณจากราคาและล็อตให้</p>
    <form id="tf"><input type="hidden" id="t-id">
    <div class="f3">
     <label>วันที่<input id="t-date" type="date" required></label>
@@ -231,7 +250,7 @@ body:not([data-v=chart]) #chips{display:none!important}
   <p class="msg">มีรหัสสมาชิกหรือรหัส VIP คอร์ส? <button class="btn" type="button" data-login>เข้าด้วยรหัส</button></p>
  </div></div></section>
  <section class="view" id="v-tools"><div class="tools">
-  <div class="card"><h2>คำนวณขนาดล็อต</h2><p>ใส่ทุน % ความเสี่ยง จุดเข้า และจุดตัดขาดทุน</p>
+  <div class="card calc" id="c-lot"><h2>คำนวณขนาดล็อต</h2><p>ใส่ทุน % ความเสี่ยง จุดเข้า และจุดตัดขาดทุน</p>
    <div class="f">
     <label>ประเภท<select id="ps-t"><option value="gold">ทองคำ XAUUSD (1 ล็อต = 100 ออนซ์)</option><option value="fx">ฟอเร็กซ์ คู่ xxx/USD</option><option value="jpy">ฟอเร็กซ์ คู่ xxx/JPY</option><option value="unit">คริปโต / หุ้น (หน่วย)</option></select></label>
     <label>ทุน (USD)<input id="ps-b" type="number" inputmode="decimal" value="1000"></label>
@@ -241,7 +260,7 @@ body:not([data-v=chart]) #chips{display:none!important}
    </div>
    <div class="out"><div class="kv"><span>ขนาดที่ควรเปิด</span></div><div class="big" id="ps-o">–</div><div id="ps-d"></div></div></div>
 
-  <div class="card"><h2>Risk : Reward</h2><p>กฎโค้ชสุขา: ทุกไม้ต้อง RR อย่างน้อย 1:2</p>
+  <div class="card calc" id="c-rr"><h2>Risk : Reward</h2><p>กฎโค้ชสุขา: ทุกไม้ต้อง RR อย่างน้อย 1:2</p>
    <div class="f">
     <label>ราคาเข้า<input id="rr-e" type="number" inputmode="decimal" value="2650"></label>
     <label>ตัดขาดทุน (SL)<input id="rr-s" type="number" inputmode="decimal" value="2640"></label>
@@ -249,7 +268,7 @@ body:not([data-v=chart]) #chips{display:none!important}
    </div>
    <div class="out"><div class="big" id="rr-o">–</div><div id="rr-d"></div></div></div>
 
-  <div class="card"><h2>ระดับฟีโบนัชชี</h2><p>ระดับตามที่สอนในคอร์ส — วาดหลังสวิงเกิดแล้วเท่านั้น</p>
+  <div class="card calc" id="c-fib"><h2>ระดับฟีโบนัชชี</h2><p>ระดับตามที่สอนในคอร์ส — วาดหลังสวิงเกิดแล้วเท่านั้น</p>
    <div class="f">
     <label>จุดสูง (High)<input id="fb-h" type="number" inputmode="decimal" value="2700"></label>
     <label>จุดต่ำ (Low)<input id="fb-l" type="number" inputmode="decimal" value="2600"></label>
@@ -257,7 +276,7 @@ body:not([data-v=chart]) #chips{display:none!important}
    </div>
    <div class="out" id="fb-o"></div></div>
 
-  <div class="card"><h2>พอร์ตทบต้น</h2><p>ถ้าทำได้กี่ % ต่อเดือนสม่ำเสมอ พอร์ตจะเป็นเท่าไร</p>
+  <div class="card calc" id="c-cp"><h2>พอร์ตทบต้น</h2><p>ถ้าทำได้กี่ % ต่อเดือนสม่ำเสมอ พอร์ตจะเป็นเท่าไร</p>
    <div class="f">
     <label>ทุนเริ่ม<input id="cp-b" type="number" inputmode="decimal" value="1000"></label>
     <label>กำไรต่อเดือน (%)<input id="cp-r" type="number" inputmode="decimal" value="5"></label>
@@ -267,6 +286,7 @@ body:not([data-v=chart]) #chips{display:none!important}
  </div></section>
 </main>
 <div class="fxpop" id="fxpop" hidden role="dialog" aria-label="อินดิเคเตอร์"><h4>อินดิเคเตอร์ (ทุกกราฟ)</h4><div id="fxlist"></div></div>
+<div class="drawer" id="drw" hidden role="dialog" aria-labelledby="drwT"><div class="dh"><b id="drwT"></b><button class="mx" type="button" data-dclose aria-label="ปิด">×</button></div><div class="db" id="drwBody"></div></div>
 <div class="modal" id="mdl" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mdlT">
  <button class="mx" type="button" data-close aria-label="ปิด">×</button>
  <h2 id="mdlT">สมาชิกห้องกราฟ</h2>
@@ -438,10 +458,10 @@ function calc(){
  $('cp-o').textContent=f(end);
  const marks=[...new Set([1,3,6,12,24,36].filter(x=>x<cm).concat(cm))];
  $('cp-d').innerHTML=kv('กำไรรวม',f(end-cb)+' ('+f((end/cb-1)*100,0)+'%)','up')+marks.map(m=>kv('เดือนที่ '+m,f(cb*Math.pow(1+cr,m)))).join('');
- store.set('calc',[...document.querySelectorAll('.tools input,.tools select')].map(x=>[x.id,x.value]));
+ store.set('calc',[...document.querySelectorAll('.calc input,.calc select')].map(x=>[x.id,x.value]));
 }
 for(const [id,v] of store.get('calc',[])){if($(id))$(id).value=v}
-document.querySelector('.tools').addEventListener('input',calc);
+document.addEventListener('input',e=>{if(e.target.closest('.calc'))calc()});
 calc();
 
 // ---------- trade journal + calendar ----------
@@ -573,6 +593,56 @@ $('imp').onchange=e=>{
 };
 resetForm();renderJ();
 
+// ---------- favourites bar ----------
+const FAVT={
+ lot:{t:'คำนวณล็อต',card:'c-lot',reg:1},
+ rr:{t:'Risk : Reward',card:'c-rr',reg:1},
+ fib:{t:'ระดับฟีโบ',card:'c-fib',reg:1},
+ cp:{t:'พอร์ตทบต้น',card:'c-cp',reg:1},
+ add:{t:'บันทึกไม้ใหม่',card:'j-form',mem:1},
+ news:{t:'ปฏิทินข่าว',w:'events',cfg:{importanceFilter:'0,1',countryFilter:'us,eu,gb,jp,cn,au,th'},reg:1},
+ ta:{t:'สัญญาณเทคนิค',w:'technical-analysis',reg:0},
+ fx:{t:'ตารางค่าเงิน',w:'forex-cross-rates',cfg:{currencies:['EUR','USD','JPY','GBP','CHF','AUD','CAD','THB']},reg:1},
+ tl:{t:'ข่าวล่าสุด',w:'timeline',cfg:{feedMode:'all_symbols',displayMode:'regular'},reg:1}
+};
+let favs=store.get('favs',['lot','rr','fib','news']).filter(k=>FAVT[k]);
+let moved=null;
+function renderFav(){
+ $('favbar').innerHTML='<span class="lbl">⭐ เครื่องมือโปรด</span>'+favs.map(k=>`<button class="fv" type="button" data-fav="${k}">${esc(FAVT[k].t)}</button>`).join('')+'<button class="fv ed" type="button" data-favedit>+ แก้ไข</button>';
+}
+function closeDrw(){
+ if(moved){moved.parent.insertBefore(moved.el,moved.next);moved=null}
+ $('drwBody').innerHTML='';$('drw').hidden=true;
+ document.querySelectorAll('.fv.on').forEach(b=>b.classList.remove('on'));
+}
+function openFav(k){
+ const f=FAVT[k];closeDrw();
+ $('drwT').textContent=f.t;$('drw').hidden=false;
+ document.querySelector(`.fv[data-fav="${k}"]`)?.classList.add('on');
+ const body=$('drwBody');
+ if(f.reg&&cfgLine&&!authed){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>ลงทะเบียนฟรีเพื่อใช้เครื่องมือนี้</h2><p>เข้าด้วย LINE ครั้งเดียว ระบบจำการตั้งค่าให้ทุกเครื่อง</p><a class="linebtn" href="/api/line/login">ลงทะเบียน / เข้าสู่ระบบด้วย LINE</a></div>';return}
+ if(f.mem&&mem.tier<2){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>บันทึกการเทรด สำหรับสมาชิก</h2><p>สมาชิก 99 บาท/30 วัน · นักเรียนคอร์ส 1,490 และไพรเวทใช้ฟรี</p><button class="pri" type="button" data-up="journal">ดูแพ็กเกจสมาชิก</button></div>';return}
+ if(f.card){const el=$(f.card);moved={el,parent:el.parentNode,next:el.nextSibling};body.appendChild(el);if(k==='add'&&!$('t-id').value)$('t-date').value=TODAY;return}
+ body.innerHTML='<div class="dwid" id="dwid"></div>';
+ embed($('dwid'),f.w,f.w==='technical-analysis'?{interval:'1h',symbol:syms[act],showIntervalTabs:true,displayMode:'single'}:f.cfg);
+}
+function openFavEdit(){
+ closeDrw();$('drwT').textContent='เลือกเครื่องมือโปรด';$('drw').hidden=false;
+ $('drwBody').innerHTML='<div class="card favedit" style="margin:0"><p>ติ๊กเครื่องมือที่ใช้บ่อย จะขึ้นเป็นปุ่มเหนือกราฟ (จำไว้ในบัญชี)</p>'+Object.entries(FAVT).map(([k,f])=>`<label><input type="checkbox" data-fk="${k}"${favs.includes(k)?' checked':''}>${esc(f.t)}</label>`).join('')+'</div>';
+}
+document.addEventListener('click',e=>{
+ const fv=e.target.closest('[data-fav]');if(fv){const k=fv.dataset.fav;if(!$('drw').hidden&&fv.classList.contains('on'))closeDrw();else openFav(k);return}
+ if(e.target.closest('[data-favedit]')){openFavEdit();return}
+ if(e.target.closest('[data-dclose]')){closeDrw();return}
+});
+document.addEventListener('change',e=>{
+ const c=e.target.closest('[data-fk]');if(!c)return;
+ favs=Object.keys(FAVT).filter(k=>document.querySelector(`[data-fk="${k}"]`).checked);
+ store.set('favs',favs);renderFav();
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('drw').hidden)closeDrw()});
+renderFav();
+
 // ---------- membership ----------
 const API='/api/chart/';
 let ctoken=store.get('ctoken','');
@@ -596,10 +666,10 @@ function setMem(m){
  route();
 }
 // ---- auto-save settings to account ----
-const SKEYS=['syms','ivs','stds','layout','mine','calc'];
+const SKEYS=['syms','ivs','stds','layout','mine','calc','favs'];
 let stateReady=false,stTimer=null;
 saveHook=k=>{if(!SKEYS.includes(k)||!authed||!stateReady)return;clearTimeout(stTimer);stTimer=setTimeout(pushState,800)};
-function curState(){return{syms,ivs,stds,layout,mine,calc:store.get('calc',[]),at:Date.now()}}
+function curState(){return{syms,ivs,stds,layout,mine,favs,calc:store.get('calc',[]),at:Date.now()}}
 async function pushState(){const r=await api('state',{method:'PUT',body:JSON.stringify({state:curState()})});if(r.kicked)kicked(r.error)}
 async function pullState(){
  stateReady=false;
@@ -611,8 +681,9 @@ async function pullState(){
   syms=arr(st.syms,4)||syms;while(syms.length<4)syms.push('OANDA:XAUUSD');
   ivs=arr(st.ivs,4)||ivs;stds=(arr(st.stds,8)||stds).filter(x=>STUDIES.some(z=>z[0]===x));
   layout=[1,2,4].includes(+st.layout)?+st.layout:layout;mine=arr(st.mine,50)||mine;
+  if(Array.isArray(st.favs)){favs=st.favs.map(String).filter(k=>FAVT[k]).slice(0,12);localStorage.setItem('hk_favs',JSON.stringify(favs));renderFav()}
   for(const k of ['syms','ivs','stds','layout','mine'])localStorage.setItem('hk_'+k,JSON.stringify({syms,ivs,stds,layout,mine}[k]));
-  if(Array.isArray(st.calc)){localStorage.setItem('hk_calc',JSON.stringify(st.calc));for(const [id,v] of st.calc){const el=$(String(id));if(el&&el.closest('.tools'))el.value=String(v)}calc()}
+  if(Array.isArray(st.calc)){localStorage.setItem('hk_calc',JSON.stringify(st.calc));for(const [id,v] of st.calc){const el=$(String(id));if(el&&el.closest('.calc'))el.value=String(v)}calc()}
   renderWL();renderCharts();
  }
  stateReady=true;
