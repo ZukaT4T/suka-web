@@ -209,7 +209,7 @@ body:not([data-v=chart]) #chips{display:none!important}
   <h2>บันทึกการเทรด + ปฏิทินเทรด สำหรับสมาชิก 99 บาท/เดือน</h2>
   <p>ปฏิทินกำไร/ขาดทุนรายวัน บันทึกทุกไม้ สถิติ Win rate และ Profit factor เก็บบนเซิร์ฟเวอร์ ล็อกอินเครื่องไหนก็เห็นบันทึกเดิม</p>
   <div class="acts" style="justify-content:center"><button class="pri" type="button" data-up="journal">ดูแพ็กเกจสมาชิก</button><button class="btn" type="button" data-login>มีรหัสแล้ว เข้าสู่ระบบ</button></div>
-  <p class="msg">นักเรียนคอร์ส 1,490 นักเรียนไพรเวท และลูกค้าที่ต่อ IB สายงานสุขา ใช้ฟรี</p>
+  <p class="msg">นักเรียนคอร์ส 1,490 และนักเรียนไพรเวท ใช้ฟรี</p>
  </div></div><div class="jr" id="jr">
   <div class="stats" id="st"></div>
   <div class="card">
@@ -302,7 +302,6 @@ body:not([data-v=chart]) #chips{display:none!important}
   <div class="plan best"><h3>สมาชิก</h3><div class="pr">99 บาท<small>/30 วัน</small></div><ul><li>บันทึกการเทรดทุกไม้</li><li>ปฏิทินเทรด กำไร/ขาดทุนรายวัน</li><li>สถิติ Win rate, Profit factor ใช้ได้ทุกเครื่อง</li></ul><a class="pri lnk" id="buy99" href="#">สมัคร 99 บาท</a></div>
  </div>
  <p class="msg">นักเรียนคอร์สออนไลน์ 1,490 และนักเรียนไพรเวท: ใช้บันทึกการเทรดฟรี เข้าด้วย LINE เดียวกับที่สมัครเรียน หรือรหัส VIP เดิม</p>
- <p class="msg">ลูกค้าที่ต่อ IB สายงานสุขา: ใช้บันทึกการเทรดฟรีตลอด พิมพ์ <b>ต่อIB เลขบัญชีเทรด</b> ใน LINE @zuka รอแอดมินอนุมัติ แล้วเข้าสู่ระบบด้วย LINE บัญชีเดียวกัน</p>
  <details class="how"><summary>วิธีสมัคร</summary><ol><li>โอน 99 บาท เข้า ธ.กสิกรไทย 746-2-43028-5 ชื่อ ปุญภัช ภูธาราพงษ์</li><li>ส่งรูปสลิปในแชต LINE @zuka</li><li>ระบบส่งรหัสสมาชิกให้ทันที นำมากรอกช่องด้านบน (โอนซ้ำด้วย LINE เดิม = ต่ออายุอีก 30 วัน)</li></ol></details>
 
 </div></div>
@@ -622,7 +621,7 @@ function openFav(k){
  document.querySelector(`.fv[data-fav="${k}"]`)?.classList.add('on');
  const body=$('drwBody');
  if(f.reg&&cfgLine&&!authed){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>ลงทะเบียนฟรีเพื่อใช้เครื่องมือนี้</h2><p>เข้าด้วย LINE ครั้งเดียว ระบบจำการตั้งค่าให้ทุกเครื่อง</p><a class="linebtn" href="/api/line/login">ลงทะเบียน / เข้าสู่ระบบด้วย LINE</a></div>';return}
- if(f.mem&&mem.tier<2){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>บันทึกการเทรด สำหรับสมาชิก</h2><p>สมาชิก 99 บาท/30 วัน · นักเรียนคอร์ส 1,490 ไพรเวท และลูกค้า IB สายงานสุขาใช้ฟรี</p><button class="pri" type="button" data-up="journal">ดูแพ็กเกจสมาชิก</button></div>';return}
+ if(f.mem&&mem.tier<2){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>บันทึกการเทรด สำหรับสมาชิก</h2><p>สมาชิก 99 บาท/30 วัน · นักเรียนคอร์ส 1,490 และไพรเวทใช้ฟรี</p><button class="pri" type="button" data-up="journal">ดูแพ็กเกจสมาชิก</button></div>';return}
  if(f.card){const el=$(f.card);moved={el,parent:el.parentNode,next:el.nextSibling};body.appendChild(el);if(k==='add'&&!$('t-id').value)$('t-date').value=TODAY;return}
  body.innerHTML='<div class="dwid" id="dwid"></div>';
  embed($('dwid'),f.w,f.w==='technical-analysis'?{interval:'1h',symbol:syms[act],showIntervalTabs:true,displayMode:'single'}:f.cfg);

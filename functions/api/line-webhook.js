@@ -161,8 +161,8 @@ async function handleEvent(ev, env) {
     const t = norm(ev.message.text);
     // ลูกค้า IB: "ต่อIB 12345678" -> ส่งคำขอให้แอดมินตรวจ
     const ibm = t.match(/^(?:ต่อ|ขอ|ขอสิทธิ์)?ib(?:ฟรี)?[:：#\-]?(\d{5,15})$/);
-    if (ibm) return ibRequest(ev, env, userId, ibm[1]);
-    if (IB_WORDS.includes(t)) return reply(ev.replyToken, env, IB_INFO);
+    if (IB_OPEN && ibm) return ibRequest(ev, env, userId, ibm[1]);
+    if (IB_OPEN && IB_WORDS.includes(t)) return reply(ev.replyToken, env, IB_INFO);
     if (CHART_RESEND_WORDS.includes(t)) return resendChartCode(ev, env, userId);
     if (CHART_WORDS.includes(t) || CHART_PICK_WORDS.includes(t)) return reply(ev.replyToken, env, CHART_INFO);
     if (RESEND_WORDS.includes(t)) return resendCode(ev, env, userId);
@@ -354,6 +354,8 @@ async function resendChartCode(ev, env, userId) {
     `\n\nเข้าใช้ที่ ${CHART_URL}`, code);
 }
 
+// พักไว้ก่อน (รอขั้นตอนย้ายเข้าพาร์ทเนอร์) — เปลี่ยนเป็น true เมื่อพร้อมเปิดรับคำขอ
+const IB_OPEN = false;
 const IB_WORDS = ["ต่อib", "ib", "ibฟรี", "ขอสิทธิ์ib", "สิทธิ์ib", "ลูกค้าib"];
 const IB_INFO = "ลูกค้าที่ต่อ IB สายงานสุขา ใช้บันทึกการเทรด + ปฏิทินเทรดในห้องกราฟฟรีตลอดค่ะ 🎉\n\nพิมพ์คำว่า ต่อIB ตามด้วยเลขบัญชีเทรด เช่น\nต่อIB 12345678\n\nแอดมินตรวจแล้วจะแจ้งกลับในแชตนี้ จากนั้นเข้าห้องกราฟ zuka-t4tacademy.com/chart ด้วยปุ่มเข้าสู่ระบบ LINE ได้เลยค่ะ";
 async function ibRequest(ev, env, userId, acct) {
