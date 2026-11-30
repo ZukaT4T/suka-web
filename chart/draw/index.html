@@ -44,6 +44,9 @@ main{flex:1;display:flex;min-height:0}
 .rail hr{width:30px;border:0;border-top:1px solid var(--line);margin:4px 0}
 .stage{flex:1;position:relative;min-height:0}
 #chart{position:absolute;inset:0}
+#stoc{position:absolute;left:0;right:0;bottom:0;height:26%;border-top:1px solid var(--line);display:none}
+body.sto #chart{bottom:26%}body.sto #stoc{display:block}
+#stol{position:absolute;left:8px;top:4px;z-index:3;font-size:12px;color:var(--mute);pointer-events:none}#stol b{font-weight:500}
 #ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
 .favbar{position:absolute;z-index:5;display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:3px}
 .favbar .grip{width:14px;align-self:stretch;cursor:grab;display:grid;place-items:center;color:#b5bac4;font-size:12px;touch-action:none}
@@ -94,6 +97,7 @@ main{flex:1;display:flex;min-height:0}
  <nav class="rail" id="rail" aria-label="เครื่องมือตีเส้น"></nav>
  <div class="stage" id="stage">
   <div id="chart"></div>
+  <div id="stoc"><div id="stol"></div></div>
   <canvas id="ov"></canvas>
   <div class="status legend" id="legend"></div>
   <div class="favbar" id="favbar"></div>
@@ -131,6 +135,7 @@ const WSS={f:'wss://fstream.binance.com/ws/',s:'wss://data-stream.binance.vision
 let symI=Math.max(0,SYMS.findIndex(x=>x.s===store.get('d_sym','XAUUSDT')));
 let tf=TFS.find(x=>x[0]===store.get('d_tf','1h'))||TFS[2];
 let emaOn=store.get('d_ema',[50]);
+let stoOn=store.get('d_sto',false);
 let favs=store.get('d_favs',['hline','trend','rect','fib','text']);
 let bars=[],ws=null,loadingMore=false,noMore=false;
 
@@ -144,8 +149,37 @@ const series=chart.addCandlestickSeries({upColor:'#089981',downColor:'#f23645',b
 const emaSeries={};
 for(const [n,c] of EMAS)emaSeries[n]=chart.addLineSeries({color:c,lineWidth:1.5,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
 
+// ---------- Stochastic 5,3,3 (กราฟแยกด้านล่าง เลื่อน/ซูมพร้อมกราฟหลัก) ----------
+const STO=[5,3,3];
+chart.applyOptions({rightPriceScale:{minimumWidth:78}});
+const stoChart=LightweightCharts.createChart($('stoc'),{autoSize:true,
+ layout:{background:{color:'#ffffff'},attributionLogo:false,textColor:'#131722',fontFamily:'Inter Tight, IBM Plex Sans Thai, sans-serif'},
+ grid:{vertLines:{color:'rgba(0,0,0,.04)'},horzLines:{color:'rgba(0,0,0,.04)'}},
+ rightPriceScale:{borderColor:'#e2e5ea',minimumWidth:78,scaleMargins:{top:.12,bottom:.08}},
+ timeScale:{visible:false,rightOffset:8},crosshair:{mode:0},localization:{locale:'th-TH'}});
+const fix100=()=>({priceRange:{minValue:0,maxValue:100}});
+const stoK=stoChart.addLineSeries({color:'#2962ff',lineWidth:1.5,priceLineVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:fix100,priceFormat:{type:'price',precision:1,minMove:.1}});
+const stoD=stoChart.addLineSeries({color:'#f23645',lineWidth:1.5,priceLineVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:fix100,priceFormat:{type:'price',precision:1,minMove:.1}});
+for(const v of [80,20])stoK.createPriceLine({price:v,color:'#9aa1ad',lineWidth:1,lineStyle:2,axisLabelVisible:true});
+let syncing=false;
+chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!stoOn||syncing||!r)return;syncing=true;stoChart.timeScale().setVisibleLogicalRange(r);syncing=false});
+stoChart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!stoOn||syncing||!r)return;syncing=true;chart.timeScale().setVisibleLogicalRange(r);syncing=false});
+function sma(a,n){const o=[];let s=0,c=0;for(let i=0;i<a.length;i++){const v=a[i];if(v===null){o.push(null);continue}s+=v;c++;if(c>n){let j=i-n;s-=a[j]}o.push(c>=n?s/n:null)}return o}
+function stoch(){const [kp,ks,dp]=STO,raw=[];
+ for(let i=0;i<bars.length;i++){if(i<kp-1){raw.push(null);continue}let hi=-Infinity,lo=Infinity;for(let j=i-kp+1;j<=i;j++){if(bars[j].high>hi)hi=bars[j].high;if(bars[j].low<lo)lo=bars[j].low}raw.push(hi===lo?50:(bars[i].close-lo)/(hi-lo)*100)}
+ const k=sma(raw,ks),d=sma(k,dp);
+ return{K:bars.map((b,i)=>k[i]===null?{time:b.time}:{time:b.time,value:k[i]}),D:bars.map((b,i)=>d[i]===null?{time:b.time}:{time:b.time,value:d[i]})}}
+function stoLegend(K,D){const k=K&&K.length?K[K.length-1].value:null,d=D&&D.length?D[D.length-1].value:null;
+ $('stol').innerHTML='Sto 5,3,3 '+(k!=null?'<b style="color:#2962ff">%K '+k.toFixed(1)+'</b> ':'')+(d!=null?'<b style="color:#f23645">%D '+d.toFixed(1)+'</b>':'')}
+function setSto(){
+ document.body.classList.toggle('sto',stoOn);
+ if(!stoOn||!bars.length){stoK.setData([]);stoD.setData([]);return}
+ const {K,D}=stoch();stoK.setData(K);stoD.setData(D);stoLegend(K,D);
+ requestAnimationFrame(()=>{const r=chart.timeScale().getVisibleLogicalRange();if(r){syncing=true;stoChart.timeScale().setVisibleLogicalRange(r);syncing=false}})}
+function updSto(){if(!stoOn)return;const {K,D}=stoch();stoK.update(K[K.length-1]);stoD.update(D[D.length-1]);stoLegend(K,D)}
+
 function ema(n){const k=2/(n+1);let e=null;return bars.map(b=>{e=e===null?b.close:b.close*k+e*(1-k);return{time:b.time,value:e}})}
-function setEmas(){for(const [n] of EMAS)emaSeries[n].setData(emaOn.includes(n)&&bars.length?ema(n):[])}
+function setEmas(){for(const [n] of EMAS)emaSeries[n].setData(emaOn.includes(n)&&bars.length?ema(n):[]);setSto()}
 
 function fmtP(p){const d=SYMS[symI].dp;return Number(p).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function parseK(k){return{time:Math.floor(k[0]/1000)+TZ,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}}
@@ -195,6 +229,7 @@ function openWS(my){
   if(last&&b.time===last.time)bars[bars.length-1]=b;else if(!last||b.time>last.time)bars.push(b);else return;
   series.update(b);
   if(emaOn.length){const k2=bars.length;for(const n of emaOn){const a=ema(n);emaSeries[n].update(a[k2-1])}}
+  updSto();
   setLegend();
  };
  ws.onclose=()=>{if(my===loadId)setTimeout(()=>{if(my===loadId)openWS(my)},3000)};
@@ -251,7 +286,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 
 // overlay canvas sized to the price pane (ซ้ายของแกนราคา เหนือแกนเวลา)
 const ov=$('ov'),ctx=ov.getContext('2d');
-function paneSize(){const w=$('chart').clientWidth-chart.priceScale('right').width(),h=$('chart').clientHeight-chart.timeScale().height();return{w:Math.max(0,w),h:Math.max(0,h)}}
+function paneSize(){const w=$('chart').clientWidth-chart.priceScale('right').width(),h=($('chart').clientHeight-chart.timeScale().height());return{w:Math.max(0,w),h:Math.max(0,h)}}
 function fitOv(){const {w,h}=paneSize(),r=devicePixelRatio||1;if(ov.width!==Math.round(w*r)||ov.height!==Math.round(h*r)){ov.width=Math.round(w*r);ov.height=Math.round(h*r);ov.style.width=w+'px';ov.style.height=h+'px'}ctx.setTransform(r,0,0,r,0,0);return{w,h}}
 
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
@@ -418,9 +453,9 @@ addEventListener('keydown',e=>{
 $('sym').innerHTML=SYMS.map((s,i)=>`<option value="${i}"${i===symI?' selected':''}>${esc(s.n)}</option>`).join('');
 $('sym').addEventListener('change',()=>{symI=+$('sym').value;store.set('d_sym',SYMS[symI].s);sel=null;showSel();undo=[];load();saveState()});
 function renderTF(){$('tfs').innerHTML=TFS.map(t=>`<button type="button" data-tf="${t[0]}" class="${t===tf?'on':''}">${t[1]}</button>`).join('');
- $('emas').innerHTML=EMAS.map(([n,c])=>`<button type="button" data-ema="${n}" class="${emaOn.includes(n)?'on':''}" style="${emaOn.includes(n)?'color:'+c:''}">EMA ${n}</button>`).join('')}
+ $('emas').innerHTML=EMAS.map(([n,c])=>`<button type="button" data-ema="${n}" class="${emaOn.includes(n)?'on':''}" style="${emaOn.includes(n)?'color:'+c:''}">EMA ${n}</button>`).join('')+`<button type="button" data-sto="1" class="${stoOn?'on':''}" style="${stoOn?'color:#2962ff':''}">Sto 5,3,3</button>`}
 $('tfs').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;tf=TFS.find(t=>t[0]===b.dataset.tf);store.set('d_tf',tf[0]);renderTF();load();saveState()});
-$('emas').addEventListener('click',e=>{const b=e.target.closest('[data-ema]');if(!b)return;const n=+b.dataset.ema;emaOn=emaOn.includes(n)?emaOn.filter(x=>x!==n):emaOn.concat(n);store.set('d_ema',emaOn);renderTF();setEmas();saveState()});
+$('emas').addEventListener('click',e=>{if(e.target.closest('[data-sto]')){stoOn=!stoOn;store.set('d_sto',stoOn);renderTF();setSto();saveState();return}const b=e.target.closest('[data-ema]');if(!b)return;const n=+b.dataset.ema;emaOn=emaOn.includes(n)?emaOn.filter(x=>x!==n):emaOn.concat(n);store.set('d_ema',emaOn);renderTF();setEmas();saveState()});
 
 // ---------- saving (บัญชีห้องกราฟ ถ้าเข้าสู่ระบบแล้ว ไม่งั้นเก็บในเครื่อง) ----------
 const ctoken=store.get('ctoken','');
@@ -443,7 +478,7 @@ async function loadDrawings(){
  if((!r.items||!r.items.length)&&items.length)save();else{items=r.items||[];store.set('draw_'+S,items)}
 }
 let stT=null;
-function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};st.draw={sym:SYMS[symI].s,tf:tf[0],ema:emaOn,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
+function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};st.draw={sym:SYMS[symI].s,tf:tf[0],ema:emaOn,sto:stoOn,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
 function foot(s){
  const base=authed?'<span style="color:var(--up)">●</span> เส้นทั้งหมดบันทึกในบัญชีอัตโนมัติ เปิดเครื่องไหนก็อยู่':'<span style="color:var(--gold)">●</span> ยังไม่ได้เข้าสู่ระบบ: เส้นจำไว้ในเครื่องนี้เท่านั้น · <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> เพื่อบันทึกทุกเครื่อง';
  $('foot').innerHTML=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · ราคาจาก Binance (ทอง/เงิน = สัญญา XAUUSDT/XAGUSDT ซื้อขาย 24 ชม. ใกล้เคียงแต่ไม่ตรงกับ XAUUSD ของโบรก)';
@@ -453,7 +488,7 @@ async function init(){
  requestAnimationFrame(placeFav);addEventListener('resize',placeFav);
  if(ctoken){const m=await api('me');authed=!!m.ok;$('who').textContent=authed?('● '+(m.name||'')):'';$('who').className='who'+(authed?' on':'');
   if(authed){const g=await api('state');const d=g.ok&&g.state&&g.state.draw;
-   if(d){const i=SYMS.findIndex(x=>x.s===d.sym);if(i>=0)symI=i;tf=TFS.find(x=>x[0]===d.tf)||tf;if(Array.isArray(d.ema))emaOn=d.ema.map(Number);if(Array.isArray(d.favs))favs=d.favs.filter(f=>TOOLMAP[f]);if(d.favpos)store.set('d_favpos',d.favpos);
+   if(d){const i=SYMS.findIndex(x=>x.s===d.sym);if(i>=0)symI=i;tf=TFS.find(x=>x[0]===d.tf)||tf;if(Array.isArray(d.ema))emaOn=d.ema.map(Number);if(typeof d.sto==='boolean')stoOn=d.sto;if(Array.isArray(d.favs))favs=d.favs.filter(f=>TOOLMAP[f]);if(d.favpos)store.set('d_favpos',d.favpos);
     $('sym').value=symI;renderRail();renderTF();placeFav()}}
   foot()}
  load();
