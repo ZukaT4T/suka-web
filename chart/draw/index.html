@@ -16,6 +16,7 @@
 :root{--bg:#f4f5f7;--panel:#fff;--line:#e2e5ea;--ink:#131722;--mute:#5d6878;--acc:#2962ff;--gold:#c9a227;--hi:#eef2ff;--soft:#f3f5f8;--up:#089981;--dn:#f23645;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
+.disc{flex:none;border-top:1px solid var(--line);background:#fafbfc;color:var(--mute);font-size:12px;line-height:1.55;padding:6px 14px 8px}.disc summary{cursor:pointer;font-weight:600;color:var(--ink);list-style:none}.disc summary::-webkit-details-marker{display:none}.disc summary:after{content:" ▾";color:var(--mute)}.disc[open] summary:after{content:" ▴"}.disc p{margin:3px 0}.disc a{color:inherit}.disc .pw{font-size:11px;opacity:.85}body.emb .disc{display:none!important}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans Thai",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -150,6 +151,11 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
  </div>
 </main>
 <div id="grid" hidden></div>
+<details class="disc" id="disc" open><summary>ข้อมูลราคาและข้อจำกัดการใช้งาน</summary>
+<p>กราฟวางแผนเทรดใช้ข้อมูลราคา XAUUSDT จาก Binance Futures โดยปรับช่วงเวลาแท่งเทียนให้สอดคล้องกับเวลาของโบรกเกอร์ที่ผู้ใช้งานเลือก</p>
+<p>ราคา รูปแบบแท่งเทียน และอินดิเคเตอร์อาจแตกต่างจากกราฟของโบรกเกอร์จริง</p>
+<p>เครื่องมือนี้จัดทำขึ้นเพื่อการศึกษา วิเคราะห์ และวางแผนการเทรดเท่านั้น ผู้ใช้งานควรตรวจสอบราคาจากแพลตฟอร์มซื้อขายของตนเองก่อนตัดสินใจทุกครั้ง</p>
+<p class="pw">Chart powered by <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>.</p></details>
 <div class="pgate" id="pgate" hidden><div class="pgc">
  <div class="pglogo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <h1>กราฟสำหรับวางแผนเทรด</h1>
@@ -209,7 +215,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const QS=new URLSearchParams(location.search),EMB=QS.get('embed')==='1',PANE=Math.min(4,Math.max(1,+QS.get('pane')||1));
-if(EMB)document.body.classList.add('emb');
+if(EMB)document.body.classList.add('emb');if(!EMB&&innerWidth<820)$('disc').open=false;$('disc').addEventListener('toggle',()=>{try{dispatchEvent(new Event('resize'))}catch(e){}});
 const PK=k=>EMB?k+'_p'+PANE:k; // ค่าที่แยกตามจอ (ไทม์เฟรม เส้นค่าเฉลี่ย Sto)
 const PDEF={1:'1h',2:'4h',3:'15m',4:'1d'};
 const store={get(k,d){try{const v=localStorage.getItem('hk_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('hk_'+k,JSON.stringify(v))}catch(e){}}};
@@ -559,9 +565,13 @@ $('chart').addEventListener('pointerdown',e=>{
  const cur=items.find(i=>i.id===sel);
  if(cur){const hI=hitHandle(cur,x,y);if(hI>=0){eat=true;e.stopPropagation();e.preventDefault();snap();drag={id:cur.id,h:hI,start:{x,y},orig:JSON.parse(JSON.stringify(cur.pts)),moved:false};return}}
  const hit=hitItem(x,y);
- if(hit){eat=true;e.stopPropagation();e.preventDefault();sel=hit.id;showSel();snap();drag={id:hit.id,h:-1,start:{x,y},orig:JSON.parse(JSON.stringify(hit.pts)),moved:false};return}
- if(sel){sel=null;showSel()}
+ // เส้นที่เลือกอยู่แล้วเท่านั้นที่ลากได้ · เส้นที่ยังไม่เลือก: แตะเพื่อเลือก ส่วนการลากจะเลื่อนกราฟตามปกติ (เส้นไม่ขยับ)
+ if(hit&&hit.id===sel){eat=true;e.stopPropagation();e.preventDefault();snap();drag={id:hit.id,h:-1,start:{x,y},orig:JSON.parse(JSON.stringify(hit.pts)),moved:false};return}
+ tapC={id:hit?hit.id:null,x:e.clientX,y:e.clientY};
 },true);
+let tapC=null;
+addEventListener('pointermove',e=>{if(tapC&&Math.hypot(e.clientX-tapC.x,e.clientY-tapC.y)>8)tapC=null},true);
+addEventListener('pointerup',()=>{if(!tapC)return;const id=tapC.id;tapC=null;if(id!==sel){sel=id;showSel()}},true);
 for(const ev of ['mousedown','touchstart'])$('chart').addEventListener(ev,e=>{if(eat){e.stopPropagation();if(ev==='touchstart')e.preventDefault()}},{capture:true,passive:false});
 for(const ev of ['mousemove','touchmove'])$('chart').addEventListener(ev,e=>{if(drag){e.stopPropagation();if(ev==='touchmove')e.preventDefault()}},{capture:true,passive:false});
 addEventListener('pointermove',e=>{
@@ -578,7 +588,7 @@ addEventListener('pointermove',e=>{
   it.pts=drag.orig.map(o=>({t:l2t(t2l(o.t)+dl),p:o.p+dp}))}
 });
 addEventListener('pointerup',()=>{eat=false;if(drag){if(drag.moved)save();else undo.pop();drag=null}});
-addEventListener('pointercancel',()=>{eat=false;drag=null});
+addEventListener('pointercancel',()=>{eat=false;drag=null;tapC=null});
 function afterCreate(){save();showSel();if(!lockTool)setTool('cursor');hideHint()}
 
 // text input
