@@ -28,7 +28,7 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(-
 .grp::-webkit-scrollbar{display:none}
 .grp button{border:0;background:none;border-radius:7px;padding:5px 9px;white-space:nowrap;min-height:32px;color:var(--mute)}
 .grp button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:500}
-select.sym[hidden],#h4m[hidden]{display:none}.hfm{display:inline-flex;align-items:center;gap:6px;border-radius:9px;background:#fff4e0;border:1px solid #f5c67a;color:#9a5b00;padding:6px 10px;font-weight:600;font-size:13px;white-space:nowrap;text-decoration:none}.hfm small{font-weight:400;color:#b7791f}.hfm:hover{background:#ffe8bf}
+select.sym[hidden],#h4m[hidden]{display:none}.hfm{display:inline-flex;align-items:center;gap:6px;border-radius:9px;background:#fff4e0;border:1px solid #f5c67a;color:#9a5b00;padding:6px 10px;font-weight:600;font-size:13px;white-space:nowrap;text-decoration:none}.hfm small{font-weight:400;color:#b7791f}.hfm:hover{background:#ffe8bf}.exn{background:#fffbd6;border-color:#e8d65a;color:#6b5d00}.exn:hover{background:#fff6a8}
 @media(max-width:520px){.hfm small{display:none}}.symlbl{border:1px solid var(--line);border-radius:9px;background:#fff;padding:7px 12px;font-weight:600;white-space:nowrap}
 select.sym{border:1px solid var(--line);border-radius:9px;background:#fff;padding:6px 8px;min-height:38px;font-weight:500}
 .sp{flex:1}
@@ -94,7 +94,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 <body>
 <header>
  <a class="logo" href="/chart/"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>กราฟสำหรับวางแผนเทรด <small>by สุขาสอนเทรด</small></span></a>
- <select class="sym" id="sym" aria-label="สินทรัพย์" hidden></select><span class="symlbl">ทองคำ · XAUUSD</span><a class="hfm" href="https://register.hfm.com/sv/en/new-live-account/?refid=30478829" target="_blank" rel="noopener sponsored" title="เปิดบัญชี HFM · รหัสผู้แนะนำ 30478829">เทรดทองกับ HFM <small>รหัสแนะนำ 30478829</small></a>
+ <select class="sym" id="sym" aria-label="สินทรัพย์" hidden></select><span class="symlbl">ทองคำ · XAUUSD</span><a class="hfm" href="https://register.hfm.com/sv/en/new-live-account/?refid=30478829" target="_blank" rel="noopener sponsored" title="เปิดบัญชี HFM · รหัสผู้แนะนำ 30478829">เทรดทองกับ HFM <small>รหัสแนะนำ 30478829</small></a><a class="hfm exn" href="https://one.toexness.com/a/d4nl4ml05k" target="_blank" rel="noopener sponsored" title="เปิดบัญชี Exness">เทรดทองกับ Exness</a>
  <div class="grp" id="tfs" aria-label="ไทม์เฟรม"></div>
  <div class="grp" id="h4m" aria-label="รอบแท่ง H4" hidden></div>
  <div class="grp" id="emas" aria-label="เส้นค่าเฉลี่ย"></div>
@@ -570,7 +570,7 @@ addEventListener('keydown',e=>{
 $('sym').innerHTML=SYMS.map((s,i)=>`<option value="${i}"${i===symI?' selected':''}>${esc(s.n)}</option>`).join('');
 $('sym').addEventListener('change',()=>{symI=+$('sym').value;store.set('d_sym',SYMS[symI].s);sel=null;showSel();undo=[];load();saveState()});
 function renderTF(){$('tfs').innerHTML=TFS.map(t=>`<button type="button" data-tf="${t[0]}" class="${t===tf?'on':''}">${t[1]}</button>`).join('');
- $('h4m').hidden=tf[0]!=='4h';$('h4m').innerHTML=[['oanda','H4 แบบ OANDA'],['th7','H4 ปิด 07:00 · 11:00 …']].map(([v,n])=>`<button type="button" data-h4="${v}" class="${h4Mode===v?'on':''}">${n}</button>`).join('');
+ $('h4m').hidden=tf[0]!=='4h';$('h4m').innerHTML=[['oanda','H4 แบบ OANDA'],['th7','H4 แบบ Exness (ปิด 07:00 · 11:00 …)']].map(([v,n])=>`<button type="button" data-h4="${v}" class="${h4Mode===v?'on':''}">${n}</button>`).join('');
  $('emas').innerHTML=EMAS.map(([n,c])=>`<button type="button" data-ema="${n}" class="${emaOn.includes(n)?'on':''}" style="${emaOn.includes(n)?'color:'+c:''}">EMA ${n}</button>`).join('')+`<button type="button" data-sto="1" class="${stoOn?'on':''}" style="${stoOn?'color:#2962ff':''}">Sto 5,3,3</button>`}
 $('h4m').addEventListener('click',e=>{const b=e.target.closest('[data-h4]');if(!b||b.dataset.h4===h4Mode)return;h4Mode=b.dataset.h4;store.set('d_h4',h4Mode);renderTF();load();saveState()});
 $('tfs').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;tf=TFS.find(t=>t[0]===b.dataset.tf);store.set('d_tf',tf[0]);renderTF();load();saveState()});
