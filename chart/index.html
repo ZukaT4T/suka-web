@@ -63,6 +63,8 @@ aside{width:250px;flex:none;background:var(--panel);border-right:1px solid var(-
 #ta{height:430px;flex:none}
 .full{flex:1;padding:12px;display:flex;flex-direction:column;min-height:0;gap:10px}
 .full .tabs{display:flex;gap:4px;overflow-x:auto}
+.impl{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 12px}.impl span{display:inline-flex;align-items:center;gap:6px}.impl span:not(:first-child){color:var(--ink);font-weight:500}
+.ib{display:inline-block;width:14px;height:14px;border-radius:3px}.ib.y{background:#f5c518}.ib.o{background:#f57c00}.ib.r{background:#e53935}
 .wkbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .wkbar div{flex:1 0 auto;min-width:78px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 8px;text-align:center;line-height:1.25}
 .wkbar b{display:block;font-size:14px;font-weight:600}.wkbar span{font-size:12px;color:var(--mute)}
@@ -212,7 +214,7 @@ body:not([data-v=chart]) #chips{display:none!important}
  <section class="view" id="v-market"><div class="full">
   <div class="tabs seg" id="mk" style="margin:0"><button data-m="ov">ภาพรวม</button><button data-m="cry">ฮีทแมพคริปโต</button><button data-m="us">ฮีทแมพหุ้นสหรัฐ</button><button data-m="fx">ตารางค่าเงิน</button><button data-m="news">ข่าวล่าสุด</button></div>
   <div class="box" id="mkbox"></div></div></section>
- <section class="view" id="v-calendar"><div class="full"><div class="wkbar" id="wkbar" aria-label="วันในสัปดาห์"></div><div class="box" id="cal"></div></div></section>
+ <section class="view" id="v-calendar"><div class="full"><div class="wkbar" id="wkbar" aria-label="วันในสัปดาห์"></div><div class="impl" aria-label="ระดับความแรงของข่าว"><span>ระดับข่าว (ดูจากไอคอนแท่งฟ้าหน้าชื่อข่าว):</span><span><i class="ib y"></i>ข่าวเบา = ฟ้า 1 ขีด</span><span><i class="ib o"></i>ข่าวกลาง = ฟ้า 2 ขีด</span><span><i class="ib r"></i>ข่าวแรง = ฟ้า 3 ขีด · ระวังกราฟวิ่งแรง</span><small>(ตารางแสดงเฉพาะข่าวกลางและข่าวแรง)</small></div><div class="box" id="cal"></div></div></section>
  <section class="view" id="v-journal"><div class="jlock" id="jlock" hidden><div class="card lockcard">
   <div class="lockic"><svg class="lkbig" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" fill="currentColor"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></div>
   <h2>บันทึกการเทรด + ปฏิทินเทรด</h2>
