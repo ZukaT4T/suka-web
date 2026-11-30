@@ -15,6 +15,8 @@ function clean(it) {
   if (/^#[0-9a-fA-F]{6}$/.test(it.color || "")) out.color = it.color;
   if ([1, 2, 3].includes(it.w)) out.w = it.w;
   if (it.name && it.type !== "text") out.name = String(it.name).slice(0, 40);
+  if (["l", "c", "r"].includes(it.nh)) out.nh = it.nh;
+  if (["t", "m", "b"].includes(it.nv)) out.nv = it.nv;
   if (it.type === "text") out.text = String(it.text || "").slice(0, 80);
   return out;
 }

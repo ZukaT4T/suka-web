@@ -57,7 +57,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 .sw{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
 .sw.on{box-shadow:0 0 0 2px var(--ink)}
 .nmb{border:0;background:var(--soft);border-radius:7px;padding:4px 9px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
-.nmf{display:flex;gap:6px;align-items:center}.nmf input{border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:16px;width:190px;outline:0}.nmf button{border:0;border-radius:7px;padding:6px 10px;background:var(--acc);color:#fff;font-weight:500}.nmf [data-clr]{background:var(--soft);color:var(--dn)}
+.nmf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:420px}.npos{display:flex;gap:3px;align-items:center;width:100%;font-size:13px;color:var(--mute)}.npos span{margin:0 2px 0 6px}.npos span:first-child{margin-left:0}.nmf .nps{background:var(--soft);color:var(--ink);padding:4px 9px;font-weight:400}.nmf .nps.on{background:var(--ink);color:#fff}.nmf input{border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:16px;width:190px;outline:0}.nmf button{border:0;border-radius:7px;padding:6px 10px;background:var(--acc);color:#fff;font-weight:500}.nmf [data-clr]{background:var(--soft);color:var(--dn)}
 .swg,.wg{display:flex;align-items:center;gap:5px}.wg{border-left:1px solid var(--line);padding-left:6px;gap:2px}
 .wb{width:30px;height:28px;border:0;background:none;border-radius:6px;display:grid;place-items:center}.wb i{display:block;width:18px;background:var(--ink);border-radius:3px}.wb.on{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
 @media(max-width:520px){.selbar{flex-wrap:wrap;justify-content:center;width:calc(100% - 16px);max-width:360px}.selbar>span:first-child{width:100%;text-align:center}.sw{width:24px;height:24px}}
@@ -331,15 +331,24 @@ function drawItem(it,W,H,isSel,preview){
  else if(it.type==='text'){if(!A)return;const fs=[0,13,15,19][it.w||1];ctx.font=(it.w===3?'600 ':'500 ')+fs+'px "IBM Plex Sans Thai",sans-serif';const tw=ctx.measureText(it.text||'').width;
   ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(A.x-3,A.y-fs-3,tw+6,fs+8);ctx.fillStyle=c;ctx.fillText(it.text||'',A.x,A.y);
   if(isSel){ctx.strokeStyle=c;ctx.lineWidth=1;ctx.strokeRect(A.x-3,A.y-fs-3,tw+6,fs+8)}}
- if(it.name&&it.type!=='text'){const nm=it.name;let nx=null,ny=null,al='left';
-  if((it.type==='hline'||it.type==='ray')&&A){nx=it.type==='ray'?A.x+8:8;ny=A.y-6}
-  else if(it.type==='trend'&&A&&B){nx=(A.x+B.x)/2;ny=(A.y+B.y)/2-8;al='center'}
-  else if((it.type==='rect'||it.type==='fib')&&A&&B){nx=Math.min(A.x,B.x)+4;ny=Math.min(A.y,B.y)-6}
-  else if((it.type==='up'||it.type==='dn')&&A){nx=A.x+14;ny=A.y+(it.type==='up'?20:-12)}
-  if(nx!==null)nameTag(nm,nx,ny,c,al)}
+ if(it.name&&it.type!=='text')drawName(it,A,B,W,c);
  if(isSel&&!preview)for(const h of handles){ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,5,0,7);ctx.fill();ctx.stroke()}
 }
-function nameTag(t,x,y,c,align){ctx.font='600 13px "IBM Plex Sans Thai","Inter Tight",sans-serif';ctx.textAlign=align;const w=ctx.measureText(t).width,l=align==='center'?x-w/2:x;
+// ตำแหน่งชื่อเส้น: แนวนอน nh = l ซ้าย / c กลาง / r ขวา, แนวตั้ง nv = t บน / m กลาง(ทับเส้น) / b ล่าง
+function drawName(it,A,B,W,c){const nh=it.nh||'c',nv=it.nv||'t';
+ if(it.type==='up'||it.type==='dn'){if(A)nameTag(it.name,A.x+14,A.y+(it.type==='up'?20:-12),c,'left');return}
+ let P,Q,top=null,bot=null;
+ if(it.type==='hline'){if(!A)return;P={x:8,y:A.y};Q={x:W-86,y:A.y}}
+ else if(it.type==='ray'){if(!A)return;P={x:A.x+8,y:A.y};Q={x:W-86,y:A.y}}
+ else if(it.type==='trend'){if(!A||!B)return;[P,Q]=A.x<=B.x?[A,B]:[B,A]}
+ else if(it.type==='rect'||it.type==='fib'){if(!A||!B)return;const x1=Math.min(A.x,B.x),x2=Math.max(A.x,B.x,x1+40);top=Math.min(A.y,B.y);bot=Math.max(A.y,B.y);P={x:x1+4,y:top};Q={x:x2-4,y:top}}
+ else return;
+ const u=nh==='l'?0:nh==='r'?1:.5,x=P.x+(Q.x-P.x)*u;let y=P.y+(Q.y-P.y)*u;
+ const al=nh==='l'?'left':nh==='r'?'right':'center';
+ if(top!==null){y=nv==='t'?top-6:nv==='b'?bot+16:(top+bot)/2+5}
+ else y=nv==='t'?y-6:nv==='b'?y+16:y+5;
+ nameTag(it.name,x,y,c,al)}
+function nameTag(t,x,y,c,align){ctx.font='600 13px "IBM Plex Sans Thai","Inter Tight",sans-serif';ctx.textAlign=align;const w=ctx.measureText(t).width,l=align==='center'?x-w/2:align==='right'?x-w:x;
  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(l-3,y-13,w+6,17);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign='left'}
 function label(t,x,y,c,align){ctx.font='12px "Inter Tight","IBM Plex Sans Thai",sans-serif';ctx.textAlign=align;const w=ctx.measureText(t).width;
  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(align==='right'?x-w-2:x-2,y-11,w+4,14);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign='left'}
@@ -436,11 +445,14 @@ $('selbar').addEventListener('click',e=>{
  if(e.target.closest('[data-del]'))delSel();
 });
 function editName(it){const b=$('selbar');
- b.innerHTML=`<form class="nmf" id="nmf"><input id="nmv" maxlength="40" placeholder="ชื่อเส้น เช่น แนวต้าน H4" value="${esc(it.name||'')}" autocomplete="off"><button type="submit">บันทึก</button>${it.name?'<button type="button" data-clr>ลบชื่อ</button>':''}</form>`;
+ const pos=(k,opts)=>opts.map(([v,n])=>`<button type="button" class="nps${(it[k]||(k==='nh'?'c':'t'))===v?' on':''}" data-np="${k}:${v}">${n}</button>`).join('');
+ b.innerHTML=`<form class="nmf" id="nmf"><input id="nmv" maxlength="40" placeholder="ชื่อเส้น เช่น แนวต้าน H4" value="${esc(it.name||'')}" autocomplete="off"><button type="submit">บันทึก</button>${it.name?'<button type="button" data-clr>ลบชื่อ</button>':''}`+
+  (it.type==='up'||it.type==='dn'?'':`<div class="npos"><span>แนวนอน</span>${pos('nh',[['l','ซ้าย'],['c','กลาง'],['r','ขวา']])}<span>แนวตั้ง</span>${pos('nv',[['t','บน'],['m','กลาง'],['b','ล่าง']])}</div>`)+`</form>`;
  const f=$('nmf'),inp=$('nmv');inp.focus();inp.select();
  const done=v=>{snap();v=(v||'').trim().slice(0,40);if(v)it.name=v;else delete it.name;save();showSel()};
  f.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();done(inp.value)});
- f.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-clr]'))done('')});
+ f.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-clr]'))return done('');
+  const np=e.target.closest('[data-np]');if(np){const [k,v]=np.dataset.np.split(':');snap();it[k]=v;save();f.querySelectorAll(`[data-np^="${k}:"]`).forEach(x=>x.classList.toggle('on',x===np));inp.focus()}});
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')showSel()})}
 function rememberStyle(it){lastStyle[it.type]={color:it.color,w:it.w||1};store.set('d_style',lastStyle)}
 function delSel(){if(!sel)return;snap();items=items.filter(i=>i.id!==sel);sel=null;showSel();save()}
