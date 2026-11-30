@@ -211,7 +211,7 @@ body:not([data-v=chart]) #chips{display:none!important}
  .charts.l2{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr)}
  .charts{min-height:0;height:calc(100svh - 8px);flex:none}
  .cell .bar{padding:3px 8px;font-size:12px}
- header{gap:8px}.ctas{order:4;flex-basis:100%;flex-wrap:wrap}.cta.mob{display:inline-flex;flex-basis:100%}.cta{flex:1;justify-content:center}.search{order:3;max-width:none;flex-basis:100%}nav{order:2;margin-left:auto}
+ header{gap:8px}.ctas{order:4;flex-basis:100%;flex-wrap:wrap}.cta.mob{display:inline-flex;flex-basis:100%}.cta{flex:1;justify-content:center}.search{order:3;max-width:none;flex-basis:100%}nav{order:2;flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;overflow:visible}nav a{justify-content:center;text-align:center;white-space:normal;padding:5px 3px;min-height:36px;font-size:13px;line-height:1.2;flex-direction:column;gap:2px}nav a small,nav a .jtag{font-size:9px!important;padding:0 5px!important;margin:0!important}
  #v-chart{flex-direction:column}.mid{flex:none}
  .side{display:flex;width:auto;border:0}
  .f{grid-template-columns:minmax(0,1fr)}
@@ -224,7 +224,7 @@ body:not([data-v=chart]) #chips{display:none!important}
  <form class="search" id="sf"><input id="q" placeholder="ค้นหา เช่น XAUUSD, BTCUSDT, SET:PTT" autocomplete="off" aria-label="ค้นหาสินทรัพย์"><button>เปิด</button></form>
  <nav id="nav"><a href="#chart">กราฟ</a><a href="#market">ภาพรวมตลาด</a><a href="#calendar">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด <small class="jtag">นักเรียนโค้ชสุขาฟรี</small></a><a href="#tools">เครื่องคำนวณ</a><a href="/chart/draw/" style="color:var(--acc);font-weight:500" title="ใช้เครื่องมือได้เฉพาะสินทรัพย์ทองคำ XAUUSD · แท่งเทียน H4 ตามเวลา HFM และ Exness เท่านั้น">กราฟสำหรับวางแผนเทรด <small style="background:#e8890c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px">ลูกค้า IB โค้ชสุขา</small></a></nav>
  <button class="memb" id="memb" type="button">เข้าสู่ระบบสมาชิก</button>
- <div class="ctas"><a class="cta gold" href="https://www.สุขาสอนเทรด.com/">ดูคอร์ส<span class="lg">เทรดทอง</span></a><a class="cta line" href="https://lin.ee/qyLgapx"><span class="lg">แอด </span>LINE @zuka</a><a class="cta plan mob" href="/chart/draw/">📈 กราฟวางแผนเทรด <small>ลูกค้า IB</small></a></div>
+ <div class="ctas"><a class="cta gold" href="https://www.สุขาสอนเทรด.com/">ดูคอร์ส<span class="lg">เทรดทอง</span></a><a class="cta line" href="https://lin.ee/qyLgapx"><span class="lg">แอด </span>LINE @zuka</a></div>
 </header>
 <div id="tape"></div>
 <div id="chips"></div>
