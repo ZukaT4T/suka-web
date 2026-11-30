@@ -14,7 +14,7 @@ export async function onRequestGet({ request, env }) {
   await env.SUKA_KV.put("lstused:" + state, "1", { expirationTtl: 3600 });
   try {
     const tr = await fetch("https://api.line.me/oauth2/v2.1/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: CALLBACK, client_id: lineLoginId(env), client_secret: env.LINE_LOGIN_CHANNEL_SECRET }) });
+      body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: CALLBACK, client_id: lineLoginId(env), client_secret: String(env.LINE_LOGIN_CHANNEL_SECRET || "").trim() }) });
     const tk = await tr.json();
     if (!tk.id_token) return fail("token_" + (tk.error || tr.status));
     const vr = await fetch("https://api.line.me/oauth2/v2.1/verify", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
