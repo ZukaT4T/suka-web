@@ -14,6 +14,7 @@ function clean(it) {
   const out = { id: String(it.id || "").slice(0, 24) || Math.random().toString(36).slice(2, 10), type: it.type, pts: pts.slice(0, need) };
   if (/^#[0-9a-fA-F]{6}$/.test(it.color || "")) out.color = it.color;
   if ([1, 2, 3].includes(it.w)) out.w = it.w;
+  if (["d", "o"].includes(it.ls)) out.ls = it.ls;
   if (it.name && it.type !== "text") out.name = String(it.name).slice(0, 40);
   if (["l", "c", "r"].includes(it.nh)) out.nh = it.nh;
   if (["t", "m", "b"].includes(it.nv)) out.nv = it.nv;

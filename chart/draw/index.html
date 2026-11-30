@@ -59,7 +59,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 .nmb{border:0;background:var(--soft);border-radius:7px;padding:4px 9px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
 .nmf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:420px}.npos{display:flex;gap:3px;align-items:center;width:100%;font-size:13px;color:var(--mute)}.npos span{margin:0 2px 0 6px}.npos span:first-child{margin-left:0}.nmf .nps{background:var(--soft);color:var(--ink);padding:4px 9px;font-weight:400}.nmf .nps.on{background:var(--ink);color:#fff}.nmf input{border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:16px;width:190px;outline:0}.nmf button{border:0;border-radius:7px;padding:6px 10px;background:var(--acc);color:#fff;font-weight:500}.nmf [data-clr]{background:var(--soft);color:var(--dn)}
 .swg,.wg{display:flex;align-items:center;gap:5px}.wg{border-left:1px solid var(--line);padding-left:6px;gap:2px}
-.wb{width:30px;height:28px;border:0;background:none;border-radius:6px;display:grid;place-items:center}.wb i{display:block;width:18px;background:var(--ink);border-radius:3px}.wb.on{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.wb{width:30px;height:28px;border:0;background:none;border-radius:6px;display:grid;place-items:center}.wb i{display:block;width:18px;background:var(--ink);border-radius:3px}.wb i.ls{height:0;background:none;border-radius:0}.wb.on{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
 @media(max-width:520px){.selbar{flex-wrap:wrap;justify-content:center;width:calc(100% - 16px);max-width:360px}.selbar>span:first-child{width:100%;text-align:center}.sw{width:24px;height:24px}}
 .selbar .del{border:0;background:var(--soft);border-radius:7px;padding:4px 10px;color:var(--dn);font-weight:500}
 .hint{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);background:rgba(19,23,34,.85);color:#fff;font-size:13px;border-radius:8px;padding:6px 12px;pointer-events:none;white-space:nowrap}
@@ -318,7 +318,9 @@ function pickXY(x,y){const pt=fromXY(x,y);if(!pt||!magnet||!bars.length)return p
 
 // ---------- drawings ----------
 const COLORS=[['#089981','เขียว'],['#131722','ดำ'],['#1e40af','น้ำเงิน'],['#f57c00','ส้ม'],['#9333ea','ม่วง'],['#0ea5e9','ฟ้า'],['#f23645','แดง']];
-const WIDTHS=[[1,'บาง'],[2,'กลาง'],[3,'หนา']],LW={1:1.2,2:2.2,3:3.6};
+const WIDTHS=[[1,'บาง'],[2,'กลาง'],[3,'หนา']],LW={1:.7,2:1.8,3:3.2};
+const LSTY=[['s','เส้นทึบ','solid'],['d','เส้นประ','dashed'],['o','เส้นจุด','dotted']];
+function dashFor(ls,lw){const k=Math.max(1,lw);return ls==='d'?[6*k,4*k]:ls==='o'?[.01,3*k]:[]}
 const FIB=[0,.382,.5,.618,.668,.786,.886,1];
 const TOOLS=[
  ['cursor','เลือก / เลื่อนกราฟ','<path d="M5 3l12 8-5 1.2 3 6-2.2 1-3-6L5 17z" fill="currentColor"/>'],
@@ -336,7 +338,7 @@ const TWO=new Set(['trend','rect','fib']);
 const DEFCOL={hline:'#1e40af',trend:'#131722',ray:'#131722',rect:'#1e40af',fib:'#f57c00',up:'#089981',dn:'#f23645',text:'#131722'};
 // สี/ความหนาล่าสุดที่เลือก จำไว้เป็นค่าเริ่มต้นของเครื่องมือนั้น
 let lastStyle=store.get('d_style',{});
-function newStyle(type){const st=lastStyle[type]||{};return{color:st.color||DEFCOL[type],w:st.w||1}}
+function newStyle(type){const st=lastStyle[type]||{};return{color:st.color||DEFCOL[type],w:st.w||1,...(st.ls&&st.ls!=='s'?{ls:st.ls}:{})}}
 let items=[],tool='cursor',pending=null,sel=null,drag=null,hover=null,undo=[];
 
 function snap(){undo.push(JSON.stringify(items));if(undo.length>50)undo.shift()}
@@ -349,7 +351,7 @@ function fitOv(){const {w,h}=paneSize(),r=devicePixelRatio||1;if(ov.width!==Math
 
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 function drawItem(it,W,H,isSel,preview){
- const c=it.color||DEFCOL[it.type];ctx.strokeStyle=c;ctx.fillStyle=c;const lw=LW[it.w]||LW[1];ctx.lineWidth=lw+(isSel?.8:0);ctx.setLineDash([]);
+ const c=it.color||DEFCOL[it.type];ctx.strokeStyle=c;ctx.fillStyle=c;const lw=LW[it.w]||LW[1];ctx.lineWidth=lw+(isSel?.8:0);ctx.lineCap=it.ls==='o'?'round':'butt';ctx.setLineDash(['hline','ray','trend','rect','fib'].includes(it.type)?dashFor(it.ls,lw):[]);
  const A=toXY(it.pts[0]),B=it.pts[1]?toXY(it.pts[1]):null;
  const handles=[];
  if(it.type==='hline'){if(!A)return;ctx.beginPath();ctx.moveTo(0,A.y);ctx.lineTo(W,A.y);ctx.stroke();
@@ -375,6 +377,7 @@ function drawItem(it,W,H,isSel,preview){
   ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(A.x-3,A.y-fs-3,tw+6,fs+8);ctx.fillStyle=c;ctx.fillText(it.text||'',A.x,A.y);
   if(isSel){ctx.strokeStyle=c;ctx.lineWidth=1;ctx.strokeRect(A.x-3,A.y-fs-3,tw+6,fs+8)}}
  if(it.name&&it.type!=='text')drawName(it,A,B,W,c);
+ ctx.setLineDash([]);ctx.lineCap='butt';
  if(isSel&&!preview)for(const h of handles){ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,5,0,7);ctx.fill();ctx.stroke()}
 }
 // ตำแหน่งชื่อเส้น: แนวนอน nh = l ซ้าย / c กลาง / r ขวา, แนวตั้ง nv = t บน / m กลาง(ทับเส้น) / b ล่าง
@@ -478,11 +481,12 @@ function showSel(){
  const it=items.find(i=>i.id===sel),b=$('selbar');
  if(!it){b.hidden=true;return}
  b.hidden=false;
- b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span><span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1.5:w===2?3:5}px"></i></button>`).join('')+`</span>`+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:'')+`<button type="button" class="del" data-del>ลบ</button>`;
+ b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span><span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||'s')===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:'')+`<button type="button" class="del" data-del>ลบ</button>`;
 }
 $('selbar').addEventListener('click',e=>{
  const it=items.find(i=>i.id===sel);if(!it)return;
  const c=e.target.closest('[data-col]');if(c){snap();it.color=c.dataset.col;rememberStyle(it);save();showSel();return}
+ const l=e.target.closest('[data-ls]');if(l){snap();if(l.dataset.ls==='s')delete it.ls;else it.ls=l.dataset.ls;rememberStyle(it);save();showSel();return}
  const w=e.target.closest('[data-w]');if(w){snap();it.w=+w.dataset.w;rememberStyle(it);save();showSel();return}
  if(e.target.closest('[data-name]')){editName(it);return}
  if(e.target.closest('[data-del]'))delSel();
@@ -497,7 +501,7 @@ function editName(it){const b=$('selbar');
  f.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-clr]'))return done('');
   const np=e.target.closest('[data-np]');if(np){const [k,v]=np.dataset.np.split(':');snap();it[k]=v;save();f.querySelectorAll(`[data-np^="${k}:"]`).forEach(x=>x.classList.toggle('on',x===np));inp.focus()}});
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')showSel()})}
-function rememberStyle(it){lastStyle[it.type]={color:it.color,w:it.w||1};store.set('d_style',lastStyle)}
+function rememberStyle(it){lastStyle[it.type]={color:it.color,w:it.w||1,ls:it.ls||'s'};store.set('d_style',lastStyle)}
 function delSel(){if(!sel)return;snap();items=items.filter(i=>i.id!==sel);sel=null;showSel();save()}
 
 // tools rail + favourites
