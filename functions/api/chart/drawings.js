@@ -23,6 +23,7 @@ function clean(it) {
     const fs = Math.round(num(it.fs)); if (fs >= 10 && fs <= 44) out.fs = fs;
     const op = num(it.op); if (op !== null && op >= 0.1 && op < 1) out.op = Math.round(op * 100) / 100;
     if (it.z === "b") out.z = "b";
+    if (Array.isArray(it.pin) && it.pin.length === 2) { const px = num(it.pin[0]), py = num(it.pin[1]); if (px !== null && py !== null && px >= 0 && px <= 1 && py >= 0 && py <= 1) out.pin = [Math.round(px * 1e4) / 1e4, Math.round(py * 1e4) / 1e4]; } // ปักหมุดกับจอ
   }
   return out;
 }
