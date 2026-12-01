@@ -158,7 +158,7 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .plans-n{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}.plans-n b{font-size:26px;color:var(--acc)}
 .lockcard{max-width:520px;text-align:center;margin-top:24px}
 .jtag{background:#e8890c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px;font-weight:400;margin-left:2px;white-space:nowrap}
-.jacc h2 small{font-weight:400}.jvf{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-left:auto}.jvf select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:#fff}.achips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.achip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;font-weight:600;font-size:14px}.achip button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:0 4px}.af{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.af input{flex:1;min-width:180px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font:inherit}#asum table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}#asum th,#asum td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}#asum td.n,#asum th.n{text-align:right}
+.jacc h2 small{font-weight:400}.jvf{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-left:auto}.jvf select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:#fff}.achips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.achip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;font-weight:600;font-size:14px}.achip small{font-weight:400;color:var(--mute);font-size:12px}.af .abrk{flex:0 1 200px;min-width:140px}.achip button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:0 4px}.af{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.af input{flex:1;min-width:180px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font:inherit}#asum table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}#asum th,#asum td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}#asum td.n,#asum th.n{text-align:right}
 .jprice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
 .jprice>div{border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;gap:4px;line-height:1.35}
 .jprice b{font-size:22px}.jprice b small{font-size:13px;font-weight:500}.jprice b.y{font-size:15px}
@@ -256,7 +256,7 @@ body:not([data-v=chart]) #chips{display:none!important}
   <div class="card jacc" id="jacc">
    <div class="calhd"><h2>บัญชีเทรดของฉัน <small class="msg">(สูงสุด 5 บัญชี)</small></h2><label class="jvf">ดูบัญชี <select id="j-view"><option value="">ทุกบัญชี</option></select></label></div>
    <div class="achips" id="achips"></div>
-   <form id="af" class="af"><input id="a-no" placeholder="เลขบัญชีเทรด เช่น 12345678" inputmode="numeric" autocomplete="off" maxlength="20"><button class="pri" id="aBtn">+ เพิ่มบัญชี</button><span class="msg" id="aMsg"></span></form>
+   <form id="af" class="af"><input id="a-no" placeholder="เลขบัญชีเทรด เช่น 12345678" inputmode="numeric" autocomplete="off" maxlength="20"><input id="a-brk" class="abrk" list="brklist" placeholder="Broker เช่น HFM, Exness" autocomplete="off" maxlength="30"><datalist id="brklist"><option value="HFM"><option value="Exness"><option value="XM"><option value="IC Markets"><option value="FBS"><option value="Pepperstone"><option value="FXTM"></datalist><button class="pri" id="aBtn">+ เพิ่มบัญชี</button><span class="msg" id="aMsg"></span></form>
    <div id="asum"></div>
   </div>
   <div class="stats" id="st"></div>
@@ -576,7 +576,9 @@ calc();
 
 // ---------- trade journal + calendar ----------
 let trades=store.get('trades',[]);
-let accts=store.get('accts',[]); // เลขบัญชีเทรดของผู้ใช้ (สูงสุด 5)
+const normA=l=>(Array.isArray(l)?l:[]).map(a=>typeof a==='string'?{no:a,brk:''}:{no:String(a.no||''),brk:String(a.brk||'')}).filter(a=>a.no);
+let accts=normA(store.get('accts',[])); // บัญชีเทรดของผู้ใช้ (สูงสุด 5) [{no เลขบัญชี, brk โบรกเกอร์}]
+const aNos=()=>accts.map(a=>a.no),aBrk=no=>(accts.find(a=>a.no===no)||{}).brk||'';
 let jView=''; // กรองตามบัญชี ('' = ทุกบัญชี, '-' = ไม่ระบุ)
 const vt=()=>jView===''?trades:trades.filter(t=>(t.acct||'-')===jView);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -648,16 +650,16 @@ function renderList(){
  $('setlist').innerHTML=[...new Set(trades.map(t=>t.set).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('');
 }
 function renderAcc(){
- const all=[...new Set([...accts,...trades.map(t=>t.acct).filter(Boolean)])];
- $('achips').innerHTML=accts.length?accts.map(a=>`<span class="achip">${esc(a)}<button type="button" data-arm="${esc(a)}" aria-label="ลบบัญชี ${esc(a)}">✕</button></span>`).join(''):'<span class="msg">ยังไม่มีบัญชี เพิ่มเลขบัญชีเทรดด้านล่าง แล้วเลือกบัญชีตอนบันทึกไม้</span>';
+ const all=[...new Set([...aNos(),...trades.map(t=>t.acct).filter(Boolean)])];const lbl=a=>a+(aBrk(a)?' · '+aBrk(a):'');
+ $('achips').innerHTML=accts.length?accts.map(a=>`<span class="achip">${esc(a.no)}${a.brk?`<small>${esc(a.brk)}</small>`:''}<button type="button" data-arm="${esc(a.no)}" aria-label="ลบบัญชี ${esc(a.no)}">✕</button></span>`).join(''):'<span class="msg">ยังไม่มีบัญชี เพิ่มเลขบัญชีเทรดด้านล่าง แล้วเลือกบัญชีตอนบันทึกไม้</span>';
  $('af').hidden=accts.length>=5;
- const cur=$('t-acct').value;$('t-acct').innerHTML='<option value="">– ไม่ระบุ –</option>'+all.map(a=>`<option${a===cur?' selected':''}>${esc(a)}</option>`).join('');
- if(!cur&&accts.length===1&&!$('t-id').value)$('t-acct').value=accts[0];
+ const cur=$('t-acct').value;$('t-acct').innerHTML='<option value="">– ไม่ระบุ –</option>'+all.map(a=>`<option value="${esc(a)}"${a===cur?' selected':''}>${esc(lbl(a))}</option>`).join('');
+ if(!cur&&accts.length===1&&!$('t-id').value)$('t-acct').value=accts[0].no;
  const hasNone=trades.some(t=>!t.acct);
- $('j-view').innerHTML='<option value="">ทุกบัญชี</option>'+all.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('')+(hasNone&&all.length?'<option value="-">ไม่ระบุบัญชี</option>':'');$('j-view').value=jView;if($('j-view').value!==jView){jView='';$('j-view').value=''}
+ $('j-view').innerHTML='<option value="">ทุกบัญชี</option>'+all.map(a=>`<option value="${esc(a)}">${esc(lbl(a))}</option>`).join('')+(hasNone&&all.length?'<option value="-">ไม่ระบุบัญชี</option>':'');$('j-view').value=jView;if($('j-view').value!==jView){jView='';$('j-view').value=''}
  const key=cm.getFullYear()+'-'+String(cm.getMonth()+1).padStart(2,'0');
  const rows=all.map(a=>[a,trades.filter(t=>t.acct===a)]);if(hasNone&&all.length)rows.push(['ไม่ระบุบัญชี',trades.filter(t=>!t.acct)]);
- $('asum').innerHTML=all.length?`<table><thead><tr><th>บัญชี</th><th class="n">จำนวนไม้</th><th class="n">Win rate</th><th class="n">${MTH[cm.getMonth()]}</th><th class="n">กำไร/ขาดทุนรวม</th></tr></thead><tbody>${rows.map(([a,l])=>{const st=stats(l),m=stats(l.filter(t=>t.date.startsWith(key)));return`<tr><td><b>${esc(a)}</b></td><td class="n">${st.n}</td><td class="n">${isFinite(st.wr)?f(st.wr,1)+'%':'–'}</td><td class="n"><b class="${cls(m.tot)}">${money(m.tot)}</b></td><td class="n"><b class="${cls(st.tot)}">${money(st.tot)}</b></td></tr>`}).join('')}</tbody></table>`:'';
+ $('asum').innerHTML=all.length?`<table><thead><tr><th>บัญชี</th><th>โบรกเกอร์</th><th class="n">จำนวนไม้</th><th class="n">Win rate</th><th class="n">${MTH[cm.getMonth()]}</th><th class="n">กำไร/ขาดทุนรวม</th></tr></thead><tbody>${rows.map(([a,l])=>{const st=stats(l),m=stats(l.filter(t=>t.date.startsWith(key)));return`<tr><td><b>${esc(a)}</b></td><td>${esc(aBrk(a)||'–')}</td><td class="n">${st.n}</td><td class="n">${isFinite(st.wr)?f(st.wr,1)+'%':'–'}</td><td class="n"><b class="${cls(m.tot)}">${money(m.tot)}</b></td><td class="n"><b class="${cls(st.tot)}">${money(st.tot)}</b></td></tr>`}).join('')}</tbody></table>`:'';
 }
 function renderJ(){renderAcc();renderStats();renderCal();renderList()}
 function resetForm(){const keepA=$('t-acct').value;$('tf').reset();$('t-acct').value=keepA;$('t-id').value='';$('t-date').value=selDay||TODAY;$('fTitle').textContent='บันทึกไม้ใหม่';$('tCancel').hidden=true}
@@ -675,13 +677,14 @@ document.addEventListener('click',e=>{
 });
 $('af').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const v=$('a-no').value.trim().replace(/\s+/g,'');
  if(!/^[A-Za-z0-9-]{3,20}$/.test(v)){$('aMsg').textContent='ใส่เลขบัญชีเทรด 3-20 ตัว (ตัวเลข/ตัวอักษร)';$('aMsg').className='msg dn';return}
- if(accts.includes(v)){$('aMsg').textContent='มีบัญชีนี้แล้ว';$('aMsg').className='msg dn';return}
+ const brk=$('a-brk').value.trim().slice(0,30);
+ if(aNos().includes(v)){if(brk){accts.find(x=>x.no===v).brk=brk;$('a-no').value='';$('a-brk').value='';$('aMsg').textContent='อัปเดตโบรกเกอร์ของ '+v+' แล้ว';$('aMsg').className='msg up';saveT();renderJ()}else{$('aMsg').textContent='มีบัญชีนี้แล้ว (ใส่ Broker แล้วกดเพิ่ม เพื่อแก้โบรกเกอร์)';$('aMsg').className='msg dn'}return}
  if(accts.length>=5){$('aMsg').textContent='เพิ่มได้สูงสุด 5 บัญชี';$('aMsg').className='msg dn';return}
- accts.push(v);$('a-no').value='';$('aMsg').textContent='เพิ่มบัญชี '+v+' แล้ว';$('aMsg').className='msg up';saveT();renderJ()},true);
+ accts.push({no:v,brk});$('a-no').value='';$('a-brk').value='';$('aMsg').textContent='เพิ่มบัญชี '+v+' แล้ว';$('aMsg').className='msg up';saveT();renderJ()},true);
 $('j-view').onchange=()=>{jView=$('j-view').value;selDay=null;renderJ()};
 let pendingArm=null;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-arm]');if(!b)return;const a=b.dataset.arm;
- if(pendingArm===a){accts=accts.filter(x=>x!==a);pendingArm=null;saveT();renderJ();return}
+ if(pendingArm===a){accts=accts.filter(x=>x.no!==a);pendingArm=null;saveT();renderJ();return}
  pendingArm=a;b.textContent='ลบ?';b.style.color='var(--dn)';setTimeout(()=>{if(pendingArm===a){pendingArm=null;renderAcc()}},3000)});
 $('mPrev').onclick=()=>{cm.setMonth(cm.getMonth()-1);renderJ()};
 $('mNext').onclick=()=>{cm.setMonth(cm.getMonth()+1);renderJ()};
@@ -869,7 +872,7 @@ async function pullTrades(){
  if(!r.ok){pulled=false;if(r.kicked)kicked(r.error);return}
  const local=store.get('trades',[]);
  if(!r.trades.length&&local.length){trades=local;pushTrades()}else trades=r.trades;
- if(Array.isArray(r.accts)&&r.accts.length)accts=r.accts;else if(accts.length)pushTrades();
+ if(Array.isArray(r.accts)&&r.accts.length)accts=normA(r.accts);else if(accts.length)pushTrades();
  store.set('trades',trades);store.set('accts',accts);renderJ();
 }
 async function pushTrades(){

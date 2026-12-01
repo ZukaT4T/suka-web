@@ -27,7 +27,16 @@ export async function onRequest({ request, env }) {
     if (!Array.isArray(body.trades)) return bad("ข้อมูลไม่ถูกต้อง");
     const trades = body.trades.slice(0, MAX).map(clean).filter(Boolean);
     await env.SUKA_KV.put(key, JSON.stringify(trades));
-    if (Array.isArray(body.accts)) await env.SUKA_KV.put(akey, JSON.stringify([...new Set(body.accts.map((x) => String(x || "").replace(/\s+/g, "").slice(0, 20)).filter((x) => /^[A-Za-z0-9-]{3,20}$/.test(x)))].slice(0, 5)));
+    if (Array.isArray(body.accts)) { // [{no เลขบัญชี, brk โบรกเกอร์}] สูงสุด 5 (รับแบบเก่าที่เป็นข้อความด้วย)
+      const seen = new Set(), out = [];
+      for (const x of body.accts) {
+        const no = String((x && typeof x === "object" ? x.no : x) || "").replace(/\s+/g, "").slice(0, 20);
+        if (!/^[A-Za-z0-9-]{3,20}$/.test(no) || seen.has(no)) continue;
+        seen.add(no); out.push({ no, brk: String((x && x.brk) || "").replace(/[<>]/g, "").trim().slice(0, 30) });
+        if (out.length >= 5) break;
+      }
+      await env.SUKA_KV.put(akey, JSON.stringify(out));
+    }
     return json({ ok: true, n: trades.length });
   }
   return bad("method not allowed", 405);
