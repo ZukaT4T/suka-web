@@ -607,6 +607,7 @@ $('chart').addEventListener('pointerdown',e=>{
  tapC={id:hit?hit.id:null,x:e.clientX,y:e.clientY};
 },true);
 let tapC=null;
+$('chart').addEventListener('dblclick',e=>{const {x,y}=local(e);const hit=hitItem(x,y);if(hit&&hit.type==='text'){e.stopPropagation();sel=hit.id;showSel();editText(hit)}},true);
 addEventListener('pointermove',e=>{if(tapC&&Math.hypot(e.clientX-tapC.x,e.clientY-tapC.y)>8)tapC=null},true);
 addEventListener('pointerup',()=>{if(!tapC)return;const id=tapC.id;tapC=null;if(id!==sel){sel=id;showSel()}},true);
 for(const ev of ['mousedown','touchstart'])$('chart').addEventListener(ev,e=>{if(eat){e.stopPropagation();if(ev==='touchstart')e.preventDefault()}},{capture:true,passive:false});
@@ -630,9 +631,12 @@ function finishPath(){if(!pending||pending.type!=='path')return;const P=pending.
 function afterCreate(){save();showSel();if(!lockTool)setTool('cursor');hideHint()}
 
 // text input
-let txtPt=null;
-function openText(x,y,pt){txtPt=pt;const f=$('txtin');f.hidden=false;f.style.left=Math.min(x,stage.clientWidth-240)+'px';f.style.top=Math.max(4,y-44)+'px';$('txtv').value='';setTimeout(()=>$('txtv').focus(),0)}
-$('txtin').addEventListener('submit',e=>{e.preventDefault();const v=$('txtv').value.trim();$('txtin').hidden=true;if(!v||!txtPt)return;snap();const it={id:uid(),type:'text',pts:[txtPt],text:v,...newStyle('text')};items.push(it);sel=it.id;txtPt=null;afterCreate()});
+let txtPt=null,txtEdit=null;
+function openText(x,y,pt){txtPt=pt;txtEdit=null;const f=$('txtin');f.hidden=false;f.style.left=Math.min(x,stage.clientWidth-240)+'px';f.style.top=Math.max(4,y-44)+'px';$('txtv').value='';setTimeout(()=>$('txtv').focus(),0)}
+function editText(it){const A=toXY(it.pts[0]);if(!A)return;openText(A.x,A.y,null);txtEdit=it.id;$('txtv').value=it.text||'';setTimeout(()=>{$('txtv').focus();$('txtv').select()},0)}
+$('txtin').addEventListener('submit',e=>{e.preventDefault();const v=$('txtv').value.trim();$('txtin').hidden=true;
+ if(txtEdit){const it=items.find(i=>i.id===txtEdit);txtEdit=null;if(it&&v&&v!==it.text){snap();it.text=v;save()}showSel();return}
+ if(!v||!txtPt)return;snap();const it={id:uid(),type:'text',pts:[txtPt],text:v,...newStyle('text')};items.push(it);sel=it.id;txtPt=null;afterCreate()});
 
 // selection bar
 function txtCtl(it){const fs=txtFs(it),op=Math.round((it.op||1)*100);
@@ -643,7 +647,7 @@ function showSel(){
  const it=items.find(i=>i.id===sel),b=$('selbar');
  if(!it){b.hidden=true;return}
  b.hidden=false;
- b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||'s')===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:'')+`<button type="button" class="del" data-del>ลบ</button>`;
+ b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||'s')===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:`<button type="button" class="nmb" data-etxt>✎ แก้ข้อความ</button>`)+`<button type="button" class="del" data-del>ลบ</button>`;
 }
 $('selbar').addEventListener('click',e=>{
  const it=items.find(i=>i.id===sel);if(!it)return;
@@ -651,6 +655,7 @@ $('selbar').addEventListener('click',e=>{
  const l=e.target.closest('[data-ls]');if(l){snap();if(l.dataset.ls==='s')delete it.ls;else it.ls=l.dataset.ls;rememberStyle(it);save();showSel();return}
  const w=e.target.closest('[data-w]');if(w){snap();it.w=+w.dataset.w;rememberStyle(it);save();showSel();return}
  const z=e.target.closest('[data-z]');if(z){snap();if(z.dataset.z==='b')it.z='b';else delete it.z;rememberStyle(it);save();showSel();return}
+ if(e.target.closest('[data-etxt]')){editText(it);return}
  if(e.target.closest('[data-name]')){editName(it);return}
  if(e.target.closest('[data-del]'))delSel();
 });
