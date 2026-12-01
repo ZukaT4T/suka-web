@@ -748,7 +748,8 @@ renderFav();
 
 // ---------- membership ----------
 const API='/api/chart/';
-let ctoken=store.get('ctoken','')||store.get('ptoken',''); // ptoken = ลูกค้า IB ที่เข้าสู่ระบบจากกราฟวางแผนเทรด
+if(!store.get('ctoken','')&&store.get('ptoken',''))store.set('ctoken',store.get('ptoken',''));store.set('ptoken',''); // เข้าสู่ระบบครั้งเดียวใช้ได้ทั้ง 2 หน้า
+let ctoken=store.get('ctoken','');
 const lineMsg=t=>'https://line.me/R/oaMessage/@925ixdwa/?'+encodeURIComponent(t);
 document.querySelectorAll('[data-buy]').forEach(a=>{a.href=lineMsg('สมัครสมาชิกห้องกราฟ '+a.dataset.buy+' บาท');a.target='_blank';a.rel='noopener'});
 function api(path,opt={}){
