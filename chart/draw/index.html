@@ -765,21 +765,37 @@ if(!store.get('ctoken','')&&store.get('ptoken',''))store.set('ctoken',store.get(
 let ctoken=store.get('ctoken',''); // token ลูกค้า IB (แยกจากห้องกราฟ)
 let authed=false;
 function api(path,opt={}){return fetch('/api/chart/'+path,{...opt,headers:{'content-type':'application/json',...(ctoken?{authorization:'Bearer '+ctoken}:{})}}).then(r=>r.json()).catch(()=>({ok:false}))}
-let saveT=null,saveSym=null;
+// บันทึกเส้น: เก็บในเครื่องทันที + ติดธง "ยังไม่ขึ้นเซิร์ฟเวอร์" (dirty) จนกว่า PUT สำเร็จ
+// กันเส้นหายตอนสลับ TF/โหลดใหม่ ก่อนที่การบันทึกขึ้นเซิร์ฟเวอร์จะเสร็จ
+let saveT=null,saveSym=null,saveRun=null,saveSeq=0;
+function putNow(S,snapItems,seq){
+ saveRun=api('drawings',{method:'PUT',body:JSON.stringify({sym:S,items:snapItems})}).then(r=>{
+  if(r.ok&&seq===saveSeq)store.set('drawdirty_'+S,0);foot(r.ok?'saved':'savefail');return r});
+ return saveRun}
 function save(){
  const S=SYMS[symI].s;store.set('draw_'+S,items);
  if(!authed)return;
- clearTimeout(saveT);saveSym=S;const snapItems=items.slice();
- saveT=setTimeout(async()=>{const r=await api('drawings',{method:'PUT',body:JSON.stringify({sym:saveSym,items:snapItems})});foot(r.ok?'saved':'savefail')},700);
+ store.set('drawdirty_'+S,Date.now());
+ clearTimeout(saveT);saveSym=S;const snapItems=items.slice(),seq=++saveSeq;
+ saveT=setTimeout(()=>{saveT=null;putNow(S,snapItems,seq)},700);
 }
+async function flushSave(){
+ if(saveT){clearTimeout(saveT);saveT=null;const S=saveSym;await putNow(S,store.get('draw_'+S,[]),saveSeq)}
+ else if(saveRun)await saveRun}
 let drawLoadId=0;
-async function loadDrawings(){
- const S=SYMS[symI].s,my=++drawLoadId;
+let drawSymLoaded=null;
+async function loadDrawings(force){
+ const S=SYMS[symI].s;
+ if(!force&&drawSymLoaded===S)return; // สลับ TF/โบรก สินทรัพย์เดิม: ใช้เส้นชุดเดิม ไม่ต้องโหลดทับ
+ const my=++drawLoadId;drawSymLoaded=S;
  items=store.get('draw_'+S,[]);sel=null;showSel();
  if(!authed)return;
+ await flushSave();if(my!==drawLoadId)return;
  const r=await api('drawings?sym='+encodeURIComponent(S));
  if(my!==drawLoadId||!r.ok)return;
- if((!r.items||!r.items.length)&&items.length)save();else{items=r.items||[];store.set('draw_'+S,items)}
+ if(store.get('drawdirty_'+S,0)||(!(r.items&&r.items.length)&&items.length)){items=store.get('draw_'+S,[]);save();return} // เครื่องนี้มีเส้นใหม่กว่าที่ยังไม่ขึ้นเซิร์ฟเวอร์ ส่งขึ้นแทนการโหลดทับ
+ if(drag||pending)return;
+ items=r.items||[];store.set('draw_'+S,items);showSel()
 }
 let stT=null;
 function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};const od=st.draw||{};st.draw={sym:SYMS[symI].s,tf:EMB?od.tf:tf[0],ema:EMB?od.ema:emaOn,sto:EMB?od.sto:stoOn,layout:EMB?od.layout:layout,brk,magnet,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
