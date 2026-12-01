@@ -129,7 +129,7 @@ export async function uidAccess(uid, env) {
     const a = chartAccess(crec);
     if (a.tier > best.tier) best = a; else if (a.why === "expired") best = { ...best, why: "expired", expiresAt: a.expiresAt };
   }
-  // 1 ธ.ค. 2026: นักเรียน (ไพรเวท/คอร์ส) และลูกค้า IB ไม่ได้บันทึกเทรดฟรีแล้ว · สิทธิ์ tier 2 มาจากสมาชิก 69/599 เท่านั้น
+  // 1 ธ.ค. 2026: นักเรียน (ไพรเวท/คอร์ส) ไม่ได้บันทึกเทรดฟรีแล้ว · tier 2 = สมาชิก 69/599 (ลูกค้า IB เข้าด้วยเลขบัญชีเทรด ดู getChartSession)
   return { ...best, jkey };
 }
 // เซสชันห้องกราฟ: csession:<token> = { code?, uid?, name, pic? }
@@ -144,7 +144,7 @@ export async function getChartSession(request, env) {
   if (s.ib) { // ลูกค้า IB เข้ากราฟวางแผนเทรดด้วยเลขบัญชีเทรด + รหัสผ่านที่แอดมินออกให้
     const acc = await env.SUKA_KV.get("ibacc:" + s.ib, "json");
     if (!acc || acc.revoked || acc.pv !== s.pv) return { s: null, revoked: true };
-    return { s: { ...s, token }, rec: null, access: { tier: 1 }, jkey: null, skey: "i:" + s.ib };
+    return { s: { ...s, token }, rec: null, access: { tier: 2, kind: "ib", expiresAt: 0 }, jkey: "i:" + s.ib, skey: "i:" + s.ib }; // ลูกค้า IB: บันทึกเทรด + กราฟวางแผนเทรด
   }
   let rec = null, access = { tier: 1 }, jkey = null;
   if (s.code) {

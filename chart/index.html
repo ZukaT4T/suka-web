@@ -224,7 +224,7 @@ body:not([data-v=chart]) #chips{display:none!important}
 <header>
  <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ห้องกราฟ <small class="by">by สุขาสอนเทรด</small></span></div>
  <form class="search" id="sf"><input id="q" placeholder="ค้นหา เช่น XAUUSD, BTCUSDT, SET:PTT" autocomplete="off" aria-label="ค้นหาสินทรัพย์"><button>เปิด</button></form>
- <nav id="nav"><a href="#chart">กราฟ</a><a href="#market">ภาพรวมตลาด</a><a href="#calendar">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด <small class="jtag">สมาชิก</small></a><a href="#tools">เครื่องคำนวณ</a><a href="/chart/draw/" style="color:var(--acc);font-weight:500" title="ใช้เครื่องมือได้เฉพาะสินทรัพย์ทองคำ XAUUSD · แท่งเทียน H4 ตามเวลา HFM และ Exness เท่านั้น">กราฟสำหรับวางแผนเทรด <small style="background:#e8890c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px">สมาชิก / ลูกค้า IB</small></a></nav>
+ <nav id="nav"><a href="#chart">กราฟ</a><a href="#market">ภาพรวมตลาด</a><a href="#calendar">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด <small class="jtag">สมาชิก / IB</small></a><a href="#tools">เครื่องคำนวณ</a><a href="/chart/draw/" style="color:var(--acc);font-weight:500" title="ใช้เครื่องมือได้เฉพาะสินทรัพย์ทองคำ XAUUSD · แท่งเทียน H4 ตามเวลา HFM และ Exness เท่านั้น">กราฟสำหรับวางแผนเทรด <small style="background:#e8890c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px">สมาชิก / ลูกค้า IB</small></a></nav>
  <button class="memb" id="memb" type="button">เข้าสู่ระบบสมาชิก</button>
  <div class="ctas"><a class="cta gold" href="https://www.สุขาสอนเทรด.com/">ดูคอร์ส<span class="lg">เทรดทอง</span></a><a class="cta line" href="https://lin.ee/qyLgapx"><span class="lg">แอด </span>LINE @zuka</a><a class="cta guide" href="/chart/guide/">📖 คู่มือ<span class="lg">การใช้งาน</span></a><a class="cta plan mob" href="/chart/draw/">📈 กราฟวางแผนเทรด <small>สมาชิก / ลูกค้า IB</small></a></div>
 </header>
@@ -247,7 +247,7 @@ body:not([data-v=chart]) #chips{display:none!important}
   <p>ปฏิทินกำไร/ขาดทุนรายวัน บันทึกทุกไม้ สถิติ Win rate และ Profit factor เก็บบนเซิร์ฟเวอร์ ล็อกอินเครื่องไหนก็เห็นบันทึกเดิม</p>
   <div class="acts jbuy"><a class="pri lnk" data-buy="69" href="#">สมัคร 69 บาท/เดือน</a><a class="pri lnk gold" data-buy="599" href="#">สมัคร 599 บาท/ปี (ประหยัดกว่า)</a></div>
   <p class="msg">โอนเงินแล้วส่งสลิปใน LINE @zuka ระบบส่งรหัสเข้าใช้ 1 เดือนหรือ 1 ปีให้ทันที · ต่ออายุด้วย LINE เดิม บันทึกเดิมอยู่ครบ</p>
-  <div class="acts" style="justify-content:center"><button class="btn" type="button" data-login>มีรหัสสมาชิกแล้ว เข้าสู่ระบบ</button></div>
+  <div class="acts" style="justify-content:center"><button class="btn" type="button" data-login>สมาชิก / ลูกค้า IB เข้าสู่ระบบ</button></div>
    </div></div><div class="jr" id="jr">
   <details class="card jlink" id="jlink"><summary>เคยเป็นสมาชิกด้วยรหัสอื่นมาก่อน? <b>ดึงบันทึกเดิม</b></summary>
    <p class="msg">ใส่รหัสสมาชิกเก่า (CHART-XXXX) บันทึกการเทรดเก่าจะรวมกับบันทึกปัจจุบัน และใช้ต่อด้วยรหัสนี้ · ลืมรหัสเก่า พิมพ์ "ขอรหัสห้องกราฟ" ใน LINE @zuka ด้วย LINE ที่เคยสมัคร</p>
@@ -344,12 +344,16 @@ body:not([data-v=chart]) #chips{display:none!important}
   <label>รหัสสมาชิก หรือรหัส VIP<input id="l-code" placeholder="CHART-XXXX หรือ SUKA-XXXX" autocapitalize="characters" autocomplete="off" required></label>
   <label>ชื่อเล่น (ไม่บังคับ)<input id="l-name" autocomplete="nickname"></label>
   <button class="pri" id="lBtn">เข้าสู่ระบบ</button><span class="msg" id="lMsg">ลืมรหัสสมาชิก พิมพ์ "ขอรหัสห้องกราฟ" ในแชต LINE @zuka</span></form>
+  <form id="lfib" class="lform"><h3>ลูกค้า IB โค้ชสุขา: เข้าสู่ระบบด้วยเลขบัญชีเทรด</h3>
+  <label>เลขบัญชีเทรด<input id="li-acct" placeholder="เช่น 12345678" inputmode="numeric" autocomplete="off" required></label>
+  <label>รหัสผ่านกราฟ (จากแอดมิน)<input id="li-pw" type="password" placeholder="รหัส 8 ตัวที่แอดมินส่งให้" autocapitalize="characters" autocomplete="off" required></label>
+  <button class="pri" id="liBtn">เข้าสู่ระบบ</button><span class="msg" id="liMsg">รหัสผ่านนี้แอดมินออกให้ ไม่ใช่รหัสผ่านบัญชีเทรดของโบรก · ขอสิทธิ์พิมพ์ "กราฟวางแผนเทรด" ใน LINE @zuka</span></form>
  <div id="mAcc" hidden><div class="out" id="mAccIn"></div><div class="acts"><button class="btn" type="button" id="logout">ออกจากระบบ</button></div></div>
  <div class="plans">
   <div class="plan"><h3>ฟรี</h3><div class="pr">0 บาท</div><ul><li>กราฟสูงสุด 4 จอ (มือถือ 2 จอ)</li><li>เครื่องคำนวณ ภาพรวมตลาด ปฏิทินข่าว</li><li>จำการตั้งค่าอัตโนมัติ</li></ul><div class="lgbox inplan" id="lgbox" hidden><a class="linebtn" href="/api/line/login"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.6 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>ลงทะเบียน / เข้าสู่ระบบด้วย LINE (ฟรี)</a><p class="consent">ใช้เครื่องมือฟรี + บันทึกการตั้งค่าอัตโนมัติ · ยินยอมให้เก็บชื่อและรูปโปรไฟล์ LINE เพื่อบันทึกการตั้งค่า</p></div></div>
   <div class="plan best"><h3>สมาชิก</h3><div class="pr">69 บาท<small>/เดือน</small></div><div class="pr2">หรือ 599 บาท/ปี</div><ul><li>ใช้ได้ทุกฟังก์ชัน</li><li>บันทึกการเทรดทุกไม้ + ปฏิทินเทรด</li><li>สถิติ Win rate, Profit factor ใช้ได้ทุกเครื่อง</li><li>กราฟสำหรับวางแผนเทรด (ทองคำ)</li></ul><a class="pri lnk" data-buy="69" href="#">สมัคร 69 บาท/เดือน</a><a class="pri lnk gold" data-buy="599" href="#">สมัคร 599 บาท/ปี</a></div>
  </div>
- <p class="msg">ลูกค้า IB สายงานสุขา: ใช้กราฟสำหรับวางแผนเทรดได้ แต่ไม่รวมบันทึกการเทรด · ขอสิทธิ์พิมพ์ "กราฟวางแผนเทรด" ใน LINE @zuka</p>
+ <p class="msg">ลูกค้า IB สายงานสุขา: ใช้บันทึกการเทรด + กราฟสำหรับวางแผนเทรดได้ เข้าสู่ระบบด้วยเลขบัญชีเทรดด้านบน · ขอสิทธิ์พิมพ์ "กราฟวางแผนเทรด" ใน LINE @zuka</p>
  <details class="how"><summary>วิธีสมัคร</summary><ol><li>โอน 69 บาท (1 เดือน) หรือ 599 บาท (1 ปี) เข้า ธ.กสิกรไทย 746-2-43028-5 ชื่อ ปุญภัช ภูธาราพงษ์</li><li>ส่งรูปสลิปในแชต LINE @zuka</li><li>ระบบส่งรหัสสมาชิกให้ทันที นำมากรอกช่องด้านบน</li><li>ต่ออายุ: โอนด้วย LINE เดิม ระบบต่ออายุรหัสเดิม บันทึกการเทรดเดิมอยู่ครบ</li><li>ได้รหัสใหม่แต่อยากได้บันทึกเก่า: เข้าหน้าบันทึกเทรด กด "ดึงบันทึกเดิม" แล้วใส่รหัสเก่า</li></ol></details>
 
 </div></div>
@@ -484,6 +488,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();
  if(e.target.id==='sf'){setSym($('q').value);$('q').value='';if(location.hash!=='#chart')location.hash='chart'}
  if(e.target.id==='lf')doLogin();
+ if(e.target.id==='lfib')doIbLogin();
  if(e.target.id==='addf'){const v=$('addq').value.trim().toUpperCase();if(v&&!mine.includes(v)){mine.unshift(v);store.set('mine',mine)}renderWL()}
 });
 
@@ -719,7 +724,7 @@ function openFav(k){
  document.querySelector(`.fv[data-fav="${k}"]`)?.classList.add('on');
  const body=$('drwBody');
  if(f.reg&&cfgLine&&!authed){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>ลงทะเบียนฟรีเพื่อใช้เครื่องมือนี้</h2><p>เข้าด้วย LINE ครั้งเดียว ระบบจำการตั้งค่าให้ทุกเครื่อง</p><a class="linebtn" href="/api/line/login">ลงทะเบียน / เข้าสู่ระบบด้วย LINE</a></div>';return}
- if(f.mem&&mem.tier<2){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>บันทึกการเทรด สำหรับสมาชิก</h2><p><b style="color:#067a5f">สมาชิก 69 บาท/เดือน หรือ 599 บาท/ปี</b> · ใช้ได้ทุกฟังก์ชัน บันทึกเทรด + กราฟวางแผนเทรด</p><button class="pri" type="button" data-up="journal">ดูแพ็กเกจสมาชิก</button></div>';return}
+ if(f.mem&&mem.tier<2){body.innerHTML='<div class="card lockcard" style="margin:0"><h2>บันทึกการเทรด สำหรับสมาชิก</h2><p><b style="color:#067a5f">สมาชิก 69 บาท/เดือน หรือ 599 บาท/ปี และลูกค้า IB โค้ชสุขา</b> · ใช้ได้ทุกฟังก์ชัน บันทึกเทรด + กราฟวางแผนเทรด</p><button class="pri" type="button" data-up="journal">ดูแพ็กเกจสมาชิก</button></div>';return}
  if(f.card){const el=$(f.card);moved={el,parent:el.parentNode,next:el.nextSibling};body.appendChild(el);if(k==='add'&&!$('t-id').value)$('t-date').value=TODAY;return}
  body.innerHTML='<div class="dwid" id="dwid"></div>';
  embed($('dwid'),f.w,f.w==='technical-analysis'?{interval:'1h',symbol:syms[act],showIntervalTabs:true,displayMode:'single'}:f.cfg);
@@ -743,7 +748,7 @@ renderFav();
 
 // ---------- membership ----------
 const API='/api/chart/';
-let ctoken=store.get('ctoken','');
+let ctoken=store.get('ctoken','')||store.get('ptoken',''); // ptoken = ลูกค้า IB ที่เข้าสู่ระบบจากกราฟวางแผนเทรด
 const lineMsg=t=>'https://line.me/R/oaMessage/@925ixdwa/?'+encodeURIComponent(t);
 document.querySelectorAll('[data-buy]').forEach(a=>{a.href=lineMsg('สมัครสมาชิกห้องกราฟ '+a.dataset.buy+' บาท');a.target='_blank';a.rel='noopener'});
 function api(path,opt={}){
@@ -836,7 +841,7 @@ async function pushTrades(){
  const r=await api('journal',{method:'PUT',body:JSON.stringify({trades})});
  if(!r.ok){$('tMsg').textContent='บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ: '+(r.error||'');$('tMsg').className='msg dn';if(r.kicked)kicked(r.error)}
 }
-function kicked(msg){ctoken='';store.set('ctoken','');pulled=false;stateReady=false;setMem(null);openMdl(msg||'ออกจากระบบแล้ว')}
+function kicked(msg){ctoken='';store.set('ctoken','');store.set('ptoken','');pulled=false;stateReady=false;setMem(null);openMdl(msg||'ออกจากระบบแล้ว')}
 function openMdl(why){
  $('mWhy').textContent=why||'';
  const isMem=mem.tier>1;
@@ -852,6 +857,14 @@ function openMdl(why){
  $('mdl').hidden=false;
 }
 function closeMdl(){$('mdl').hidden=true}
+async function doIbLogin(){
+ $('liBtn').disabled=true;$('liMsg').textContent='กำลังตรวจ…';$('liMsg').className='msg';
+ const r=await fetch('/api/plan/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({acct:$('li-acct').value,password:$('li-pw').value})}).then(x=>x.json()).catch(()=>({ok:false,error:'เชื่อมต่อไม่ได้ ลองใหม่'}));
+ $('liBtn').disabled=false;
+ if(!r.ok){$('liMsg').textContent=r.error||'เข้าสู่ระบบไม่สำเร็จ';$('liMsg').className='msg dn';return}
+ ctoken=r.token;store.set('ctoken',ctoken);pulled=false;authed=false;stateReady=false;$('li-pw').value='';
+ const m=await api('me');$('liMsg').textContent='';setMem(m.ok?m:null);closeMdl();
+}
 async function doLogin(){
  const name=$('l-name').value.trim(),code=$('l-code').value.trim();
  if(!code)return;
@@ -867,7 +880,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-close]')||e.target.id==='mdl'){closeMdl();return}
  if(e.target.closest('[data-up]')){openMdl('');return}
  if(e.target.closest('[data-login]')){openMdl('');$('l-code').focus();return}
- if(e.target.closest('#logout')){api('me',{method:'DELETE'});ctoken='';store.set('ctoken','');pulled=false;stateReady=false;setMem(null);closeMdl()}
+ if(e.target.closest('#logout')){api('me',{method:'DELETE'});ctoken='';store.set('ctoken','');store.set('ptoken','');pulled=false;stateReady=false;setMem(null);closeMdl()}
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mdl').hidden)closeMdl()});
 gateJournal();
@@ -875,7 +888,7 @@ gateJournal();
  if(/^#lt=[0-9a-f]{48}$/.test(h)){ctoken=h.slice(4);store.set('ctoken',ctoken);history.replaceState(null,'',location.pathname+'#tools')}
  else if(h.startsWith('#lerr')){const why=h.slice(6).replace(/[^a-z0-9_]/gi,'');history.replaceState(null,'',location.pathname+'#chart');setTimeout(()=>openMdl('เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองใหม่อีกครั้ง'+(why?' (รหัส: '+why+')':'')),300)}}
 api('config').then(c=>{cfgLine=!!(c&&c.lineLogin);if(!authed)setMem(null);
- if(ctoken)api('me').then(r=>{if(r.kicked)kicked(r.error);else{if(!r.ok&&r.error==='ไม่ได้เข้าสู่ระบบ'){ctoken='';store.set('ctoken','')}setMem(r)}});});
+ if(ctoken)api('me').then(r=>{if(r.kicked)kicked(r.error);else{if(!r.ok&&r.error==='ไม่ได้เข้าสู่ระบบ'){ctoken='';store.set('ctoken','');store.set('ptoken','')}setMem(r)}});});
 
 renderWL();renderCharts();route();
 setTimeout(()=>dispatchEvent(new Event('resize')),1500);setTimeout(()=>dispatchEvent(new Event('resize')),4000);
