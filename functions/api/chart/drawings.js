@@ -19,6 +19,11 @@ function clean(it) {
   if (["l", "c", "r"].includes(it.nh)) out.nh = it.nh;
   if (["t", "m", "b"].includes(it.nv)) out.nv = it.nv;
   if (it.type === "text") out.text = String(it.text || "").slice(0, 80);
+  if (it.type === "text") { // ขนาด 10-44, ความเข้ม 10-100%, อยู่หลังกราฟ
+    const fs = Math.round(num(it.fs)); if (fs >= 10 && fs <= 44) out.fs = fs;
+    const op = num(it.op); if (op !== null && op >= 0.1 && op < 1) out.op = Math.round(op * 100) / 100;
+    if (it.z === "b") out.z = "b";
+  }
   return out;
 }
 
