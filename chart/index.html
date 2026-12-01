@@ -159,6 +159,7 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .lockcard{max-width:520px;text-align:center;margin-top:24px}
 .jtag{background:#e8890c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px;font-weight:400;margin-left:2px;white-space:nowrap}
 .jacc h2 small{font-weight:400}.jvf{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-left:auto}.jvf select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:#fff}.achips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.achip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;font-weight:600;font-size:14px}.achip small{font-weight:400;color:var(--mute);font-size:12px}.af .abrk{flex:0 1 200px;min-width:140px}.achip button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:0 4px}.af{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.af input{flex:1;min-width:180px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font:inherit}#asum table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}#asum th,#asum td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}#asum td.n,#asum th.n{text-align:right}
+.plh{display:block;font-size:11.5px;color:var(--mute);margin-top:3px;line-height:1.35}.plh.man{color:#b45309}
 .jprice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
 .jprice>div{border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;gap:4px;line-height:1.35}
 .jprice b{font-size:22px}.jprice b small{font-size:13px;font-weight:500}.jprice b.y{font-size:15px}
@@ -275,7 +276,7 @@ body:not([data-v=chart]) #chips{display:none!important}
     <label>ราคาเข้า<input id="t-in" type="number" step="any" inputmode="decimal"></label>
     <label>ราคาออก<input id="t-out" type="number" step="any" inputmode="decimal"></label>
     <label>ล็อต / หน่วย<input id="t-lot" type="number" step="any" inputmode="decimal"></label>
-    <label>กำไร/ขาดทุน (USD)<input id="t-pl" type="number" step="any" inputmode="decimal" placeholder="เช่น -25"></label>
+    <label>กำไร/ขาดทุน (USD)<input id="t-pl" type="number" step="any" inputmode="decimal" placeholder="เช่น -25"><small class="plh" id="plh">ใส่ราคาเข้า ราคาออก และล็อต ระบบคำนวณให้อัตโนมัติ</small></label>
     <label>กลยุทธ์ / Setup<input id="t-set" list="setlist" placeholder="เช่น เบรกแนวต้าน"></label>
     <label>อารมณ์ตอนเข้า<select id="t-emo"><option value="">–</option><option>มั่นใจตามแผน</option><option>ลังเล</option><option>กลัวตกรถ (FOMO)</option><option>อยากเอาคืน</option><option>โลภ</option></select></label>
     <label class="w3">ทำตามแผนไหม<select id="t-plan"><option value="1">ทำตามแผน</option><option value="0">ผิดแผน</option></select></label>
@@ -662,7 +663,7 @@ function renderAcc(){
  $('asum').innerHTML=all.length?`<table><thead><tr><th>บัญชี</th><th>โบรกเกอร์</th><th class="n">จำนวนไม้</th><th class="n">Win rate</th><th class="n">${MTH[cm.getMonth()]}</th><th class="n">กำไร/ขาดทุนรวม</th></tr></thead><tbody>${rows.map(([a,l])=>{const st=stats(l),m=stats(l.filter(t=>t.date.startsWith(key)));return`<tr><td><b>${esc(a)}</b></td><td>${esc(aBrk(a)||'–')}</td><td class="n">${st.n}</td><td class="n">${isFinite(st.wr)?f(st.wr,1)+'%':'–'}</td><td class="n"><b class="${cls(m.tot)}">${money(m.tot)}</b></td><td class="n"><b class="${cls(st.tot)}">${money(st.tot)}</b></td></tr>`}).join('')}</tbody></table>`:'';
 }
 function renderJ(){renderAcc();renderStats();renderCal();renderList()}
-function resetForm(){const keepA=$('t-acct').value;$('tf').reset();$('t-acct').value=keepA;$('t-id').value='';$('t-date').value=selDay||TODAY;$('fTitle').textContent='บันทึกไม้ใหม่';$('tCancel').hidden=true}
+function resetForm(){const keepA=$('t-acct').value;$('tf').reset();delete $('t-pl').dataset.manual;plHint();$('t-acct').value=keepA;$('t-id').value='';$('t-date').value=selDay||TODAY;$('fTitle').textContent='บันทึกไม้ใหม่';$('tCancel').hidden=true}
 
 let pendingRm=null;
 document.addEventListener('click',e=>{
@@ -671,6 +672,7 @@ document.addEventListener('click',e=>{
  const ed=e.target.closest('[data-ed]');
  if(ed){const t=trades.find(x=>x.id==ed.dataset.ed);if(!t)return;
   [['acct','acct'],['date','date'],['sym','sym'],['side','side'],['in','in'],['out','out'],['lot','lot'],['pl','pl'],['set','set'],['emo','emo'],['plan','plan'],['note','note']].forEach(([a,b])=>$('t-'+a).value=t[b]??'');
+  $('t-pl').dataset.manual='1';plHint();
   $('t-id').value=t.id;$('fTitle').textContent='แก้ไขไม้';$('tCancel').hidden=false;$('tf').scrollIntoView({behavior:'smooth',block:'center'});return}
  const rm=e.target.closest('[data-rm]');
  if(rm){if(pendingRm===rm.dataset.rm){trades=trades.filter(x=>x.id!=rm.dataset.rm);saveT();pendingRm=null;renderJ()}else{pendingRm=rm.dataset.rm;rm.textContent='ยืนยันลบ?';rm.style.color='var(--dn)';setTimeout(()=>{if(pendingRm===rm.dataset.rm){pendingRm=null;rm.textContent='ลบ';rm.style.color=''}},3000)}return}
@@ -691,6 +693,12 @@ $('mNext').onclick=()=>{cm.setMonth(cm.getMonth()+1);renderJ()};
 $('mToday').onclick=()=>{cm=new Date();cm.setDate(1);selDay=null;renderJ()};
 $('lAll').onclick=()=>{selDay=null;renderCal();renderList()};
 $('tCancel').onclick=resetForm;
+// คำนวณกำไร/ขาดทุนอัตโนมัติจากราคาเข้า-ออก + ล็อต · ผู้ใช้แก้ตัวเลขเองได้ (กรณีมี Swap / ค่าธรรมเนียม)
+function plHint(){const m=$('t-pl').dataset.manual;$('plh').textContent=m?'กรอกเอง · ลบตัวเลขออกเพื่อให้ระบบคำนวณใหม่':'คำนวณอัตโนมัติจากราคาเข้า ราคาออก และล็อต (ยังไม่รวม Swap / ค่าธรรมเนียม) แก้ตัวเลขเองได้';$('plh').className='plh'+(m?' man':'')}
+function autoFill(){if($('t-pl').dataset.manual)return;const g=k=>$('t-'+k).value.trim(),v=autoPL(g('sym')||'XAUUSD',g('side'),parseFloat(g('in')),parseFloat(g('out')),parseFloat(g('lot')));$('t-pl').value=isFinite(v)?Math.round(v*100)/100:''}
+['sym','side','in','out','lot'].forEach(k=>{$('t-'+k).addEventListener('input',autoFill);$('t-'+k).addEventListener('change',autoFill)});
+$('t-pl').addEventListener('input',()=>{if($('t-pl').value.trim()==='')delete $('t-pl').dataset.manual;else $('t-pl').dataset.manual='1';plHint();if(!$('t-pl').dataset.manual)autoFill()});
+plHint();
 $('tf').addEventListener('submit',e=>{
  e.preventDefault();e.stopPropagation();
  const g=k=>$('t-'+k).value.trim(),num=k=>parseFloat(g(k));
