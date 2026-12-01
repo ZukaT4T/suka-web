@@ -45,6 +45,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
 <div class="card" id="login">
   <h2>กุญแจแอดมิน</h2>
   <div class="row" style="margin-top:10px"><input id="key" type="password" placeholder="ADMIN_KEY" style="flex:1;min-width:220px"><button class="btn" id="keyBtn">เข้าใช้งาน</button></div>
+  <label class="muted" style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="keyRemember"> จำการเข้าสู่ระบบในเครื่องนี้ (ใช้เฉพาะเครื่องส่วนตัว · ล้างได้ที่ปุ่ม "ออกจากระบบแอดมิน")</label>
   <div class="msg" id="keyMsg"></div>
 </div>
 
@@ -115,22 +116,25 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
 <script>
 (function(){
   var KEY='suka.adminkey'; var key='';
-  try{ key=sessionStorage.getItem(KEY)||''; }catch(e){}
+  try{ key=sessionStorage.getItem(KEY)||localStorage.getItem(KEY)||''; }catch(e){}
   var $=function(id){return document.getElementById(id)};
   function api(path, opt){ opt=opt||{}; opt.headers=Object.assign({'content-type':'application/json','x-admin-key':key}, opt.headers||{}); return fetch(path,opt).then(function(r){return r.json()}); }
   function fmt(t){ return t? new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}) : '' }
 
-  $('keyBtn').onclick=function(){ key=$('key').value.trim(); try{sessionStorage.setItem(KEY,key)}catch(e){} enter(); };
+  $('keyBtn').onclick=function(){ key=$('key').value.trim(); try{sessionStorage.setItem(KEY,key); if($('keyRemember').checked) localStorage.setItem(KEY,key); else localStorage.removeItem(KEY);}catch(e){} enter(); };
   $('key').addEventListener('keydown',function(e){ if(e.key==='Enter') $('keyBtn').click(); });
   if(key) enter();
 
   function enter(){
     $('keyMsg').textContent='กำลังตรวจสอบ…'; $('keyMsg').className='msg';
     api('/api/admin/codes').then(function(r){
-      if(!r.ok){ $('keyMsg').textContent=r.error||'กุญแจไม่ถูกต้อง'; $('keyMsg').className='msg err'; try{sessionStorage.removeItem(KEY)}catch(e){} return; }
-      $('login').hidden=true; $('panel').hidden=false; renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia(); loadCU(); loadIB(); loadIP(); loadPR();
+      if(!r.ok){ $('keyMsg').textContent=r.error||'กุญแจไม่ถูกต้อง'; $('keyMsg').className='msg err'; try{sessionStorage.removeItem(KEY);localStorage.removeItem(KEY)}catch(e){} return; }
+      $('login').hidden=true; $('panel').hidden=false; addLogout(); renderCodes(r.codes); loadVideos(); loadSlips(); loadMedia(); loadCU(); loadIB(); loadIP(); loadPR();
     }).catch(function(){ $('keyMsg').textContent='ติดต่อเซิร์ฟเวอร์ไม่ได้'; $('keyMsg').className='msg err'; });
   }
+
+  function addLogout(){ if($('adminOut')) return; var b=document.createElement('button'); b.id='adminOut'; b.className='btn ghost small'; b.textContent='ออกจากระบบแอดมิน'; b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:50';
+    b.onclick=function(){ try{sessionStorage.removeItem(KEY);localStorage.removeItem(KEY)}catch(e){} location.reload(); }; document.body.appendChild(b); }
 
   function renderCodes(list){
     var tb=$('codes').querySelector('tbody'); tb.innerHTML='';
