@@ -158,6 +158,7 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .plans-n{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}.plans-n b{font-size:26px;color:var(--acc)}
 .lockcard{max-width:520px;text-align:center;margin-top:24px}
 .jtag{background:#e8890c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px;font-weight:400;margin-left:2px;white-space:nowrap}
+.jacc h2 small{font-weight:400}.jvf{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-left:auto}.jvf select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:#fff}.achips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.achip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;font-weight:600;font-size:14px}.achip button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:0 4px}.af{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.af input{flex:1;min-width:180px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font:inherit}#asum table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}#asum th,#asum td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}#asum td.n,#asum th.n{text-align:right}
 .jprice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
 .jprice>div{border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;gap:4px;line-height:1.35}
 .jprice b{font-size:22px}.jprice b small{font-size:13px;font-weight:500}.jprice b.y{font-size:15px}
@@ -252,6 +253,12 @@ body:not([data-v=chart]) #chips{display:none!important}
   <details class="card jlink" id="jlink"><summary>เคยเป็นสมาชิกด้วยรหัสอื่นมาก่อน? <b>ดึงบันทึกเดิม</b></summary>
    <p class="msg">ใส่รหัสสมาชิกเก่า (CHART-XXXX) บันทึกการเทรดเก่าจะรวมกับบันทึกปัจจุบัน และใช้ต่อด้วยรหัสนี้ · ลืมรหัสเก่า พิมพ์ "ขอรหัสห้องกราฟ" ใน LINE @zuka ด้วย LINE ที่เคยสมัคร</p>
    <form id="jlf" class="jlf"><input id="jl-code" placeholder="CHART-XXXX" autocapitalize="characters" autocomplete="off" required><button class="pri" id="jlBtn">ดึงบันทึกเดิม</button></form><span class="msg" id="jlMsg"></span></details>
+  <div class="card jacc" id="jacc">
+   <div class="calhd"><h2>บัญชีเทรดของฉัน <small class="msg">(สูงสุด 5 บัญชี)</small></h2><label class="jvf">ดูบัญชี <select id="j-view"><option value="">ทุกบัญชี</option></select></label></div>
+   <div class="achips" id="achips"></div>
+   <form id="af" class="af"><input id="a-no" placeholder="เลขบัญชีเทรด เช่น 12345678" inputmode="numeric" autocomplete="off" maxlength="20"><button class="pri" id="aBtn">+ เพิ่มบัญชี</button><span class="msg" id="aMsg"></span></form>
+   <div id="asum"></div>
+  </div>
   <div class="stats" id="st"></div>
   <div class="card">
    <div class="calhd"><button class="btn" id="mPrev" aria-label="เดือนก่อน">‹</button><h2 id="mTitle"></h2><button class="btn" id="mToday">วันนี้</button><button class="btn" id="mNext" aria-label="เดือนถัดไป">›</button></div>
@@ -261,6 +268,7 @@ body:not([data-v=chart]) #chips{display:none!important}
   <div class="card" id="j-form"><h2 id="fTitle">บันทึกไม้ใหม่</h2><p>กรอกกำไร/ขาดทุนตามที่โบรกเกอร์แสดง (USD) ถ้าไม่ใส่ ระบบจะคำนวณจากราคาและล็อตให้</p>
    <form id="tf"><input type="hidden" id="t-id">
    <div class="f3">
+    <label>บัญชีเทรด<select id="t-acct"><option value="">– ไม่ระบุ –</option></select></label>
     <label>วันที่<input id="t-date" type="date" required></label>
     <label>สินทรัพย์<input id="t-sym" list="symlist" placeholder="XAUUSD" required></label>
     <label>ฝั่ง<select id="t-side"><option>Buy</option><option>Sell</option></select></label>
@@ -568,6 +576,9 @@ calc();
 
 // ---------- trade journal + calendar ----------
 let trades=store.get('trades',[]);
+let accts=store.get('accts',[]); // เลขบัญชีเทรดของผู้ใช้ (สูงสุด 5)
+let jView=''; // กรองตามบัญชี ('' = ทุกบัญชี, '-' = ไม่ระบุ)
+const vt=()=>jView===''?trades:trades.filter(t=>(t.acct||'-')===jView);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const TODAY=ymd(new Date());
 let cm=new Date();cm.setDate(1);
@@ -576,7 +587,7 @@ const MTH=['มกราคม','กุมภาพันธ์','มีนา�
 const money=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toLocaleString('th-TH',{maximumFractionDigits:2});
 const cls=x=>x>0?'up':x<0?'dn':'';
 let syncT=null;
-const saveT=()=>{store.set('trades',trades);if(mem.tier>=2&&mem.token){clearTimeout(syncT);syncT=setTimeout(pushTrades,600)}};
+const saveT=()=>{store.set('trades',trades);store.set('accts',accts);if(mem.tier>=2&&mem.token){clearTimeout(syncT);syncT=setTimeout(pushTrades,600)}};
 
 function autoPL(sym,side,i,o,lot){
  if(!(isFinite(i)&&isFinite(o)&&isFinite(lot)))return NaN;
@@ -598,7 +609,7 @@ function stats(list){
 }
 function renderStats(){
  const key=cm.getFullYear()+'-'+String(cm.getMonth()+1).padStart(2,'0');
- const m=stats(trades.filter(t=>t.date.startsWith(key))),a=stats(trades);
+ const m=stats(vt().filter(t=>t.date.startsWith(key))),a=stats(vt());
  const S=[['กำไรสุทธิเดือนนี้',money(m.tot),cls(m.tot)],['กำไรสุทธิทั้งหมด',money(a.tot),cls(a.tot)],['Win rate',isFinite(a.wr)?f(a.wr,1)+'%':'–'],
   ['Profit factor',a.pf===Infinity?'∞':isFinite(a.pf)?f(a.pf):'–',a.pf>=1?'up':isFinite(a.pf)?'dn':''],['เฉลี่ยไม้ชนะ',isFinite(a.aw)?money(a.aw):'–','up'],
   ['เฉลี่ยไม้แพ้',isFinite(a.al)?money(a.al):'–','dn'],['ทำตามแผน',isFinite(a.plan)?f(a.plan,0)+'%':'–'],['จำนวนไม้',a.n]];
@@ -608,7 +619,7 @@ function renderCal(){
  const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1).getDay(),days=new Date(y,mo+1,0).getDate();
  $('mTitle').textContent=MTH[mo]+' '+(y+543);
  const byDay={};
- for(const t of trades){if(new Date(t.date+'T00:00').getMonth()===mo&&t.date.startsWith(String(y))){(byDay[t.date]=byDay[t.date]||{pl:0,n:0});byDay[t.date].pl+=t.pl;byDay[t.date].n++}}
+ for(const t of vt()){if(new Date(t.date+'T00:00').getMonth()===mo&&t.date.startsWith(String(y))){(byDay[t.date]=byDay[t.date]||{pl:0,n:0});byDay[t.date].pl+=t.pl;byDay[t.date].n++}}
  let h=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<div class="wd">${d}</div>`).join('');
  for(let i=0;i<first;i++)h+='<div class="day x"></div>';
  const weeks=[];
@@ -621,12 +632,12 @@ function renderCal(){
  $('wk').innerHTML=weeks.map((w,i)=>w&&w.n?`<span>สัปดาห์ ${i+1}: <b class="${cls(w.pl)}">${money(w.pl)}</b></span>`:'').join('');
 }
 function renderList(){
- const list=(selDay?trades.filter(t=>t.date===selDay):trades.slice()).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ const list=(selDay?vt().filter(t=>t.date===selDay):vt().slice()).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  $('lTitle').textContent=selDay?'เทรดวันที่ '+new Date(selDay+'T00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):'รายการเทรดทั้งหมด';
  $('lAll').hidden=!selDay;
  $('tl').innerHTML=list.length?`<table><thead><tr><th>วันที่</th><th>สินทรัพย์</th><th class="hm">เข้า → ออก</th><th class="hm">Setup / บันทึก</th><th style="text-align:right">กำไร/ขาดทุน</th><th></th></tr></thead><tbody>${list.slice(0,300).map(t=>`<tr>
   <td>${esc(t.date.slice(8)+'/'+t.date.slice(5,7)+'/'+t.date.slice(2,4))}</td>
-  <td><b>${esc(t.sym)}</b> <span class="tag ${t.side==='Buy'?'up':'dn'}">${esc(t.side)}</span>${t.plan==='0'?' <span class="tag dn">ผิดแผน</span>':''}</td>
+  <td><b>${esc(t.sym)}</b> <span class="tag ${t.side==='Buy'?'up':'dn'}">${esc(t.side)}</span>${t.acct?` <span class="tag">${esc(t.acct)}</span>`:''}${t.plan==='0'?' <span class="tag dn">ผิดแผน</span>':''}</td>
   <td class="hm n">${t.in!==''&&t.in!=null?esc(t.in)+' → '+esc(t.out):''}${t.lot?'<br><span class="msg">'+esc(t.lot)+' ล็อต</span>':''}</td>
   <td class="hm">${t.set?`<span class="tag">${esc(t.set)}</span> `:''}${t.emo?`<span class="tag">${esc(t.emo)}</span>`:''}${t.note?`<div class="msg">${esc(t.note)}</div>`:''}</td>
   <td class="n"><b class="${cls(t.pl)}">${money(t.pl)}</b></td>
@@ -636,8 +647,20 @@ function renderList(){
  $('symlist').innerHTML=[...new Set([...used,...base])].map(s=>`<option value="${esc(s)}">`).join('');
  $('setlist').innerHTML=[...new Set(trades.map(t=>t.set).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('');
 }
-function renderJ(){renderStats();renderCal();renderList()}
-function resetForm(){$('tf').reset();$('t-id').value='';$('t-date').value=selDay||TODAY;$('fTitle').textContent='บันทึกไม้ใหม่';$('tCancel').hidden=true}
+function renderAcc(){
+ const all=[...new Set([...accts,...trades.map(t=>t.acct).filter(Boolean)])];
+ $('achips').innerHTML=accts.length?accts.map(a=>`<span class="achip">${esc(a)}<button type="button" data-arm="${esc(a)}" aria-label="ลบบัญชี ${esc(a)}">✕</button></span>`).join(''):'<span class="msg">ยังไม่มีบัญชี เพิ่มเลขบัญชีเทรดด้านล่าง แล้วเลือกบัญชีตอนบันทึกไม้</span>';
+ $('af').hidden=accts.length>=5;
+ const cur=$('t-acct').value;$('t-acct').innerHTML='<option value="">– ไม่ระบุ –</option>'+all.map(a=>`<option${a===cur?' selected':''}>${esc(a)}</option>`).join('');
+ if(!cur&&accts.length===1&&!$('t-id').value)$('t-acct').value=accts[0];
+ const hasNone=trades.some(t=>!t.acct);
+ $('j-view').innerHTML='<option value="">ทุกบัญชี</option>'+all.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('')+(hasNone&&all.length?'<option value="-">ไม่ระบุบัญชี</option>':'');$('j-view').value=jView;if($('j-view').value!==jView){jView='';$('j-view').value=''}
+ const key=cm.getFullYear()+'-'+String(cm.getMonth()+1).padStart(2,'0');
+ const rows=all.map(a=>[a,trades.filter(t=>t.acct===a)]);if(hasNone&&all.length)rows.push(['ไม่ระบุบัญชี',trades.filter(t=>!t.acct)]);
+ $('asum').innerHTML=all.length?`<table><thead><tr><th>บัญชี</th><th class="n">จำนวนไม้</th><th class="n">Win rate</th><th class="n">${MTH[cm.getMonth()]}</th><th class="n">กำไร/ขาดทุนรวม</th></tr></thead><tbody>${rows.map(([a,l])=>{const st=stats(l),m=stats(l.filter(t=>t.date.startsWith(key)));return`<tr><td><b>${esc(a)}</b></td><td class="n">${st.n}</td><td class="n">${isFinite(st.wr)?f(st.wr,1)+'%':'–'}</td><td class="n"><b class="${cls(m.tot)}">${money(m.tot)}</b></td><td class="n"><b class="${cls(st.tot)}">${money(st.tot)}</b></td></tr>`}).join('')}</tbody></table>`:'';
+}
+function renderJ(){renderAcc();renderStats();renderCal();renderList()}
+function resetForm(){const keepA=$('t-acct').value;$('tf').reset();$('t-acct').value=keepA;$('t-id').value='';$('t-date').value=selDay||TODAY;$('fTitle').textContent='บันทึกไม้ใหม่';$('tCancel').hidden=true}
 
 let pendingRm=null;
 document.addEventListener('click',e=>{
@@ -645,11 +668,21 @@ document.addEventListener('click',e=>{
  if(dy){selDay=selDay===dy.dataset.day?null:dy.dataset.day;if(!$('t-id').value)$('t-date').value=selDay||TODAY;renderCal();renderList();return}
  const ed=e.target.closest('[data-ed]');
  if(ed){const t=trades.find(x=>x.id==ed.dataset.ed);if(!t)return;
-  [['date','date'],['sym','sym'],['side','side'],['in','in'],['out','out'],['lot','lot'],['pl','pl'],['set','set'],['emo','emo'],['plan','plan'],['note','note']].forEach(([a,b])=>$('t-'+a).value=t[b]??'');
+  [['acct','acct'],['date','date'],['sym','sym'],['side','side'],['in','in'],['out','out'],['lot','lot'],['pl','pl'],['set','set'],['emo','emo'],['plan','plan'],['note','note']].forEach(([a,b])=>$('t-'+a).value=t[b]??'');
   $('t-id').value=t.id;$('fTitle').textContent='แก้ไขไม้';$('tCancel').hidden=false;$('tf').scrollIntoView({behavior:'smooth',block:'center'});return}
  const rm=e.target.closest('[data-rm]');
  if(rm){if(pendingRm===rm.dataset.rm){trades=trades.filter(x=>x.id!=rm.dataset.rm);saveT();pendingRm=null;renderJ()}else{pendingRm=rm.dataset.rm;rm.textContent='ยืนยันลบ?';rm.style.color='var(--dn)';setTimeout(()=>{if(pendingRm===rm.dataset.rm){pendingRm=null;rm.textContent='ลบ';rm.style.color=''}},3000)}return}
 });
+$('af').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const v=$('a-no').value.trim().replace(/\s+/g,'');
+ if(!/^[A-Za-z0-9-]{3,20}$/.test(v)){$('aMsg').textContent='ใส่เลขบัญชีเทรด 3-20 ตัว (ตัวเลข/ตัวอักษร)';$('aMsg').className='msg dn';return}
+ if(accts.includes(v)){$('aMsg').textContent='มีบัญชีนี้แล้ว';$('aMsg').className='msg dn';return}
+ if(accts.length>=5){$('aMsg').textContent='เพิ่มได้สูงสุด 5 บัญชี';$('aMsg').className='msg dn';return}
+ accts.push(v);$('a-no').value='';$('aMsg').textContent='เพิ่มบัญชี '+v+' แล้ว';$('aMsg').className='msg up';saveT();renderJ()},true);
+$('j-view').onchange=()=>{jView=$('j-view').value;selDay=null;renderJ()};
+let pendingArm=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-arm]');if(!b)return;const a=b.dataset.arm;
+ if(pendingArm===a){accts=accts.filter(x=>x!==a);pendingArm=null;saveT();renderJ();return}
+ pendingArm=a;b.textContent='ลบ?';b.style.color='var(--dn)';setTimeout(()=>{if(pendingArm===a){pendingArm=null;renderAcc()}},3000)});
 $('mPrev').onclick=()=>{cm.setMonth(cm.getMonth()-1);renderJ()};
 $('mNext').onclick=()=>{cm.setMonth(cm.getMonth()+1);renderJ()};
 $('mToday').onclick=()=>{cm=new Date();cm.setDate(1);selDay=null;renderJ()};
@@ -661,7 +694,7 @@ $('tf').addEventListener('submit',e=>{
  let pl=num('pl');
  if(!isFinite(pl))pl=autoPL(g('sym'),g('side'),num('in'),num('out'),num('lot'));
  if(!isFinite(pl)){$('tMsg').textContent='ใส่กำไร/ขาดทุน หรือใส่ราคาเข้า ราคาออก และล็อตให้ครบ';$('tMsg').className='msg dn';return}
- const t={id:+g('id')||Date.now(),date:g('date'),sym:g('sym').toUpperCase(),side:g('side'),in:g('in'),out:g('out'),lot:g('lot'),pl:Math.round(pl*100)/100,set:g('set'),emo:g('emo'),plan:g('plan'),note:g('note')};
+ const t={id:+g('id')||Date.now(),acct:g('acct'),date:g('date'),sym:g('sym').toUpperCase(),side:g('side'),in:g('in'),out:g('out'),lot:g('lot'),pl:Math.round(pl*100)/100,set:g('set'),emo:g('emo'),plan:g('plan'),note:g('note')};
  const ix=trades.findIndex(x=>x.id===t.id);if(ix>=0)trades[ix]=t;else trades.push(t);
  saveT();
  const d=new Date(t.date+'T00:00');cm=new Date(d.getFullYear(),d.getMonth(),1);
@@ -669,7 +702,7 @@ $('tf').addEventListener('submit',e=>{
  resetForm();renderJ();
 },true);
 
-const COLS=['date','sym','side','in','out','lot','pl','set','emo','plan','note'];
+const COLS=['acct','date','sym','side','in','out','lot','pl','set','emo','plan','note'];
 const csvCell=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 $('exp').onclick=()=>{
  const csv='﻿'+COLS.join(',')+'\n'+trades.map(t=>COLS.map(c=>csvCell(t[c])).join(',')).join('\n');
@@ -836,10 +869,11 @@ async function pullTrades(){
  if(!r.ok){pulled=false;if(r.kicked)kicked(r.error);return}
  const local=store.get('trades',[]);
  if(!r.trades.length&&local.length){trades=local;pushTrades()}else trades=r.trades;
- store.set('trades',trades);renderJ();
+ if(Array.isArray(r.accts)&&r.accts.length)accts=r.accts;else if(accts.length)pushTrades();
+ store.set('trades',trades);store.set('accts',accts);renderJ();
 }
 async function pushTrades(){
- const r=await api('journal',{method:'PUT',body:JSON.stringify({trades})});
+ const r=await api('journal',{method:'PUT',body:JSON.stringify({trades,accts})});
  if(!r.ok){$('tMsg').textContent='บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ: '+(r.error||'');$('tMsg').className='msg dn';if(r.kicked)kicked(r.error)}
 }
 function kicked(msg){ctoken='';store.set('ctoken','');store.set('ptoken','');pulled=false;stateReady=false;setMem(null);openMdl(msg||'ออกจากระบบแล้ว')}
