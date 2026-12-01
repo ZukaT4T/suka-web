@@ -340,13 +340,13 @@ body:not([data-v=chart]) #chips{display:none!important}
  <button class="mx" type="button" data-close aria-label="ปิด">×</button>
  <h2 id="mdlT">สมาชิกห้องกราฟ</h2>
  <p class="why" id="mWhy"></p>
- <form id="lf" class="lform"><h3>สมาชิก / นักเรียน: เข้าสู่ระบบด้วยรหัส</h3>
-  <label>รหัสสมาชิก หรือรหัส VIP<input id="l-code" placeholder="CHART-XXXX หรือ SUKA-XXXX" autocapitalize="characters" autocomplete="off" required></label>
+ <form id="lf" class="lform"><h3>ลูกค้าชำระเงิน (69/599 บาท): เข้าสู่ระบบด้วยรหัสสมาชิก</h3>
+  <label>รหัสสมาชิก (ระบบส่งให้อัตโนมัติทาง LINE หลังส่งสลิป)<input id="l-code" placeholder="CHART-XXXX หรือ SUKA-XXXX" autocapitalize="characters" autocomplete="off" required></label>
   <label>ชื่อเล่น (ไม่บังคับ)<input id="l-name" autocomplete="nickname"></label>
   <button class="pri" id="lBtn">เข้าสู่ระบบ</button><span class="msg" id="lMsg">ลืมรหัสสมาชิก พิมพ์ "ขอรหัสห้องกราฟ" ในแชต LINE @zuka</span></form>
-  <form id="lfib" class="lform"><h3>ลูกค้า IB โค้ชสุขา: เข้าสู่ระบบด้วยเลขบัญชีเทรด</h3>
-  <label>เลขบัญชีเทรด<input id="li-acct" placeholder="เช่น 12345678" inputmode="numeric" autocomplete="off" required></label>
-  <label>รหัสผ่านกราฟ (จากแอดมิน)<input id="li-pw" type="password" placeholder="รหัส 8 ตัวที่แอดมินส่งให้" autocapitalize="characters" autocomplete="off" required></label>
+  <form id="lfib" class="lform"><h3>ลูกค้า IB โค้ชสุขา: เข้าสู่ระบบด้วย User + Password จากแอดมิน</h3>
+  <label>User (เลขบัญชีเทรดที่แจ้งแอดมิน)<input id="li-acct" placeholder="เช่น 12345678" inputmode="numeric" autocomplete="off" required></label>
+  <label>Password (ที่ได้รับจากแอดมิน)<input id="li-pw" type="password" placeholder="รหัส 8 ตัวที่แอดมินส่งให้" autocapitalize="characters" autocomplete="off" required></label>
   <button class="pri" id="liBtn">เข้าสู่ระบบ</button><span class="msg" id="liMsg">รหัสผ่านนี้แอดมินออกให้ ไม่ใช่รหัสผ่านบัญชีเทรดของโบรก · ขอสิทธิ์พิมพ์ "กราฟวางแผนเทรด" ใน LINE @zuka</span></form>
  <div id="mAcc" hidden><div class="out" id="mAccIn"></div><div class="acts"><button class="btn" type="button" id="logout">ออกจากระบบ</button></div></div>
  <div class="plans">
