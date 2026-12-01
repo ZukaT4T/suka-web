@@ -144,6 +144,7 @@ export async function getChartSession(request, env) {
   if (s.ib) { // ลูกค้า IB เข้ากราฟวางแผนเทรดด้วยเลขบัญชีเทรด + รหัสผ่านที่แอดมินออกให้
     const acc = await env.SUKA_KV.get("ibacc:" + s.ib, "json");
     if (!acc || acc.revoked || acc.pv !== s.pv) return { s: null, revoked: true };
+    if (acc.session && acc.session !== token) return { s: null, kicked: true }; // เข้าสู่ระบบจากเครื่องอื่นแล้ว (ทีละ 1 เครื่อง)
     return { s: { ...s, token }, rec: null, access: { tier: 2, kind: "ib", expiresAt: 0 }, jkey: "i:" + s.ib, skey: "i:" + s.ib }; // ลูกค้า IB: บันทึกเทรด + กราฟวางแผนเทรด
   }
   let rec = null, access = { tier: 1 }, jkey = null;
@@ -157,6 +158,11 @@ export async function getChartSession(request, env) {
     access = chartAccess(rec); jkey = rec.jkey || s.code; // jkey: บันทึกเดิมที่เชื่อมไว้ (สมัครใหม่แล้วดึงประวัติเก่ามา)
   }
   if (s.uid) {
+    // ทีละ 1 เครื่อง: LINE นี้ หรือรหัสสมาชิกของ LINE นี้ ถูกเข้าสู่ระบบที่เครื่องอื่นแล้ว
+    const ls = await env.SUKA_KV.get("lsess:" + s.uid);
+    if (ls && ls !== token) return { s: null, kicked: true };
+    const cc = await env.SUKA_KV.get("chartuser:" + s.uid);
+    if (cc) { const crec = await env.SUKA_KV.get("code:" + cc, "json"); if (crec && crec.chartSession && crec.chartSession !== token) return { s: null, kicked: true }; }
     const ua = await uidAccess(s.uid, env);
     if (ua.tier > access.tier || !jkey) { access = ua; jkey = ua.jkey; }
   }

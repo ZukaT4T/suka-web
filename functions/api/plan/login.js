@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }) {
     return bad("เลขบัญชีเทรดหรือรหัสผ่านไม่ถูกต้อง · ยังไม่มีรหัสผ่าน ทักแอดมิน LINE @zuka");
   const token = randomToken();
   await env.SUKA_KV.put("csession:" + token, JSON.stringify({ ib: acct, pv: acc.pv, name: acc.name || acct, at: Date.now() }), { expirationTtl: 180 * 86400 });
-  acc.lastAt = Date.now(); acc.logins = (acc.logins || 0) + 1;
+  acc.lastAt = Date.now(); acc.logins = (acc.logins || 0) + 1; acc.session = token; // ใช้ได้ทีละ 1 เครื่อง
   await env.SUKA_KV.put("ibacc:" + acct, JSON.stringify(acc));
   await env.SUKA_KV.delete(rl);
   return json({ ok: true, token, name: acc.name || acct, broker: acc.broker });

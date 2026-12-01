@@ -27,6 +27,10 @@ export async function onRequestGet({ request, env }) {
     await env.SUKA_KV.put("cuser:" + uid, JSON.stringify({ ...old, name, pic, createdAt: old.createdAt || now, lastAt: now, logins: (old.logins || 0) + 1 }));
     const token = randomToken();
     await env.SUKA_KV.put("csession:" + token, JSON.stringify({ uid, name, pic, at: now }), { expirationTtl: 180 * 86400 });
+    // ใช้ได้ทีละ 1 เครื่อง: เข้าด้วย LINE ที่เครื่องใหม่ -> เครื่องเก่า (ทั้ง LINE และรหัสสมาชิกของบัญชีนี้) ออกจากระบบ
+    await env.SUKA_KV.put("lsess:" + uid, token);
+    const cc = await env.SUKA_KV.get("chartuser:" + uid);
+    if (cc) { const crec = await env.SUKA_KV.get("code:" + cc, "json"); if (crec) { crec.chartSession = token; await env.SUKA_KV.put("code:" + cc, JSON.stringify(crec)); } }
     return Response.redirect(BACK + "#lt=" + token, 302);
   } catch (e) {
     return fail("exception");
