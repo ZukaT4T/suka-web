@@ -29,10 +29,11 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(-
 .grp::-webkit-scrollbar{display:none}
 .grp button{border:0;background:none;border-radius:7px;padding:5px 9px;white-space:nowrap;min-height:32px;color:var(--mute)}
 .grp button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:500}
-select.sym[hidden]{display:none}select.symlbl{cursor:pointer;min-height:38px;padding:6px 8px;font-size:14px}.pgate{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}.pgate[hidden]{display:none}
+select.sym[hidden]{display:none}select.symlbl{cursor:pointer;min-height:38px;padding:6px 8px;font-size:14px}.pgate{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}.pgate .pgc{margin:auto 0}.pgate[hidden]{display:none}
 .pgc{background:#fff;border:1px solid var(--line);border-radius:18px;max-width:440px;width:100%;padding:26px 24px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.06)}
 .pglogo svg{width:44px;height:44px}.pgc h1{font-size:22px;margin:8px 0 4px}.pgsub{color:var(--mute);margin:0 0 16px;font-size:14px}
 .pgnote{background:#eef4ff;border:1px solid #c9d8ff;color:#1e3a8a;border-radius:10px;padding:9px 12px;font-size:13px;margin:-6px 0 14px;line-height:1.5}
+.pgh{font-weight:600;font-size:14px;color:var(--ink)}.pgalt{font-size:12.5px;color:var(--mute);margin:0}.pgalt a{color:var(--acc)}.pgor{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12.5px;margin:14px 0 8px}.pgor:before,.pgor:after{content:"";flex:1;height:1px;background:var(--line)}
 .pgf{display:flex;flex-direction:column;gap:10px;text-align:left}.pgf label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
 .pgf input{border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;color:var(--ink);background:var(--soft)}
 .pgbtn{border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;padding:12px;font-size:16px;cursor:pointer}.pgbtn:disabled{opacity:.6}
@@ -159,8 +160,16 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 <div class="pgate" id="pgate" hidden><div class="pgc">
  <div class="pglogo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <h1>กราฟสำหรับวางแผนเทรด</h1>
- <p class="pgsub">สิทธิ์พิเศษเฉพาะลูกค้าที่ต่อ IB สายงานสุขา (HFM / Exness)</p>
+ <p class="pgsub">สำหรับ <b>สมาชิก 69 บาท/เดือน หรือ 599 บาท/ปี</b> และ<b>ลูกค้าที่ต่อ IB สายงานสุขา</b> (HFM / Exness)</p>
  <div class="pgnote">📌 ใช้เครื่องมือได้เฉพาะสินทรัพย์ <b>ทองคำ XAUUSD</b> · แท่งเทียน <b>H4 ตามเวลา HFM และ Exness</b> เท่านั้น</div>
+ <form id="pmf" class="pgf" autocomplete="off">
+  <div class="pgh">สมาชิก 69 / 599 บาท</div>
+  <label>รหัสสมาชิก<input id="pm-code" placeholder="CHART-XXXX" autocapitalize="characters" required></label>
+  <button class="pgbtn" id="pmBtn">เข้าสู่ระบบสมาชิก</button>
+  <p class="pgmsg" id="pmMsg"></p>
+  <p class="pgalt">สมัครด้วย LINE? <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> แล้วกลับมาหน้านี้ · ยังไม่เป็นสมาชิก <a href="/chart/#journal">ดูแพ็กเกจ</a></p>
+ </form>
+ <div class="pgor"><span>หรือ ลูกค้า IB</span></div>
  <form id="pgf" class="pgf" autocomplete="off">
   <label>เลขบัญชีเทรด<input id="pg-acct" placeholder="เช่น 12345678" autocapitalize="characters" required></label>
   <label>รหัสผ่านกราฟ (จากแอดมิน)<input id="pg-pw" type="password" placeholder="รหัส 8 ตัวที่แอดมินส่งให้" autocapitalize="characters" required></label>
@@ -689,7 +698,7 @@ $('tfs').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!
 $('emas').addEventListener('click',e=>{if(e.target.closest('[data-sto]')){stoOn=!stoOn;store.set(PK('d_sto'),stoOn);renderTF();setSto();saveState();return}const b=e.target.closest('[data-ema]');if(!b)return;const n=+b.dataset.ema;emaOn=emaOn.includes(n)?emaOn.filter(x=>x!==n):emaOn.concat(n);store.set(PK('d_ema'),emaOn);renderTF();setEmas();saveState()});
 
 // ---------- saving (บัญชีห้องกราฟ ถ้าเข้าสู่ระบบแล้ว ไม่งั้นเก็บในเครื่อง) ----------
-let ctoken=store.get('ptoken',''); // token ลูกค้า IB (แยกจากห้องกราฟ)
+let ctoken=store.get('ptoken','')||store.get('ctoken','') // ลูกค้า IB (ptoken) หรือสมาชิกที่เข้าสู่ระบบจากห้องกราฟ (ctoken); // token ลูกค้า IB (แยกจากห้องกราฟ)
 let authed=false;
 function api(path,opt={}){return fetch('/api/chart/'+path,{...opt,headers:{'content-type':'application/json',...(ctoken?{authorization:'Bearer '+ctoken}:{})}}).then(r=>r.json()).catch(()=>({ok:false}))}
 let saveT=null,saveSym=null;
@@ -734,21 +743,28 @@ addEventListener('storage',e=>{if(!e.key||!e.key.startsWith('hk_'))return;const 
  else if(k==='d_style'){lastStyle=v||{}}
  else if(k==='d_favs'&&Array.isArray(v)){favs=v;renderRail();placeFav()}});
 function showGate(msg){if(EMB){document.body.innerHTML='<p style="padding:20px;text-align:center;color:#5d6878">กรุณาเข้าสู่ระบบที่หน้าหลัก</p>';return}
- $('pgate').hidden=false;if(msg)$('pgMsg').textContent=msg;setTimeout(()=>$('pg-acct').focus(),50)}
+ $('pgate').hidden=false;if(msg)$('pmMsg').textContent=msg;setTimeout(()=>$('pm-code').focus(),50)}
 $('pgf').addEventListener('submit',async e=>{e.preventDefault();$('pgBtn').disabled=true;$('pgMsg').textContent='';
  const r=await fetch('/api/plan/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({acct:$('pg-acct').value,password:$('pg-pw').value})}).then(x=>x.json()).catch(()=>({ok:false,error:'เชื่อมต่อไม่ได้ ลองใหม่'}));
  $('pgBtn').disabled=false;if(!r.ok){$('pgMsg').textContent=r.error||'เข้าสู่ระบบไม่สำเร็จ';return}
  store.set('ptoken',r.token);if(r.broker==='hfm'||r.broker==='exn')store.set('d_brk',r.broker);location.reload()});
+$('pmf').addEventListener('submit',async e=>{e.preventDefault();$('pmBtn').disabled=true;$('pmMsg').textContent='';
+ const r=await fetch('/api/chart/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:$('pm-code').value})}).then(x=>x.json()).catch(()=>({ok:false,error:'เชื่อมต่อไม่ได้ ลองใหม่'}));
+ $('pmBtn').disabled=false;if(!r.ok){$('pmMsg').textContent=r.error||'เข้าสู่ระบบไม่สำเร็จ';return}
+ if(!(r.tier>=2)){$('pmMsg').textContent='รหัสนี้ยังไม่ใช่สมาชิก 69/599 บาท (หรือหมดอายุแล้ว)';return}
+ store.set('ctoken',r.token);store.set('ptoken','');location.reload()});
 $('pgReb').addEventListener('click',()=>{$('rebm').hidden=false});
-$('logout').addEventListener('click',async()=>{try{await api('me',{method:'DELETE'})}catch(_){}store.set('ptoken','');location.reload()});
+$('logout').addEventListener('click',async()=>{try{await api('me',{method:'DELETE'})}catch(_){}if(store.get('ptoken',''))store.set('ptoken','');else store.set('ctoken','');location.reload()});
 async function init(){
  if(EMB){const t=document.createElement('span');t.className='pn';t.textContent='จอ '+PANE;$('tfs').before(t)}
  renderLays();
  renderRail();renderTF();foot();
  requestAnimationFrame(placeFav);addEventListener('resize',placeFav);
- // เฉพาะลูกค้า IB: ยังไม่เข้าสู่ระบบ -> หน้าล็อกอิน (ไม่โหลดราคา)
+ // เฉพาะสมาชิก 69/599 และลูกค้า IB: ยังไม่เข้าสู่ระบบ -> หน้าล็อกอิน (ไม่โหลดราคา)
  if(!ctoken){showGate();return}
- {const m=await api('me');if(!m.ok){ctoken='';store.set('ptoken','');showGate('กรุณาเข้าสู่ระบบอีกครั้ง (รหัสผ่านถูกเปลี่ยน หรือสิทธิ์ถูกยกเลิก)');return}}
+ {const m=await api('me');const isP=!!store.get('ptoken','');
+  if(!m.ok){ctoken='';if(isP)store.set('ptoken','');showGate(isP?'กรุณาเข้าสู่ระบบอีกครั้ง (รหัสผ่านถูกเปลี่ยน หรือสิทธิ์ถูกยกเลิก)':'');return}
+  if(!m.plan){ctoken='';showGate(m.expired?'สมาชิกหมดอายุแล้ว ต่ออายุ 69/599 บาทเพื่อใช้กราฟวางแผนเทรดต่อ':'บัญชีที่เข้าสู่ระบบอยู่ยังไม่มีสิทธิ์ใช้กราฟนี้ (ใช้ได้เฉพาะสมาชิก 69/599 บาท และลูกค้า IB)');return}}
  $('logout').hidden=false;
  if(ctoken){const m=await api('me');authed=!!m.ok;$('who').textContent=authed?('● '+(m.name||'')):'';$('who').className='who'+(authed?' on':'');
   if(authed){const g=await api('state');const d=g.ok&&g.state&&g.state.draw;

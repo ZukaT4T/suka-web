@@ -27,6 +27,7 @@ export async function onRequest({ request, env }) {
   const r = await getChartSession(request, env);
   if (r.kicked) return json({ ok: false, kicked: true, error: "เข้าสู่ระบบจากเครื่องอื่นแล้ว" }, 401);
   if (!r.s) return bad("ไม่ได้เข้าสู่ระบบ", 401);
+  if (!r.s.ib && r.access.tier < 2) return bad("กราฟสำหรับวางแผนเทรดใช้ได้เฉพาะสมาชิก 69/599 บาท และลูกค้า IB", 403);
   if (request.method === "GET") {
     const sym = new URL(request.url).searchParams.get("sym") || "";
     if (!SYM.test(sym)) return bad("สินทรัพย์ไม่ถูกต้อง");

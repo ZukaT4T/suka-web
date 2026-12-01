@@ -96,7 +96,7 @@ export async function sessionFromToken(token, env) {
 
 // ---- ห้องกราฟ (สมาชิก) ----
 // รหัสห้องกราฟ: code:CHART-XXXX = { kind:"chart", tier:2, expiresAt, ... }  (99 บาท/30 วัน = บันทึกการเทรด; tier >= 2 = สมาชิก)
-// รหัสคอร์ส (ไม่มี kind) = นักเรียน ได้สิทธิ์สมาชิกฟรี ไม่หมดอายุ
+// รหัสคอร์ส (ไม่มี kind) = นักเรียน: ห้องกราฟฟรี (tier 1) · บันทึกเทรดต้องสมัครสมาชิก
 // เซสชันห้องกราฟแยกจากห้องเรียน: csession:<token> และ rec.chartSession (เข้าได้ทีละ 1 เครื่อง)
 export const CHART_DAYS = 30;
 export const CHART_PLANS = { 69: { tier: 2, days: 30, name: "สมาชิกห้องกราฟ 1 เดือน" }, 599: { tier: 2, days: 365, name: "สมาชิกห้องกราฟ 1 ปี" }, 99: { tier: 2, days: 30, name: "สมาชิกห้องกราฟ 1 เดือน" } }; // 99 = ราคาเดิม (ยังรับไว้) // จอไม่ล็อก — สมาชิก = บันทึกการเทรด + ปฏิทินเทรด
@@ -104,10 +104,10 @@ export function chartAccess(rec, now = Date.now()) {
   if (!rec || rec.revoked) return { tier: 1, why: "revoked" };
   if (rec.kind === "chart") {
     if (!rec.expiresAt || rec.expiresAt < now) return { tier: 1, why: "expired", expiresAt: rec.expiresAt || 0, kind: "chart" };
-    if (rec.student) return { tier: 2, expiresAt: 0, kind: "student" }; // รหัสนักเรียนไพรเวทที่แอดมินออก (ไม่หมดอายุ)
+    if (rec.student) return { tier: 1, expiresAt: 0, kind: "student" }; // รหัสนักเรียนไพรเวท: ใช้ฟรีเฉพาะห้องกราฟ (ยกเลิกบันทึกเทรดฟรีสำหรับนักเรียน 1 ธ.ค. 2026)
     return { tier: rec.tier === 4 ? 4 : 2, expiresAt: rec.expiresAt, kind: "chart" };
   }
-  return { tier: 2, expiresAt: 0, kind: "student" };
+  return { tier: 1, expiresAt: 0, kind: "student" }; // รหัสนักเรียน (SUKA-): ไม่มีบันทึกเทรดฟรีแล้ว ต้องสมัครสมาชิก 69/599
 }
 // ต่ออายุ: นับต่อจากวันหมดอายุเดิมถ้ายังไม่หมด, ไม่งั้นนับจากวันนี้; ระดับ = แพ็กที่จ่ายล่าสุด
 export function extendChart(rec, tier, days = CHART_DAYS, now = Date.now()) {
@@ -115,25 +115,21 @@ export function extendChart(rec, tier, days = CHART_DAYS, now = Date.now()) {
   rec.kind = "chart"; rec.tier = tier; rec.expiresAt = base + days * 86400000;
   return rec;
 }
-// สิทธิ์จากบัญชี LINE: รหัสห้องกราฟที่บอทออกให้บัญชีนี้ (chartuser:<uid>), นักเรียนไพรเวท (privuser:<uid>) หรือรหัสคอร์ส 1,490 ของบัญชีนี้ (user:<uid>) = สมาชิก
+// สิทธิ์จากบัญชี LINE: รหัสสมาชิกห้องกราฟที่บอทออกให้บัญชีนี้ (chartuser:<uid>) เท่านั้น = สมาชิก
 export async function uidAccess(uid, env) {
   let best = { tier: 1 }, jkey = "u:" + uid;
   const cc = await env.SUKA_KV.get("chartuser:" + uid);
   if (cc) {
     const crec = await env.SUKA_KV.get("code:" + cc, "json");
+    // นักเรียนที่เคยใช้บันทึกเทรดฟรีผ่าน LINE (บันทึกอยู่ที่ u:<uid>) แล้วมาสมัครสมาชิกด้วย LINE เดิม -> ผูกบันทึกเดิมให้อัตโนมัติ
+    if (crec && !crec.jkey && !(await env.SUKA_KV.get("cjournal:" + cc)) && (await env.SUKA_KV.get("cjournal:u:" + uid))) {
+      crec.jkey = "u:" + uid; await env.SUKA_KV.put("code:" + cc, JSON.stringify(crec));
+    }
     jkey = (crec && crec.jkey) || cc;
     const a = chartAccess(crec);
     if (a.tier > best.tier) best = a; else if (a.why === "expired") best = { ...best, why: "expired", expiresAt: a.expiresAt };
   }
-  if (best.tier < 2 && (await env.SUKA_KV.get("privuser:" + uid))) best = { tier: 2, expiresAt: 0, kind: "student" }; // นักเรียนไพรเวท
-  if (best.tier < 2 && (await env.SUKA_KV.get("ibuser:" + uid))) best = { tier: 2, expiresAt: 0, kind: "ib" }; // ลูกค้า IB สายงานสุขา (แอดมินอนุมัติแล้ว)
-  if (best.tier < 2) {
-    const codes = (await env.SUKA_KV.get("user:" + uid, "json")) || [];
-    for (const c of codes) {
-      const rec = await env.SUKA_KV.get("code:" + c, "json");
-      if (rec && !rec.revoked && rec.kind !== "chart") { best = { tier: 2, expiresAt: 0, kind: "student" }; break; }
-    }
-  }
+  // 1 ธ.ค. 2026: นักเรียน (ไพรเวท/คอร์ส) และลูกค้า IB ไม่ได้บันทึกเทรดฟรีแล้ว · สิทธิ์ tier 2 มาจากสมาชิก 69/599 เท่านั้น
   return { ...best, jkey };
 }
 // เซสชันห้องกราฟ: csession:<token> = { code?, uid?, name, pic? }
