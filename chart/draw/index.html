@@ -238,7 +238,7 @@ const TZ=7*3600; // แสดงเวลาไทย
 const SYMS=[
  {s:'XAUUSDT',d:'XAUUSD',n:'ทองคำ · XAUUSD',m:'f',dp:2}
 ];
-const TFS=[['1m','M1',60],['5m','M5',300],['15m','M15',900],['1h','H1',3600],['4h','H4',14400],['1d','D1',86400],['1w','W1',604800]];
+const TFS=[['1m','M1',60],['5m','M5',300],['15m','M15',900],['30m','M30',1800],['1h','H1',3600],['4h','H4',14400],['1d','D1',86400],['1w','W1',604800],['1M','MN',2592000]];
 const EMAS=[[20,'#f59e0b'],[50,'#2962ff'],[200,'#9333ea']];
 const REST={f:'https://fapi.binance.com/fapi/v1/klines',s:'https://data-api.binance.vision/api/v3/klines'};
 const WSS={f:'wss://fstream.binance.com/market/ws/',s:'wss://data-stream.binance.vision/ws/'}; // Binance ย้ายสตรีมราคา Futures ไป /market/ws/ (ที่อยู่เดิมต่อได้แต่ไม่ส่งราคา)
@@ -307,13 +307,17 @@ function closedNY(u){const n=ny(u);return n.h===17||(n.dow==='Fri'&&n.h>=17)||n.
 // เวลาแท่งตามโบรก: hfm = ปิดวัน 17:00 นิวยอร์ก (เหมือน OANDA, H4 เริ่ม 01/05/09/13/17/21 น. หน้าหนาว)
 //                   exn = เวลาเซิร์ฟเวอร์ GMT (H4 ปิด 03/07/11/15/19/23 น., D1/W1 เริ่ม 07:00 น.)
 let brk=store.get('d_brk',store.get('d_h4','')==='th7'?'exn':'hfm');
-function bucketNY(u,span){if(brk==='exn'){if(span===604800)return Math.floor((u-345600)/604800)*604800+345600;return Math.floor(u/span)*span}
+// แท่งเดือน: hfm = วันเทรดเริ่ม 17:00 NY (เท่ากับ 00:00 เวลาโบรก) จึงเลื่อน 7 ชม. ก่อนดูว่าเป็นเดือนไหน, exn = ตามเวลา GMT
+function monthStart(u){if(brk==='exn'){const d=new Date(u*1000);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/1000}
+ const n=ny(u),d=new Date((u+n.off+25200)*1000),loc=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/1000-25200;return loc-ny(loc+18000).off}
+function monthNext(st){const d=new Date((st+86400*3)*1000);return monthStart(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)/1000+86400*2)}
+function bucketNY(u,span){if(span==='M')return monthStart(u);if(brk==='exn'){if(span===604800)return Math.floor((u-345600)/604800)*604800+345600;return Math.floor(u/span)*span}
  const n=ny(u),loc=u+n.off;
  if(span===604800){const a=Math.floor((loc-147600)/604800)*604800+147600;return a+172800-n.off} // สัปดาห์ OANDA: ศุกร์ 17:00 NY ถึงศุกร์ถัดไป (ป้ายเวลา = อาทิตย์ 17:00 NY)
  const anc=Math.floor((loc-61200)/86400)*86400+61200;return anc+Math.floor((loc-anc)/span)*span-n.off}
 const isOanda=()=>SYMS[symI].m==='f';
-const aggMode=()=>isOanda()&&(tf[0]==='4h'||tf[0]==='1d'||tf[0]==='1w');
-const spanOf=()=>tf[0]==='4h'?14400:tf[0]==='1w'?604800:86400;
+const aggMode=()=>isOanda()&&(tf[0]==='4h'||tf[0]==='1d'||tf[0]==='1w'||tf[0]==='1M');
+const spanOf=()=>tf[0]==='4h'?14400:tf[0]==='1w'?604800:tf[0]==='1M'?'M':86400;
 function oFilter(a){return isOanda()?a.filter(b=>!closedNY(b.time-TZ)):a}
 function agg(hrs){const out=[],span=spanOf();let cur=null;
  for(const h of hrs){const t=bucketNY(h.time-TZ,span)+TZ;
@@ -333,7 +337,7 @@ async function rawK(interval,end){
 async function fetchK(end){
  if(!aggMode())return oFilter(await rawK(tf[0],end));
  // ดึงหลายหน้าพร้อมกัน (หน้าละ 1,500 ชม.)
- const pages=tf[0]==='1w'?8:tf[0]==='1d'?5:3,e0=end||Date.now(),H=1500*3600000;
+ const pages=tf[0]==='1M'?10:tf[0]==='1w'?8:tf[0]==='1d'?5:3,e0=end||Date.now(),H=1500*3600000;
  const res=await Promise.all(Array.from({length:pages},(_,i)=>rawK('1h',e0-i*H)));
  const m=new Map();for(const k of res)for(const b of k)m.set(b.time,b);
  return oFilter([...m.values()].sort((a,b)=>a.time-b.time));
@@ -529,8 +533,8 @@ function nameTag(t,x,y,c,align){ctx.font='600 13px "IBM Plex Sans Thai","Inter T
 function label(t,x,y,c,align){ctx.font='12px "Inter Tight","IBM Plex Sans Thai",sans-serif';ctx.textAlign=align;const w=ctx.measureText(t).width;
  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(align==='right'?x-w-2:x-2,y-11,w+4,14);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign='left'}
 // เวลานับถอยหลังจนแท่งปัจจุบันปิด (ใต้ป้ายราคาล่าสุด)
-const TFSEC={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
-function barEnd(b){const st=b.time-TZ;if(aggMode()&&tf[0]==='1w')return st+5*86400;return st+TFSEC[tf[0]]}
+const TFSEC={'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400,'1w':604800,'1M':2592000};
+function barEnd(b){const st=b.time-TZ;if(aggMode()&&tf[0]==='1w')return st+5*86400;if(tf[0]==='1M')return aggMode()?monthNext(st):Date.UTC(new Date(st*1000).getUTCFullYear(),new Date(st*1000).getUTCMonth()+1,1)/1000;return st+TFSEC[tf[0]]}
 function fmtCd(r){const d=Math.floor(r/86400),h=Math.floor(r%86400/3600),m=Math.floor(r%3600/60),x=Math.floor(r%60),p=n=>String(n).padStart(2,'0');
  return (d?d+'ว ':'')+(d||h?p(h)+':':'')+p(m)+':'+p(x)}
 let cdTxt='',cdTop=-1;
