@@ -110,7 +110,11 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 .txtin button{border:0;background:var(--acc);color:#fff;border-radius:6px;padding:4px 10px}
 .status{position:absolute;z-index:4;left:10px;top:8px;font-size:13px;color:var(--mute);background:rgba(255,255,255,.85);border-radius:6px;padding:2px 8px;pointer-events:none}
 .legend b{color:var(--ink)}
-.foot{font-size:12px;color:var(--mute);padding:5px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.foot{font-size:12px;color:var(--mute);padding:5px 0;background:var(--panel);border-top:1px solid var(--line);overflow:hidden;white-space:nowrap;line-height:1.5}
+.ftt{display:inline-flex;padding-left:12px}.ftt>span{flex:none;padding-right:60px}.ftt>span+span{display:none}
+.foot.run .ftt{animation:ftm 38s linear infinite}.foot.run .ftt>span+span{display:inline}.foot.run:hover .ftt{animation-play-state:paused}
+@keyframes ftm{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.foot.run .ftt{animation:none}.foot.run .ftt>span+span{display:none}.foot{text-overflow:ellipsis}}
 .foot a{color:var(--acc)}
 .confirm{position:fixed;inset:0;background:rgba(19,23,34,.4);display:grid;place-items:center;z-index:20}
 .confirm[hidden]{display:none}
@@ -781,8 +785,12 @@ let stT=null;
 function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};const od=st.draw||{};st.draw={sym:SYMS[symI].s,tf:EMB?od.tf:tf[0],ema:EMB?od.ema:emaOn,sto:EMB?od.sto:stoOn,layout:EMB?od.layout:layout,brk,magnet,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
 function foot(s){
  const base=authed?'<span style="color:var(--up)">●</span> เส้นทั้งหมดบันทึกในบัญชีอัตโนมัติ เปิดเครื่องไหนก็อยู่':'<span style="color:var(--gold)">●</span> ยังไม่ได้เข้าสู่ระบบ: เส้นจำไว้ในเครื่องนี้เท่านั้น · <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> เพื่อบันทึกทุกเครื่อง';
- $('foot').innerHTML=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก ราคาอ้างอิงสัญญา XAUUSDT (Binance) ใกล้เคียงแต่อาจต่างจากราคาในโบรกเล็กน้อย';
+ const t=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก ราคาอ้างอิงสัญญา XAUUSDT (Binance) ใกล้เคียงแต่อาจต่างจากราคาในโบรกเล็กน้อย';
+ // แถบล่างบรรทัดเดียว: ถ้ายาวเกินจอให้ข้อความวิ่ง กราฟจะได้สูงขึ้น
+ $('foot').innerHTML=`<div class="ftt"><span>${t}</span><span aria-hidden="true">${t.replace(/<a /g,'<a tabindex="-1" ')}</span></div>`;footRun();
 }
+function footRun(){const f=$('foot'),sp=f.querySelector('.ftt>span');if(sp)f.classList.toggle('run',sp.offsetWidth>f.clientWidth)}
+addEventListener('resize',()=>{clearTimeout(footRun.t);footRun.t=setTimeout(footRun,200)});
 // ---------- หลายจอ (2 / 4 จอ): แต่ละจอเป็นหน้าเดียวกันแบบฝัง ใช้เส้นชุดเดียวกัน ----------
 let layout=EMB?1:store.get('d_layout',1);
 const LAYIC={1:'<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>',2:'<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v16" stroke="currentColor" stroke-width="2"/>',4:'<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v16M3 12h18" stroke="currentColor" stroke-width="2"/>'};
