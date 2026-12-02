@@ -19,6 +19,7 @@ function clean(it) {
   if (["l", "c", "r"].includes(it.nh)) out.nh = it.nh;
   if (["t", "m", "b"].includes(it.nv)) out.nv = it.nv;
   if (it.type === "text") out.text = String(it.text || "").slice(0, 80);
+  if (it.type === "rect") { const fo = num(it.fo); if (fo !== null && fo >= 0 && fo <= 0.8) out.fo = Math.round(fo * 100) / 100; } // ความเข้มพื้นกล่อง
   if (it.type === "text") { // ขนาด 10-44, ความเข้ม 10-100%, อยู่หลังกราฟ
     const fs = Math.round(num(it.fs)); if (fs >= 10 && fs <= 44) out.fs = fs;
     const op = num(it.op); if (op !== null && op >= 0.1 && op < 1) out.op = Math.round(op * 100) / 100;

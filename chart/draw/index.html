@@ -461,7 +461,7 @@ const DEFCOL={prange:'#2962ff',path:'#131722',hline:'#1e40af',trend:'#131722',ra
 // สี/ความหนาล่าสุดที่เลือก จำไว้เป็นค่าเริ่มต้นของเครื่องมือนั้น
 let lastStyle=store.get('d_style',{});
 function txtFs(it){return it.fs||[0,13,15,19][it.w||1]} // ขนาดตัวอักษร 10-44 (ของเก่าใช้ความหนา 3 ระดับ)
-function newStyle(type){const st=lastStyle[type]||{};return{color:st.color||DEFCOL[type],w:st.w||1,...(st.ls&&st.ls!=='s'?{ls:st.ls}:{}),...(type==='text'?{fs:st.fs||15,...(st.op&&st.op<1?{op:st.op}:{}),...(st.z==='b'?{z:'b'}:{})}:{})}}
+function newStyle(type){const st=lastStyle[type]||{};return{color:st.color||DEFCOL[type],w:st.w||1,...(st.ls&&st.ls!=='s'?{ls:st.ls}:{}),...(type==='text'?{fs:st.fs||15,...(st.op&&st.op<1?{op:st.op}:{}),...(st.z==='b'?{z:'b'}:{})}:{}),...(type==='rect'&&st.fo!=null?{fo:st.fo}:{})}}
 let items=[],tool='cursor',pending=null,sel=null,drag=null,hover=null,undo=[];
 
 function snap(){undo.push(JSON.stringify(items));if(undo.length>50)undo.shift()}
@@ -485,7 +485,7 @@ function drawItem(it,W,H,isSel,preview){
  else if(it.type==='trend'){if(!A||!B)return;
   ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();handles.push(A,B)}
  else if(it.type==='rect'){if(!A||!B)return;const x=Math.min(A.x,B.x),y=Math.min(A.y,B.y),w=Math.abs(B.x-A.x),h=Math.abs(B.y-A.y);
-  ctx.fillStyle=rgba(c,.14);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle=rgba(c,it.fo!=null?it.fo:.14);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
   if(isSel)handles.push(A,B,{x:A.x,y:B.y},{x:B.x,y:A.y})}
  else if(it.type==='fib'){if(!A||!B)return;const x1=Math.min(A.x,B.x),x2=Math.max(A.x,B.x,x1+40);
   ctx.save();ctx.setLineDash([4,4]);ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();ctx.restore();
@@ -651,11 +651,14 @@ function txtCtl(it){const fs=txtFs(it),op=Math.round((it.op||1)*100);
  return `<span class="tctl"><label>ขนาด <b id="tfsv">${fs}</b><input type="range" min="10" max="44" step="1" value="${fs}" data-tfs aria-label="ขนาดตัวอักษร"></label>`+
   `<label>ความเข้ม <b id="topv">${op}%</b><input type="range" min="10" max="100" step="5" value="${op}" data-top aria-label="ความเข้มจางของตัวอักษร"></label>`+
   `<span class="wg"><button type="button" class="wb tz${it.z!=='b'?' on':''}" data-z="f">หน้ากราฟ</button><button type="button" class="wb tz${it.z==='b'?' on':''}" data-z="b">หลังกราฟ</button></span></span>`}
+// กล่องโซน: ความเข้มของสีพื้น 0-80% (ค่าเดิม 14%)
+function rectCtl(it){const v=Math.round((it.fo!=null?it.fo:.14)*100);
+ return `<span class="tctl"><label>ความเข้มพื้น <b id="tfov">${v}%</b><input type="range" min="0" max="80" step="2" value="${v}" data-tfo aria-label="ความเข้มจางของสีพื้นกล่อง"></label></span>`}
 function showSel(){
  const it=items.find(i=>i.id===sel),b=$('selbar');
  if(!it){b.hidden=true;return}
  b.hidden=false;
- b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||'s')===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:`<button type="button" class="nmb" data-etxt>✎ แก้ข้อความ</button><button type="button" class="nmb${it.pin?' on':''}" data-pin title="ปักหมุดไว้กับจอ เลื่อนกราฟแล้วข้อความไม่เลื่อนตาม">📌 ${it.pin?'เลิกปักหมุด':'ปักหมุด'}</button><button type="button" class="nmb" data-copy title="ทำสำเนาข้อความนี้">⧉ คัดลอก</button>`)+`<button type="button" class="del" data-del>ลบ</button>`;
+ b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||'s')===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type==='rect'?rectCtl(it):'')+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:`<button type="button" class="nmb" data-etxt>✎ แก้ข้อความ</button><button type="button" class="nmb${it.pin?' on':''}" data-pin title="ปักหมุดไว้กับจอ เลื่อนกราฟแล้วข้อความไม่เลื่อนตาม">📌 ${it.pin?'เลิกปักหมุด':'ปักหมุด'}</button><button type="button" class="nmb" data-copy title="ทำสำเนาข้อความนี้">⧉ คัดลอก</button>`)+`<button type="button" class="del" data-del>ลบ</button>`;
 }
 $('selbar').addEventListener('click',e=>{
  const it=items.find(i=>i.id===sel);if(!it)return;
@@ -677,11 +680,13 @@ $('selbar').addEventListener('click',e=>{
  if(e.target.closest('[data-del]'))delSel();
 });
 let tSnap=false;
-$('selbar').addEventListener('input',e=>{const it=items.find(i=>i.id===sel);if(!it||it.type!=='text')return;
+$('selbar').addEventListener('input',e=>{const it=items.find(i=>i.id===sel);if(!it)return;
+ if(e.target.matches('[data-tfo]')){if(!tSnap){snap();tSnap=true}const v=+e.target.value;if(v===14)delete it.fo;else it.fo=v/100;$('tfov').textContent=v+'%';return}
+ if(it.type!=='text')return;
  if(!tSnap){snap();tSnap=true}
  if(e.target.matches('[data-tfs]')){it.fs=+e.target.value;$('tfsv').textContent=it.fs}
  if(e.target.matches('[data-top]')){const v=+e.target.value;if(v>=100)delete it.op;else it.op=v/100;$('topv').textContent=v+'%'}});
-$('selbar').addEventListener('change',e=>{const it=items.find(i=>i.id===sel);if(!it||!e.target.matches('[data-tfs],[data-top]'))return;tSnap=false;rememberStyle(it);save()});
+$('selbar').addEventListener('change',e=>{const it=items.find(i=>i.id===sel);if(!it||!e.target.matches('[data-tfs],[data-top],[data-tfo]'))return;tSnap=false;rememberStyle(it);save()});
 function editName(it){const b=$('selbar');
  const pos=(k,opts)=>opts.map(([v,n])=>`<button type="button" class="nps${(it[k]||(k==='nh'?'c':'t'))===v?' on':''}" data-np="${k}:${v}">${n}</button>`).join('');
  b.innerHTML=`<form class="nmf" id="nmf"><input id="nmv" maxlength="40" placeholder="ชื่อเส้น เช่น แนวต้าน H4" value="${esc(it.name||'')}" autocomplete="off"><button type="submit">บันทึก</button>${it.name?'<button type="button" data-clr>ลบชื่อ</button>':''}`+
@@ -692,7 +697,7 @@ function editName(it){const b=$('selbar');
  f.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-clr]'))return done('');
   const np=e.target.closest('[data-np]');if(np){const [k,v]=np.dataset.np.split(':');snap();it[k]=v;save();f.querySelectorAll(`[data-np^="${k}:"]`).forEach(x=>x.classList.toggle('on',x===np));inp.focus()}});
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')showSel()})}
-function rememberStyle(it){lastStyle[it.type]={color:it.color,w:it.w||1,ls:it.ls||'s',...(it.type==='text'?{fs:it.fs,op:it.op||1,z:it.z||'f'}:{})};store.set('d_style',lastStyle)}
+function rememberStyle(it){lastStyle[it.type]={color:it.color,w:it.w||1,ls:it.ls||'s',...(it.type==='text'?{fs:it.fs,op:it.op||1,z:it.z||'f'}:{}),...(it.type==='rect'&&it.fo!=null?{fo:it.fo}:{})};store.set('d_style',lastStyle)}
 function delSel(){if(!sel)return;snap();items=items.filter(i=>i.id!==sel);sel=null;showSel();save()}
 
 // tools rail + favourites
