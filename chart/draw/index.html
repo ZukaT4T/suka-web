@@ -67,7 +67,7 @@ main{flex:1;display:flex;min-height:0}
 @media(max-width:820px){#grid.g2,#grid.g4{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#grid.g4 iframe:nth-child(n+3){display:none}}
 #tfs[hidden],#emas[hidden]{display:none!important}
 body.emb header{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.emb header::-webkit-scrollbar{display:none}body.emb .grp{flex-shrink:0}
-@media(max-width:820px){body.multi .foot{display:none}}
+
 #lays button{display:grid;place-items:center;padding:5px 7px}#lays svg{width:18px;height:18px}
 body.emb header{padding:4px 6px;gap:4px}body.emb .logo,body.emb #brk,body.emb .rebbtn,body.emb #lays,body.emb .who,body.emb .lnk,body.emb .sp,body.emb .foot,body.emb .favbar{display:none!important}
 body.emb .grp button{padding:3px 7px;min-height:28px;font-size:13px}body.emb .pn{white-space:nowrap;flex-shrink:0;font-size:12px;color:var(--mute);padding:0 4px;font-weight:600}
@@ -112,7 +112,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 .legend b{color:var(--ink)}
 .foot{font-size:10px!important;-webkit-text-size-adjust:100%;text-size-adjust:100%;color:var(--mute);padding:4px 0;background:var(--panel);border-top:1px solid var(--line);overflow:hidden;white-space:nowrap;line-height:1.5}
 .ftt{display:inline-flex;padding-left:12px}.ftt>span{flex:none;padding-right:60px}.ftt>span+span{display:none}
-.foot.run .ftt{animation:ftm 38s linear infinite}.foot.run .ftt>span+span{display:inline}.foot.run:hover .ftt{animation-play-state:paused}
+.foot.run .ftt{animation:ftm 90s linear infinite}.foot a{color:inherit}.foot b{font-weight:600;color:var(--ink)}.foot.run .ftt>span+span{display:inline}.foot.run:hover .ftt{animation-play-state:paused}
 @keyframes ftm{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.foot.run .ftt{animation:none}.foot.run .ftt>span+span{display:none}.foot{text-overflow:ellipsis}}
 .foot a{color:var(--acc)}
@@ -159,11 +159,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
  </div>
 </main>
 <div id="grid" hidden></div>
-<details class="disc" id="disc" open><summary>ข้อมูลราคาและข้อจำกัดการใช้งาน</summary>
-<p>กราฟวางแผนเทรดใช้ข้อมูลราคา XAUUSDT จาก Binance Futures โดยปรับช่วงเวลาแท่งเทียนให้สอดคล้องกับเวลาของโบรกเกอร์ที่ผู้ใช้งานเลือก</p>
-<p>ราคา รูปแบบแท่งเทียน และอินดิเคเตอร์อาจแตกต่างจากกราฟของโบรกเกอร์จริง</p>
-<p>เครื่องมือนี้จัดทำขึ้นเพื่อการศึกษา วิเคราะห์ และวางแผนการเทรดเท่านั้น ผู้ใช้งานควรตรวจสอบราคาจากแพลตฟอร์มซื้อขายของตนเองก่อนตัดสินใจทุกครั้ง</p>
-<p class="pw">Chart powered by <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>.</p></details>
+
 <div class="pgate" id="pgate" hidden><div class="pgc">
  <div class="pglogo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <h1>กราฟสำหรับวางแผนเทรด</h1>
@@ -231,7 +227,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const QS=new URLSearchParams(location.search),EMB=QS.get('embed')==='1',PANE=Math.min(4,Math.max(1,+QS.get('pane')||1));
-if(EMB)document.body.classList.add('emb');if(!EMB&&innerWidth<820)$('disc').open=false;$('disc').addEventListener('toggle',()=>{try{dispatchEvent(new Event('resize'))}catch(e){}});
+if(EMB)document.body.classList.add('emb');
 const PK=k=>EMB?k+'_p'+PANE:k; // ค่าที่แยกตามจอ (ไทม์เฟรม เส้นค่าเฉลี่ย Sto)
 const PDEF={1:'1h',2:'4h',3:'15m',4:'1d'};
 const store={get(k,d){try{const v=localStorage.getItem('hk_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('hk_'+k,JSON.stringify(v))}catch(e){}}};
@@ -801,7 +797,9 @@ let stT=null;
 function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};const od=st.draw||{};st.draw={sym:SYMS[symI].s,tf:EMB?od.tf:tf[0],ema:EMB?od.ema:emaOn,sto:EMB?od.sto:stoOn,layout:EMB?od.layout:layout,brk,magnet,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
 function foot(s){
  const base=authed?'<span style="color:var(--up)">●</span> เส้นทั้งหมดบันทึกในบัญชีอัตโนมัติ เปิดเครื่องไหนก็อยู่':'<span style="color:var(--gold)">●</span> ยังไม่ได้เข้าสู่ระบบ: เส้นจำไว้ในเครื่องนี้เท่านั้น · <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> เพื่อบันทึกทุกเครื่อง';
- const t=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก ราคาอ้างอิงสัญญา XAUUSDT (Binance) ใกล้เคียงแต่อาจต่างจากราคาในโบรกเล็กน้อย';
+ const t=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก'
+  +' · <b>ข้อมูลราคาและข้อจำกัดการใช้งาน:</b> กราฟวางแผนเทรดใช้ข้อมูลราคา XAUUSDT จาก Binance Futures โดยปรับช่วงเวลาแท่งเทียนให้สอดคล้องกับเวลาของโบรกเกอร์ที่ผู้ใช้งานเลือก ราคา รูปแบบแท่งเทียน และอินดิเคเตอร์อาจแตกต่างจากกราฟของโบรกเกอร์จริง เครื่องมือนี้จัดทำขึ้นเพื่อการศึกษา วิเคราะห์ และวางแผนการเทรดเท่านั้น ผู้ใช้งานควรตรวจสอบราคาจากแพลตฟอร์มซื้อขายของตนเองก่อนตัดสินใจทุกครั้ง'
+  +' · Chart powered by <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>';
  // แถบล่างบรรทัดเดียว: ถ้ายาวเกินจอให้ข้อความวิ่ง กราฟจะได้สูงขึ้น
  $('foot').innerHTML=`<div class="ftt"><span>${t}</span><span aria-hidden="true">${t.replace(/<a /g,'<a tabindex="-1" ')}</span></div>`;footRun();
 }
