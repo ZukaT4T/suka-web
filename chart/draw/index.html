@@ -81,8 +81,9 @@ body.emb .grp button{padding:3px 7px;min-height:28px;font-size:13px}body.emb .pn
 .rail hr{width:30px;border:0;border-top:1px solid var(--line);margin:4px 0}
 .stage{flex:1;position:relative;min-height:0;background:#fff}
 #chart{position:absolute;inset:0;z-index:1}#ovb{position:absolute;left:0;top:0;pointer-events:none;z-index:0}
-#stoc{position:absolute;left:0;right:0;bottom:0;height:26%;border-top:1px solid var(--line);display:none}
-body.sto #chart{bottom:26%}body.sto #stoc{display:block}
+#stoc{position:absolute;left:0;right:0;bottom:0;height:var(--stoh,26%);border-top:1px solid var(--line);display:none}
+body.sto #chart{bottom:var(--stoh,26%)}
+#stoh{position:absolute;left:0;right:0;top:-6px;height:12px;z-index:6;cursor:ns-resize;touch-action:none}#stoh:after{content:'';position:absolute;left:50%;top:4px;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:#c3c7cf;opacity:.0;transition:opacity .15s}#stoc:hover #stoh:after,#stoh.on:after{opacity:1}body.sto #stoc{display:block}
 #stol{position:absolute;left:8px;top:4px;z-index:3;font-size:12px;color:var(--mute);pointer-events:none}#stol b{font-weight:500}
 #ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
 #cd{position:absolute;padding:0 6px;z-index:4;pointer-events:none;color:#fff;font:500 11px/16px 'Inter Tight',sans-serif;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 2px 2px}
@@ -149,7 +150,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
  <div class="stage" id="stage">
   <canvas id="ovb"></canvas>
   <div id="chart"></div>
-  <div id="stoc"><div id="stol"></div></div>
+  <div id="stoc"><div id="stoh" title="ลากขึ้นลงเพื่อย่อหรือขยายกรอบ Sto" role="separator" aria-orientation="horizontal" aria-label="ปรับความสูงกรอบ Sto"></div><div id="stol"></div></div>
   <canvas id="ov"></canvas>
   <div id="cd" hidden></div>
   <div class="status legend" id="legend"></div>
@@ -288,6 +289,15 @@ function setSto(){
  if(!stoOn||!bars.length){stoK.setData([]);stoD.setData([]);return}
  const {K,D}=stoch();stoK.setData(K);stoD.setData(D);stoLegend(K,D);
  requestAnimationFrame(()=>{const r=chart.timeScale().getVisibleLogicalRange();if(r){syncing=true;stoChart.timeScale().setVisibleLogicalRange(r);syncing=false}})}
+// ลากเส้นแบ่งเพื่อย่อ/ขยายกรอบ Sto (10-60% ของความสูง) จำค่าไว้ในเครื่อง
+{const hd=$('stoh'),stage=$('stoc').parentElement;let st=null;
+ const setH=p=>{p=Math.max(10,Math.min(60,p));stage.style.setProperty('--stoh',p+'%');return p};
+ setH(+store.get('d_stoh',26)||26);
+ hd.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();hd.setPointerCapture(e.pointerId);hd.classList.add('on');const r=stage.getBoundingClientRect();st={top:r.top,h:r.height}});
+ hd.addEventListener('pointermove',e=>{if(!st)return;e.preventDefault();setH((st.top+st.h-e.clientY)/st.h*100)});
+ const end=e=>{if(!st)return;st=null;hd.classList.remove('on');store.set('d_stoh',Math.round(parseFloat(stage.style.getPropertyValue('--stoh'))))};
+ hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
+ hd.addEventListener('dblclick',()=>{setH(26);store.set('d_stoh',26)})}
 function updSto(){if(!stoOn)return;const {K,D}=stoch();stoK.update(K[K.length-1]);stoD.update(D[D.length-1]);stoLegend(K,D)}
 
 function ema(n){const k=2/(n+1);let e=null;return bars.map(b=>{e=e===null?b.close:b.close*k+e*(1-k);return{time:b.time,value:e}})}
