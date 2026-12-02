@@ -56,6 +56,7 @@ aside{width:250px;flex:none;background:var(--panel);border-right:1px solid var(-
 .lb{border:1px solid var(--line);background:#fff;border-radius:6px;width:36px;height:30px;display:grid;place-items:center;padding:0;color:var(--mute)}
 .wideb{border:1px solid var(--line);background:#fff;border-radius:6px;height:30px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;color:var(--mute);font-size:13px;white-space:nowrap}.wideb svg{width:16px;height:16px}.wideb.on{background:var(--hi);border-color:var(--acc);color:var(--acc)}
 #v-chart.wide #wl,#v-chart.wide .side{display:none}
+@media(min-width:821px){body:has(#v-chart.wide.on)>header{display:none}}
 .lb.on{background:var(--hi);border-color:var(--acc);color:var(--acc)}.lb svg{width:18px;height:18px}
 .cell .bar{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 10px;font-size:13px;color:var(--mute);border-bottom:2px solid transparent;cursor:pointer}
 .cell.on .bar{border-bottom-color:var(--acc);color:var(--ink)}
