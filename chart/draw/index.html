@@ -772,7 +772,8 @@ function api(path,opt={}){return fetch('/api/chart/'+path,{...opt,headers:{'cont
 let saveT=null,saveSym=null,saveRun=null,saveSeq=0;
 function putNow(S,snapItems,seq){
  saveRun=api('drawings',{method:'PUT',body:JSON.stringify({sym:S,items:snapItems})}).then(r=>{
-  if(r.ok&&seq===saveSeq)store.set('drawdirty_'+S,0);foot(r.ok?'saved':'savefail');return r});
+  const full=r.ok&&!(typeof r.n==='number'&&r.n<snapItems.length); // เซิร์ฟเวอร์รับไม่ครบ = ยังถือว่าไม่ปลอดภัย เก็บของในเครื่องไว้
+  if(full&&seq===saveSeq)store.set('drawdirty_'+S,0);foot(full?'saved':'savefail');return r});
  return saveRun}
 function save(){
  const S=SYMS[symI].s;store.set('draw_'+S,items);

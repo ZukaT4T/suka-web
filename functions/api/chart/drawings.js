@@ -9,7 +9,7 @@ const num = (v) => (Number.isFinite(+v) ? +v : null);
 function clean(it) {
   if (!it || !TYPES.has(it.type) || !Array.isArray(it.pts)) return null;
   const pts = it.pts.slice(0, it.type === "path" ? 20 : 2).map((p) => ({ t: Math.round(num(p && p.t)), p: num(p && p.p) })).filter((p) => Number.isFinite(p.t) && p.p !== null);
-  const need = ["trend", "ray", "rect", "fib", "prange", "path"].includes(it.type) ? 2 : 1;
+  const need = ["trend", "rect", "fib", "prange", "path"].includes(it.type) ? 2 : 1;
   if (pts.length < need) return null;
   const out = { id: String(it.id || "").slice(0, 24) || Math.random().toString(36).slice(2, 10), type: it.type, pts: it.type === "path" ? pts : pts.slice(0, need) };
   if (/^#[0-9a-fA-F]{6}$/.test(it.color || "")) out.color = it.color;
