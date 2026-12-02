@@ -89,6 +89,7 @@ body.sto #chart{bottom:26%}body.sto #stoc{display:block}
 .favbar{position:absolute;z-index:5;display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:3px}
 .favbar .grip{width:14px;align-self:stretch;cursor:grab;display:grid;place-items:center;color:#b5bac4;font-size:12px;touch-action:none}
 .favbar .tb{width:36px;height:36px}.favbar .tb svg{width:20px;height:20px}
+.favbar.mini{padding:2px;border-radius:8px}.favbar.mini .tb{width:30px;height:30px}.favbar.mini .tb svg{width:17px;height:17px}.favbar .fbt{color:var(--mute)}
 .favbar .empty{font-size:12px;color:var(--mute);padding:0 8px;white-space:nowrap}
 .selbar{position:absolute;z-index:6;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:5px 8px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px);row-gap:4px}.selbar>span:first-child{white-space:nowrap}
 .selbar[hidden]{display:none}
@@ -700,10 +701,14 @@ function toolBtn(id,inFav){const t=TOOLMAP[id];return`<button type="button" clas
 const MAGSVG='<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 8h4M14 8h4" stroke="currentColor" stroke-width="2"/>';
 function magBtn(){return`<button type="button" class="tb mag${magnet?' on':''}" data-act="magnet" title="แม่เหล็ก ${magnet?'(เปิด)':'(ปิด)'}" aria-label="แม่เหล็ก" aria-pressed="${magnet}"><svg viewBox="0 0 24 24">${MAGSVG}</svg></button>`}
 const ACT=[['undo','ย้อนกลับ (Ctrl+Z)','<path d="M9 7H4v5M4.5 11.5A8 8 0 1 1 7 18" stroke="currentColor" stroke-width="2" fill="none"/>'],['clear','ลบเส้นทั้งหมดของสินทรัพย์นี้','<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" stroke="currentColor" stroke-width="2" fill="none"/>']];
+let favHide=!!store.get('d_favhide',false);
 function renderRail(){
  $('rail').innerHTML=TOOLS.map(t=>toolBtn(t[0],false)).join('')+'<hr>'+magBtn()+ACT.map(a=>`<button type="button" class="tb" data-act="${a[0]}" title="${esc(a[1])}" aria-label="${esc(a[1])}"><svg viewBox="0 0 24 24">${a[2]}</svg></button>`).join('');
  const fb=$('favbar');
- fb.innerHTML='<span class="grip" id="grip" title="ลากเพื่อย้าย">⋮⋮</span>'+(favs.length?favs.map(f=>toolBtn(f,true)).join(''):'<span class="empty">กด ☆ ที่แถบซ้ายเพื่อเพิ่มเครื่องมือโปรด</span>')+magBtn();
+ // ซ่อน/แสดงแถบเครื่องมือโปรด: ซ่อนแล้วเหลือปุ่มสี่เหลี่ยมเล็ก กดเพื่อขยาย (จำค่าไว้)
+ fb.classList.toggle('mini',favHide);
+ fb.innerHTML=favHide?'<button type="button" class="tb fbt" data-act="favtoggle" title="แสดงแถบเครื่องมือโปรด" aria-label="แสดงแถบเครื่องมือโปรด" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>'
+  :'<span class="grip" id="grip" title="ลากเพื่อย้าย">⋮⋮</span>'+(favs.length?favs.map(f=>toolBtn(f,true)).join(''):'<span class="empty">กด ☆ ที่แถบซ้ายเพื่อเพิ่มเครื่องมือโปรด</span>')+magBtn()+'<button type="button" class="tb fbt" data-act="favtoggle" title="ซ่อนแถบเครื่องมือโปรด" aria-label="ซ่อนแถบเครื่องมือโปรด" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
 }
 function placeFav(){const p=store.get('d_favpos',null),fb=$('favbar');const W=stage.clientWidth,H=stage.clientHeight;
  let x=p?p.x:Math.max(8,(W-fb.offsetWidth)/2),y=p?p.y:10;x=Math.max(0,Math.min(W-fb.offsetWidth,x));y=Math.max(0,Math.min(H-fb.offsetHeight,y));fb.style.left=x+'px';fb.style.top=y+'px'}
@@ -715,6 +720,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-tool]');if(b){setTool(b.dataset.tool===tool&&tool!=='cursor'?'cursor':b.dataset.tool);return}
  const a=e.target.closest('[data-act]');
  if(a&&a.dataset.act==='magnet'){magnet=!magnet;store.set('d_magnet',magnet);renderRail();placeFav();saveState();showHint(magnet?'เปิดแม่เหล็ก: จุดจะดูดเข้าหา เปิด/สูง/ต่ำ/ปิด ของแท่งเทียน':'ปิดแม่เหล็ก');setTimeout(()=>{if(tool==='cursor')hideHint()},1800);return}
+ if(a&&a.dataset.act==='favtoggle'){favHide=!favHide;store.set('d_favhide',favHide);renderRail();placeFav();return}
  if(a&&a.dataset.act==='undo')doUndo();
  if(a&&a.dataset.act==='clear'&&items.length)ask(`ลบเส้นทั้งหมดของ ${SYMS[symI].d||SYMS[symI].s} (${items.length} รายการ)?`,()=>{snap();items=[];sel=null;showSel();save()});
 });
