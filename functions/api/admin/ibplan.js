@@ -75,6 +75,6 @@ async function push(env, to, text) {
       headers: { "content-type": "application/json", authorization: `Bearer ${env.LINE_CHANNEL_TOKEN}` },
       body: JSON.stringify({ to, messages: [{ type: "text", text }] }),
     });
-    return r.ok;
-  } catch (_) { return false; }
+    return r.ok ? true : (r.status + " " + (await r.text()).slice(0, 200));
+  } catch (e) { return String(e); }
 }
