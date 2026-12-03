@@ -15,6 +15,7 @@ function clean(it) {
   if (/^#[0-9a-fA-F]{6}$/.test(it.color || "")) out.color = it.color;
   if ([1, 2, 3].includes(it.w)) out.w = it.w;
   if (["d", "o"].includes(it.ls)) out.ls = it.ls;
+  if (it.u === 1) out.u = 1; // ราคาเป็น USD แล้ว (แปลงจาก USDT)
   if (it.name && it.type !== "text") out.name = String(it.name).slice(0, 40);
   if (["l", "c", "r"].includes(it.nh)) out.nh = it.nh;
   if (["t", "m", "b"].includes(it.nv)) out.nv = it.nv;

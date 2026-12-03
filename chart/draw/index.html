@@ -304,7 +304,18 @@ function ema(n){const k=2/(n+1);let e=null;return bars.map(b=>{e=e===null?b.clos
 function setEmas(){for(const [n] of EMAS)emaSeries[n].setData(emaOn.includes(n)&&bars.length?ema(n):[]);setSto()}
 
 function fmtP(p){const d=SYMS[symI].dp;return Number(p).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
-function parseK(k){return{time:Math.floor(k[0]/1000)+TZ,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}}
+// XAUUSDT คิดราคาเป็น USDT ซึ่งแพงกว่า USD ราว 0.1-0.2% (ทอง ~$4-7) → หารด้วยอัตรา USDC/USDT รายวัน ให้ราคาเป็น USD ใกล้กราฟโบรก
+let UK=1;const UKD={};
+async function loadUK(){try{
+ const [d,t]=await Promise.all([fetch('https://data-api.binance.vision/api/v3/klines?symbol=USDCUSDT&interval=1d&limit=1000').then(r=>r.json()),
+  fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCUSDT').then(r=>r.json())]);
+ if(Array.isArray(d))d.forEach(x=>{const v=+x[4];if(v>.98&&v<1.02)UKD[Math.floor(x[0]/86400000)]=v});
+ const v=+t.price;if(v>.98&&v<1.02)UK=v}catch(e){}}
+let ukP0=null;function ukReady(){if(!ukP0)ukP0=Promise.race([loadUK(),new Promise(r=>setTimeout(r,3500))]);return ukP0}
+function ukAt(ms){const v=UKD[Math.floor(ms/86400000)];return v||UK}
+setInterval(()=>{fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCUSDT').then(r=>r.json()).then(t=>{const v=+t.price;if(v>.98&&v<1.02)UK=v}).catch(()=>{})},300000);
+const ukP=(v,u)=>Math.round(v/u*100)/100;
+function parseK(k){const u=ukAt(k[0]);return{time:Math.floor(k[0]/1000)+TZ,open:ukP(+k[1],u),high:ukP(+k[2],u),low:ukP(+k[3],u),close:ukP(+k[4],u)}}
 
 // ---------- เวลาแท่งเทียนแบบ OANDA (ทอง/เงิน) ----------
 // OANDA ปิดวันตอน 17:00 นิวยอร์ก: H4 เริ่ม 17/21/01/05/09/13 น. NY, D1 เริ่ม 17:00 NY (เปลี่ยนตามเวลาออมแสงอัตโนมัติ)
@@ -362,6 +373,7 @@ async function load(){
  series.applyOptions({priceFormat:{type:'price',precision:S.dp,minMove:Math.pow(10,-S.dp)}});
  setLegend('กำลังโหลดราคา…');
  try{
+  await ukReady()
   const k=await fetchK();
   if(my!==loadId)return;
   if(aggMode()){hours=k;bars=agg(hours)}else bars=k;
@@ -396,7 +408,7 @@ function openWS(my){
   if(my!==loadId)return;wsLast=Date.now();
   let d;try{d=JSON.parse(ev.data)}catch(e){return}
   const k=d.k;if(!k)return;
-  let b={time:Math.floor(k.t/1000)+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c};
+  const u=UK;let b={time:Math.floor(k.t/1000)+TZ,open:ukP(+k.o,u),high:ukP(+k.h,u),low:ukP(+k.l,u),close:ukP(+k.c,u)};
   if(isOanda()&&closedNY(b.time-TZ))return;
   if(A){const lh=hours[hours.length-1];
    if(lh&&b.time===lh.time)hours[hours.length-1]=b;else if(!lh||b.time>lh.time)hours.push(b);else return;
@@ -791,7 +803,7 @@ function putNow(S,snapItems,seq){
   if(full&&seq===saveSeq)store.set('drawdirty_'+S,0);foot(full?'saved':'savefail');return r});
  return saveRun}
 function save(){
- const S=SYMS[symI].s;store.set('draw_'+S,items);
+ const S=SYMS[symI].s;if(ukKnown())for(const it of items)if(!it.u)it.u=1;store.set('draw_'+S,items);
  if(!authed)return;
  store.set('drawdirty_'+S,Date.now());
  clearTimeout(saveT);saveSym=S;const snapItems=items.slice(),seq=++saveSeq;
@@ -807,19 +819,26 @@ async function loadDrawings(force){
  if(!force&&drawSymLoaded===S)return; // สลับ TF/โบรก สินทรัพย์เดิม: ใช้เส้นชุดเดิม ไม่ต้องโหลดทับ
  const my=++drawLoadId;drawSymLoaded=S;
  items=store.get('draw_'+S,[]);sel=null;showSel();
+ await ukReady();if(my!==drawLoadId)return;
+ if(migUSD(items)){store.set('draw_'+S,items);if(authed)save()}
  if(!authed)return;
  await flushSave();if(my!==drawLoadId)return;
  const r=await api('drawings?sym='+encodeURIComponent(S));
  if(my!==drawLoadId||!r.ok)return;
  if(store.get('drawdirty_'+S,0)||(!(r.items&&r.items.length)&&items.length)){items=store.get('draw_'+S,[]);save();return} // เครื่องนี้มีเส้นใหม่กว่าที่ยังไม่ขึ้นเซิร์ฟเวอร์ ส่งขึ้นแทนการโหลดทับ
  if(drag||pending)return;
- items=r.items||[];store.set('draw_'+S,items);showSel()
+ items=r.items||[];if(migUSD(items))save();store.set('draw_'+S,items);showSel()
 }
+// เส้นที่ตีไว้ก่อนเปลี่ยนเป็นราคา USD: แปลงราคาให้ยังอยู่ที่แท่งเทียนเดิม (ทำครั้งเดียว ติดธง u)
+const ukKnown=()=>UK!==1||Object.keys(UKD).length>0;
+function migUSD(arr){let ch=false;if(!ukKnown())return false;
+ for(const it of arr){if(it.u)continue;for(const p of it.pts||[])if(p&&typeof p.p==='number'){const ts=p.t>1e12?p.t:p.t*1000;p.p=Math.round(p.p/ukAt(ts)*100)/100}it.u=1;ch=true}
+ return ch}
 let stT=null;
 function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};const od=st.draw||{};st.draw={sym:SYMS[symI].s,tf:EMB?od.tf:tf[0],ema:EMB?od.ema:emaOn,sto:EMB?od.sto:stoOn,layout:EMB?od.layout:layout,brk,magnet,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
 function foot(s){
  const base=authed?'<span style="color:var(--up)">●</span> เส้นทั้งหมดบันทึกในบัญชีอัตโนมัติ เปิดเครื่องไหนก็อยู่':'<span style="color:var(--gold)">●</span> ยังไม่ได้เข้าสู่ระบบ: เส้นจำไว้ในเครื่องนี้เท่านั้น · <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> เพื่อบันทึกทุกเครื่อง';
- const t=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก'
+ const t=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก'+' · ราคาแปลงจาก USDT เป็น USD ตามอัตรา USDC/USDT รายวันแล้ว'
   +' · <b>ข้อมูลราคาและข้อจำกัดการใช้งาน:</b> กราฟวางแผนเทรดใช้ข้อมูลราคา XAUUSDT จาก Binance Futures โดยปรับช่วงเวลาแท่งเทียนให้สอดคล้องกับเวลาของโบรกเกอร์ที่ผู้ใช้งานเลือก ราคา รูปแบบแท่งเทียน และอินดิเคเตอร์อาจแตกต่างจากกราฟของโบรกเกอร์จริง เครื่องมือนี้จัดทำขึ้นเพื่อการศึกษา วิเคราะห์ และวางแผนการเทรดเท่านั้น ผู้ใช้งานควรตรวจสอบราคาจากแพลตฟอร์มซื้อขายของตนเองก่อนตัดสินใจทุกครั้ง'
   +' · Chart powered by <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>';
  // แถบล่างบรรทัดเดียว: ถ้ายาวเกินจอให้ข้อความวิ่ง กราฟจะได้สูงขึ้น
