@@ -188,6 +188,13 @@ label input,label select{background:var(--bg);border:1px solid var(--line);borde
 .wk{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}.wk span{font-size:12px;padding:4px 8px;border-radius:6px;background:var(--bg);white-space:nowrap}
 .f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .f3 .w2{grid-column:span 2}.f3 .w3{grid-column:1/-1}
+.jimgf{grid-column:1/-1;font-size:13px;color:var(--mute)}.jimgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}
+.jth{position:relative;width:92px;height:70px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#f3f4f6;cursor:zoom-in}.jth img{width:100%;height:100%;object-fit:cover;display:block}
+.jth .x{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:22px;padding:0;cursor:pointer}
+.jth.up{display:flex;align-items:center;justify-content:center;font-size:12px}.jadd{height:70px;width:92px;border:1px dashed var(--line);border-radius:8px;background:#fff;color:var(--acc);font-size:13px;cursor:pointer}
+.jpic{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 6px;font-size:12px;cursor:pointer;color:var(--acc);margin-top:3px}
+.jlb{position:fixed;inset:0;z-index:200;background:rgba(10,12,16,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}.jlb[hidden]{display:none}
+.jlb img{max-width:96vw;max-height:84vh;border-radius:8px;background:#fff}.jlb .bar{display:flex;gap:8px}.jlb button{border:0;border-radius:8px;background:#fff;padding:7px 14px;font-size:14px;cursor:pointer}
 textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px 10px;font:16px/1.4 inherit;color:var(--ink);min-height:64px;resize:vertical}
 .pri{background:var(--acc);border:0;color:#fff;border-radius:8px;padding:10px 16px;font-weight:500;min-height:44px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
@@ -284,10 +291,11 @@ body:not([data-v=chart]) #chips{display:none!important}
     <label>อารมณ์ตอนเข้า<select id="t-emo"><option value="">–</option><option>มั่นใจตามแผน</option><option>ลังเล</option><option>กลัวตกรถ (FOMO)</option><option>อยากเอาคืน</option><option>โลภ</option></select></label>
     <label class="w3">ทำตามแผนไหม<select id="t-plan"><option value="1">ทำตามแผน</option><option value="0">ผิดแผน</option></select></label>
     <label class="w3">บันทึก / บทเรียน<textarea id="t-note" placeholder="เหตุผลที่เข้า สิ่งที่ทำได้ดี สิ่งที่ต้องแก้"></textarea></label>
+    <div class="jimgf">รูปประกอบ (สูงสุด 3 รูป · กดเพิ่มรูป หรือวางรูปที่คัดลอกไว้ด้วย Ctrl/⌘+V)<div class="jimgs" id="t-imgs"></div><input type="file" id="t-file" accept="image/*" multiple hidden></div>
    </div>
    <div class="acts"><button class="pri" id="tSave">บันทึก</button><button type="button" class="btn" id="tCancel" hidden>ยกเลิกแก้ไข</button><span class="msg" id="tMsg"></span></div>
    </form>
-   <datalist id="symlist"></datalist><datalist id="setlist"></datalist>
+   <div class="jlb" id="jlb" hidden role="dialog" aria-label="ดูรูปประกอบ"><img id="jlbImg" alt="รูปประกอบบันทึกเทรด"><div class="bar"><button type="button" id="jlbPrev">‹ ก่อนหน้า</button><button type="button" id="jlbNext">ถัดไป ›</button><button type="button" id="jlbX">ปิด ✕</button></div></div><datalist id="symlist"></datalist><datalist id="setlist"></datalist>
   </div>
   <div class="card list">
    <div class="calhd"><h2 id="lTitle">รายการเทรด</h2><button class="btn" id="lAll" hidden>ดูทั้งหมด</button></div>
@@ -652,7 +660,7 @@ function renderList(){
   <td>${esc(t.date.slice(8)+'/'+t.date.slice(5,7)+'/'+t.date.slice(2,4))}</td>
   <td><b>${esc(t.sym)}</b> <span class="tag ${t.side==='Buy'?'up':'dn'}">${esc(t.side)}</span>${t.acct?` <span class="tag">${esc(t.acct)}</span>`:''}${t.plan==='0'?' <span class="tag dn">ผิดแผน</span>':''}</td>
   <td class="hm n">${t.in!==''&&t.in!=null?esc(t.in)+' → '+esc(t.out):''}${t.lot?'<br><span class="msg">'+esc(t.lot)+' ล็อต</span>':''}</td>
-  <td class="hm">${t.set?`<span class="tag">${esc(t.set)}</span> `:''}${t.emo?`<span class="tag">${esc(t.emo)}</span>`:''}${t.note?`<div class="msg">${esc(t.note)}</div>`:''}</td>
+  <td class="hm">${t.set?`<span class="tag">${esc(t.set)}</span> `:''}${t.emo?`<span class="tag">${esc(t.emo)}</span>`:''}${t.note?`<div class="msg">${esc(t.note)}</div>`:''}${t.img&&t.img.length?`<button type="button" class="jpic" data-pics="${t.id}">📷 ดูรูป ${t.img.length}</button>`:''}</td>
   <td class="n"><b class="${cls(t.pl)}">${money(t.pl)}</b></td>
   <td class="n"><button class="ic" data-ed="${t.id}" aria-label="แก้ไข">แก้</button><button class="ic" data-rm="${t.id}" aria-label="ลบ">ลบ</button></td></tr>`).join('')}</tbody></table>`
   :`<div class="empty">${selDay?'วันนี้ยังไม่มีไม้ที่บันทึก':'ยังไม่มีบันทึก — เริ่มจากไม้ล่าสุดของคุณในฟอร์มด้านบน'}</div>`;
@@ -673,7 +681,7 @@ function renderAcc(){
  $('asum').innerHTML=all.length?`<table><thead><tr><th>บัญชี</th><th>โบรกเกอร์</th><th class="n">จำนวนไม้</th><th class="n">Win rate</th><th class="n">${MTH[cm.getMonth()]}</th><th class="n">กำไร/ขาดทุนรวม</th></tr></thead><tbody>${rows.map(([a,l])=>{const st=stats(l),m=stats(l.filter(t=>t.date.startsWith(key)));return`<tr><td><b>${esc(a)}</b></td><td>${esc(aBrk(a)||'–')}</td><td class="n">${st.n}</td><td class="n">${isFinite(st.wr)?f(st.wr,1)+'%':'–'}</td><td class="n"><b class="${cls(m.tot)}">${money(m.tot)}</b></td><td class="n"><b class="${cls(st.tot)}">${money(st.tot)}</b></td></tr>`}).join('')}</tbody></table>`:'';
 }
 function renderJ(){renderAcc();renderStats();renderCal();renderList()}
-function resetForm(){const keepA=$('t-acct').value;$('tf').reset();delete $('t-pl').dataset.manual;plHint();$('t-acct').value=keepA;$('t-id').value='';$('t-date').value=selDay||TODAY;$('fTitle').textContent='บันทึกไม้ใหม่';$('tCancel').hidden=true}
+function resetForm(){fNew.forEach(id=>jimgDel(id));fNew=[];fImgs=[];renderFImgs();const keepA=$('t-acct').value;$('tf').reset();delete $('t-pl').dataset.manual;plHint();$('t-acct').value=keepA;$('t-id').value='';$('t-date').value=selDay||TODAY;$('fTitle').textContent='บันทึกไม้ใหม่';$('tCancel').hidden=true}
 
 let pendingRm=null;
 document.addEventListener('click',e=>{
@@ -682,10 +690,10 @@ document.addEventListener('click',e=>{
  const ed=e.target.closest('[data-ed]');
  if(ed){const t=trades.find(x=>x.id==ed.dataset.ed);if(!t)return;
   [['acct','acct'],['date','date'],['sym','sym'],['side','side'],['in','in'],['out','out'],['lot','lot'],['pl','pl'],['set','set'],['emo','emo'],['plan','plan'],['note','note']].forEach(([a,b])=>$('t-'+a).value=t[b]??'');
-  $('t-pl').dataset.manual='1';plHint();
+  $('t-pl').dataset.manual='1';plHint();fNew.forEach(id=>jimgDel(id));fNew=[];fImgs=(t.img||[]).slice();renderFImgs();
   $('t-id').value=t.id;$('fTitle').textContent='แก้ไขไม้';$('tCancel').hidden=false;$('tf').scrollIntoView({behavior:'smooth',block:'center'});return}
  const rm=e.target.closest('[data-rm]');
- if(rm){if(pendingRm===rm.dataset.rm){trades=trades.filter(x=>x.id!=rm.dataset.rm);saveT();pendingRm=null;renderJ()}else{pendingRm=rm.dataset.rm;rm.textContent='ยืนยันลบ?';rm.style.color='var(--dn)';setTimeout(()=>{if(pendingRm===rm.dataset.rm){pendingRm=null;rm.textContent='ลบ';rm.style.color=''}},3000)}return}
+ if(rm){if(pendingRm===rm.dataset.rm){const old=trades.find(x=>x.id==rm.dataset.rm);(old&&old.img||[]).forEach(id=>jimgDel(id));trades=trades.filter(x=>x.id!=rm.dataset.rm);saveT();pendingRm=null;renderJ()}else{pendingRm=rm.dataset.rm;rm.textContent='ยืนยันลบ?';rm.style.color='var(--dn)';setTimeout(()=>{if(pendingRm===rm.dataset.rm){pendingRm=null;rm.textContent='ลบ';rm.style.color=''}},3000)}return}
 });
 $('af').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const v=$('a-no').value.trim().replace(/\s+/g,'');
  if(!/^[A-Za-z0-9-]{3,20}$/.test(v)){$('aMsg').textContent='ใส่เลขบัญชีเทรด 3-20 ตัว (ตัวเลข/ตัวอักษร)';$('aMsg').className='msg dn';return}
@@ -703,6 +711,41 @@ $('mNext').onclick=()=>{cm.setMonth(cm.getMonth()+1);renderJ()};
 $('mToday').onclick=()=>{cm=new Date();cm.setDate(1);selDay=null;renderJ()};
 $('lAll').onclick=()=>{selDay=null;renderCal();renderList()};
 $('tCancel').onclick=resetForm;
+// ---------- รูปประกอบบันทึกเทรด: ย่อรูปในเครื่อง → อัปโหลดเก็บในบัญชี → ดูด้วยการแนบ Bearer ----------
+let fImgs=[],fNew=[],upN=0;const jimgURL=new Map();
+async function jimgSrc(id){if(jimgURL.has(id))return jimgURL.get(id);
+ const p=fetch(API+'jimg?id='+encodeURIComponent(id),{headers:ctoken?{authorization:'Bearer '+ctoken}:{}}).then(r=>r.ok?r.blob():null).then(b=>b?URL.createObjectURL(b):'').catch(()=>'');
+ jimgURL.set(id,p);return p}
+function jimgDel(id){api('jimg?id='+encodeURIComponent(id),{method:'DELETE'});jimgURL.delete(id)}
+async function shrink(file){const bm=await createImageBitmap(file);let max=1600,q=.82,out='';
+ for(let i=0;i<4;i++){const k=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);
+  if(out.length*.75<850*1024)break;max=Math.round(max*.8);q=Math.max(.6,q-.08)}
+ return out}
+function renderFImgs(){const box=$('t-imgs');if(!box)return;
+ box.innerHTML=fImgs.map((id,i)=>`<div class="jth" data-fv="${i}"><img alt="รูปประกอบ ${i+1}" data-jid="${id}"><button type="button" class="x" data-jx="${i}" aria-label="เอารูปออก">✕</button></div>`).join('')
+  +Array.from({length:upN},()=>'<div class="jth up">กำลังอัปโหลด…</div>').join('')
+  +(fImgs.length+upN<3?'<button type="button" class="jadd" id="t-addimg">＋ เพิ่มรูป</button>':'');
+ box.querySelectorAll('img[data-jid]').forEach(async im=>{im.src=await jimgSrc(im.dataset.jid)})}
+async function addFiles(files){files=[...files].filter(f=>/^image\//.test(f.type)).slice(0,3-fImgs.length-upN);if(!files.length)return;
+ for(const f of files){upN++;renderFImgs();
+  try{const data=await shrink(f);const r=await api('jimg',{method:'POST',body:JSON.stringify({data})});
+   if(r.ok){fImgs.push(r.id);fNew.push(r.id)}else{$('tMsg').textContent=r.error||'อัปโหลดรูปไม่สำเร็จ';$('tMsg').className='msg dn'}}
+  catch(e){$('tMsg').textContent='อ่านไฟล์รูปไม่ได้';$('tMsg').className='msg dn'}
+  upN--;renderFImgs()}}
+$('t-imgs').addEventListener('click',e=>{const x=e.target.closest('[data-jx]');if(x){e.stopPropagation();const id=fImgs[+x.dataset.jx];fImgs.splice(+x.dataset.jx,1);if(fNew.includes(id)){fNew=fNew.filter(v=>v!==id);jimgDel(id)}renderFImgs();return}
+ if(e.target.closest('#t-addimg')){$('t-file').click();return}
+ const v=e.target.closest('[data-fv]');if(v)openLB(fImgs,+v.dataset.fv)});
+$('t-file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('tf').addEventListener('paste',e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length){e.preventDefault();addFiles(fs)}});
+let lbList=[],lbI=0;
+async function showLB(){$('jlbImg').src='';$('jlbImg').src=await jimgSrc(lbList[lbI]);$('jlbPrev').hidden=$('jlbNext').hidden=lbList.length<2}
+function openLB(list,i){lbList=list.slice();lbI=i||0;$('jlb').hidden=false;showLB()}
+$('jlbX').onclick=()=>{$('jlb').hidden=true};$('jlb').onclick=e=>{if(e.target.id==='jlb')$('jlb').hidden=true};
+$('jlbPrev').onclick=()=>{lbI=(lbI+lbList.length-1)%lbList.length;showLB()};$('jlbNext').onclick=()=>{lbI=(lbI+1)%lbList.length;showLB()};
+document.addEventListener('keydown',e=>{if($('jlb').hidden)return;if(e.key==='Escape')$('jlb').hidden=true;if(e.key==='ArrowRight')$('jlbNext').click();if(e.key==='ArrowLeft')$('jlbPrev').click()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pics]');if(!b)return;const t=trades.find(x=>x.id==b.dataset.pics);if(t&&t.img)openLB(t.img,0)});
+renderFImgs();
 // คำนวณกำไร/ขาดทุนอัตโนมัติจากราคาเข้า-ออก + ล็อต · ผู้ใช้แก้ตัวเลขเองได้ (กรณีมี Swap / ค่าธรรมเนียม)
 function plHint(){const m=$('t-pl').dataset.manual;$('plh').textContent=m?'กรอกเอง · ลบตัวเลขออกเพื่อให้ระบบคำนวณใหม่':'คำนวณอัตโนมัติจากราคาเข้า ราคาออก และล็อต (ยังไม่รวม Swap / ค่าธรรมเนียม) แก้ตัวเลขเองได้';$('plh').className='plh'+(m?' man':'')}
 function autoFill(){if($('t-pl').dataset.manual)return;const g=k=>$('t-'+k).value.trim(),v=autoPL(g('sym')||'XAUUSD',g('side'),parseFloat(g('in')),parseFloat(g('out')),parseFloat(g('lot')));$('t-pl').value=isFinite(v)?Math.round(v*100)/100:''}
@@ -716,7 +759,9 @@ $('tf').addEventListener('submit',e=>{
  if(!isFinite(pl))pl=autoPL(g('sym'),g('side'),num('in'),num('out'),num('lot'));
  if(!isFinite(pl)){$('tMsg').textContent='ใส่กำไร/ขาดทุน หรือใส่ราคาเข้า ราคาออก และล็อตให้ครบ';$('tMsg').className='msg dn';return}
  const t={id:+g('id')||Date.now(),acct:g('acct'),date:g('date'),sym:g('sym').toUpperCase(),side:g('side'),in:g('in'),out:g('out'),lot:g('lot'),pl:Math.round(pl*100)/100,set:g('set'),emo:g('emo'),plan:g('plan'),note:g('note')};
- const ix=trades.findIndex(x=>x.id===t.id);if(ix>=0)trades[ix]=t;else trades.push(t);
+ if(fImgs.length)t.img=fImgs.slice();
+ const ix=trades.findIndex(x=>x.id===t.id);if(ix>=0){(trades[ix].img||[]).filter(id=>!fImgs.includes(id)).forEach(id=>jimgDel(id));trades[ix]=t}else trades.push(t);
+ fNew=[];
  saveT();
  const d=new Date(t.date+'T00:00');cm=new Date(d.getFullYear(),d.getMonth(),1);
  $('tMsg').textContent=(ix>=0?'แก้ไขแล้ว · ':'บันทึกแล้ว · ')+money(t.pl)+' USD';$('tMsg').className='msg '+cls(t.pl);

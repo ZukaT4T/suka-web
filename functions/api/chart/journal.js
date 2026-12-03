@@ -10,7 +10,8 @@ function clean(t) {
   if (!/^\d{4}-\d\d-\d\d$/.test(String(t.date || "")) || !Number.isFinite(pl)) return null;
   return { id: Number(t.id) || Date.now(), date: t.date, sym: STR(t.sym, 30), side: t.side === "Sell" ? "Sell" : "Buy",
     in: STR(t.in, 20), out: STR(t.out, 20), lot: STR(t.lot, 20), pl: Math.round(pl * 100) / 100,
-    acct: STR(t.acct, 20), set: STR(t.set, 60), emo: STR(t.emo, 40), plan: t.plan === "0" ? "0" : "1", note: STR(t.note, 1000) };
+    acct: STR(t.acct, 20), set: STR(t.set, 60), emo: STR(t.emo, 40), plan: t.plan === "0" ? "0" : "1", note: STR(t.note, 1000),
+    ...(Array.isArray(t.img) && t.img.length ? { img: t.img.filter((x) => /^[a-z0-9]{10,24}$/.test(String(x))).slice(0, 3) } : {}) };
 }
 
 export async function onRequest({ request, env }) {
