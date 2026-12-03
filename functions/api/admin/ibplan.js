@@ -2,6 +2,8 @@
 // GET   /api/admin/ibplan -> { ok, items }
 // POST  /api/admin/ibplan { broker: "hfm"|"exn", acct, name } -> สร้างบัญชี + คืนรหัสผ่าน (แสดงครั้งเดียว)
 // PATCH /api/admin/ibplan { acct, action: "reset"|"revoke"|"restore" } -> reset คืนรหัสผ่านใหม่ (เครื่องเดิมหลุดทั้งหมด)
+// PATCH /api/admin/ibplan { acct, action: "send", uid } -> ออกรหัสผ่านใหม่ แล้วให้บอทส่งให้ลูกค้าทาง LINE @zuka
+// POST ใส่ uid มาด้วย = สร้างแล้วให้บอทส่งให้ลูกค้าทันที
 import { json, bad, isAdmin, readJSON, randomPassword, randomToken, hashPw, normAcct } from "../../_lib.js";
 
 export async function onRequestGet({ request, env }) {
@@ -31,8 +33,11 @@ export async function onRequestPost({ request, env }) {
   if (old && !old.revoked) return bad("เลขบัญชีนี้มีสิทธิ์อยู่แล้ว ใช้ปุ่ม 'รหัสใหม่' ถ้าลูกค้าลืมรหัสผ่าน");
   const acc = { ...(old || {}), acct, broker, name: String(b.name || "").trim().slice(0, 60), createdAt: (old && old.createdAt) || Date.now(), revoked: false };
   const password = await setPw(acc);
+  const uid = String(b.uid || "");
+  if (/^U[0-9a-f]{32}$/.test(uid)) acc.uid = uid;
   await env.SUKA_KV.put("ibacc:" + acct, JSON.stringify(acc));
-  return json({ ok: true, acct, password });
+  const sent = acc.uid && b.uid ? await push(env, acc.uid, pwText(acct, password)) : undefined;
+  return json({ ok: true, acct, password, sent });
 }
 
 export async function onRequestPatch({ request, env }) {
@@ -45,7 +50,31 @@ export async function onRequestPatch({ request, env }) {
   if (b.action === "reset") { password = await setPw(acc); acc.revoked = false; }
   else if (b.action === "revoke") { acc.revoked = true; acc.pv = (acc.pv || 0) + 1; }
   else if (b.action === "restore") { password = await setPw(acc); acc.revoked = false; }
+  else if (b.action === "send") {
+    const uid = String(b.uid || acc.uid || "");
+    if (!/^U[0-9a-f]{32}$/.test(uid)) return bad("uid ไม่ถูกต้อง");
+    password = await setPw(acc); acc.revoked = false; acc.uid = uid;
+    await env.SUKA_KV.put("ibacc:" + acct, JSON.stringify(acc));
+    const sent = await push(env, uid, pwText(acct, password));
+    return json({ ok: true, acct, password, sent });
+  }
   else return bad("action ไม่ถูกต้อง");
   await env.SUKA_KV.put("ibacc:" + acct, JSON.stringify(acc));
   return json({ ok: true, acct, password });
+}
+
+const DRAW_URL = "https://www.zuka-t4tacademy.com/chart/draw/";
+function pwText(acct, pw) {
+  return `อนุมัติแล้วค่ะ ✅ ยินดีต้อนรับสู่สายงานสุขา\n\nเข้ากราฟสำหรับวางแผนเทรดที่\n${DRAW_URL}\n\nเลขบัญชีเทรด: ${acct}\nรหัสผ่านกราฟ: ${pw}\n\n* รหัสนี้ใช้เข้ากราฟเท่านั้น ไม่ใช่รหัสผ่านโบรก\n* ลืมรหัส ทักแอดมินในแชตนี้ได้เลยค่ะ`;
+}
+
+async function push(env, to, text) {
+  try {
+    const r = await fetch("https://api.line.me/v2/bot/message/push", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${env.LINE_CHANNEL_TOKEN}` },
+      body: JSON.stringify({ to, messages: [{ type: "text", text }] }),
+    });
+    return r.ok;
+  } catch (_) { return false; }
 }
