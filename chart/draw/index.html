@@ -311,23 +311,20 @@ async function loadUK(){try{
   fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCUSDT').then(r=>r.json())]);
  if(Array.isArray(d))d.forEach(x=>{const v=+x[4];if(v>.98&&v<1.02)UKD[Math.floor(x[0]/86400000)]=v});
  const v=+t.price;if(v>.98&&v<1.02)UK=v}catch(e){}}
-// ปรับเทียบกับราคาทองสปอต (gold-api.com) อีกชั้น: ราคา Binance (หลังแปลง USDC) ยังสูงกว่าสปอตราว 0.1-0.2%
-// เก็บอัตราส่วน Binance/สปอตหลายครั้ง ใช้ค่ากลาง (median) ภายใน 24 ชม. → CAL = ส่วนที่เหลือหลังหารด้วย USDC แล้ว
-let CAL=1,calSamples=(store.get('d_cal',[])||[]).filter(x=>x&&Date.now()-x[0]<86400000&&x[1]>.99&&x[1]<1.02);
+// ปรับส่วนต่างสัญญา (premium): ราคาซื้อขาย XAUUSDT มักสูงกว่าดัชนีทองสปอตของ Binance เล็กน้อย (~0.03-0.06%)
+// เก็บอัตราส่วน ราคาล่าสุด/ดัชนี หลายครั้ง ใช้ค่ากลาง (median) ภายใน 24 ชม. → CAL ; ดัชนี÷USDC ≈ ราคาทองสปอต USD
+let CAL=1,calSamples=(store.get('d_cal2',[])||[]).filter(x=>x&&Date.now()-x[0]<86400000&&x[1]>.995&&x[1]<1.005);
 const median=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:null};
-function setCal(){const m=median(calSamples.map(x=>x[1]));if(m&&UK)CAL=Math.max(.99,Math.min(1.02,m/UK))}
+function setCal(){const m=median(calSamples.map(x=>x[1]));if(m)CAL=m}
 async function sampleCal(){try{
- const g=await fetch('https://api.gold-api.com/price/XAU',{cache:'no-store'}).then(r=>r.json());
- const ts=Date.parse(g.updatedAt),spot=+g.price;if(!(spot>100)||!(ts>0)||Date.now()-ts>180000)return;
- const k=await fetch(REST.f+'?symbol=XAUUSDT&interval=1m&limit=1&startTime='+(Math.floor(ts/60000)*60000)).then(r=>r.json());
- if(!Array.isArray(k)||!k[0])return;const o=+k[0][1],c=+k[0][4],fr=(ts%60000)/60000,est=o+(c-o)*fr,r=est/spot;
- if(!(r>.99&&r<1.02))return;
- if(calSamples.length&&calSamples[calSamples.length-1][2]===g.updatedAt)return;
- calSamples.push([Date.now(),r,g.updatedAt]);calSamples=calSamples.slice(-12);store.set('d_cal',calSamples);setCal()}catch(e){}}
-let ukP0=null;function ukReady(){if(!ukP0)ukP0=Promise.race([loadUK().then(()=>{setCal();return calSamples.length?null:sampleCal()}),new Promise(r=>setTimeout(r,4000))]);return ukP0}
-setInterval(sampleCal,120000);
+ const [t,p]=await Promise.all([fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=XAUUSDT').then(r=>r.json()),fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=XAUUSDT').then(r=>r.json())]);
+ const r=(+t.price)/(+p.indexPrice);if(!(r>.995&&r<1.005))return;
+ calSamples.push([Date.now(),r]);calSamples=calSamples.slice(-30);store.set('d_cal2',calSamples);setCal()}catch(e){}}
+setCal();
+let ukP0=null;function ukReady(){if(!ukP0)ukP0=Promise.race([Promise.all([loadUK(),calSamples.length?null:sampleCal()]),new Promise(r=>setTimeout(r,4000))]);return ukP0}
+setInterval(sampleCal,60000);
 function ukAt(ms){const v=UKD[Math.floor(ms/86400000)];return (v||UK)*CAL}
-setInterval(()=>{fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCUSDT').then(r=>r.json()).then(t=>{const v=+t.price;if(v>.98&&v<1.02){UK=v;setCal()}}).catch(()=>{})},300000);
+setInterval(()=>{fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCUSDT').then(r=>r.json()).then(t=>{const v=+t.price;if(v>.98&&v<1.02)UK=v}).catch(()=>{})},300000);
 const ukP=(v,u)=>Math.round(v/u*100)/100;
 function parseK(k){const u=ukAt(k[0]);return{time:Math.floor(k[0]/1000)+TZ,open:ukP(+k[1],u),high:ukP(+k[2],u),low:ukP(+k[3],u),close:ukP(+k[4],u)}}
 
@@ -856,7 +853,7 @@ let stT=null;
 function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};const od=st.draw||{};st.draw={sym:SYMS[symI].s,tf:EMB?od.tf:tf[0],ema:EMB?od.ema:emaOn,sto:EMB?od.sto:stoOn,layout:EMB?od.layout:layout,brk,magnet,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
 function foot(s){
  const base=authed?'<span style="color:var(--up)">●</span> เส้นทั้งหมดบันทึกในบัญชีอัตโนมัติ เปิดเครื่องไหนก็อยู่':'<span style="color:var(--gold)">●</span> ยังไม่ได้เข้าสู่ระบบ: เส้นจำไว้ในเครื่องนี้เท่านั้น · <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> เพื่อบันทึกทุกเครื่อง';
- const t=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก'+' · ราคาแปลงจาก USDT เป็น USD และปรับเทียบกับราคาทองสปอตอัตโนมัติ'
+ const t=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก'+' · ราคาแปลงจาก USDT เป็น USD และหักส่วนต่างสัญญาให้ใกล้ราคาทองสปอตแล้ว'
   +' · <b>ข้อมูลราคาและข้อจำกัดการใช้งาน:</b> กราฟวางแผนเทรดใช้ข้อมูลราคา XAUUSDT จาก Binance Futures โดยปรับช่วงเวลาแท่งเทียนให้สอดคล้องกับเวลาของโบรกเกอร์ที่ผู้ใช้งานเลือก ราคา รูปแบบแท่งเทียน และอินดิเคเตอร์อาจแตกต่างจากกราฟของโบรกเกอร์จริง เครื่องมือนี้จัดทำขึ้นเพื่อการศึกษา วิเคราะห์ และวางแผนการเทรดเท่านั้น ผู้ใช้งานควรตรวจสอบราคาจากแพลตฟอร์มซื้อขายของตนเองก่อนตัดสินใจทุกครั้ง'
   +' · Chart powered by <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>';
  // แถบล่างบรรทัดเดียว: ถ้ายาวเกินจอให้ข้อความวิ่ง กราฟจะได้สูงขึ้น
