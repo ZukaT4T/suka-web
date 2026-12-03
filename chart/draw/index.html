@@ -311,9 +311,23 @@ async function loadUK(){try{
   fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCUSDT').then(r=>r.json())]);
  if(Array.isArray(d))d.forEach(x=>{const v=+x[4];if(v>.98&&v<1.02)UKD[Math.floor(x[0]/86400000)]=v});
  const v=+t.price;if(v>.98&&v<1.02)UK=v}catch(e){}}
-let ukP0=null;function ukReady(){if(!ukP0)ukP0=Promise.race([loadUK(),new Promise(r=>setTimeout(r,3500))]);return ukP0}
-function ukAt(ms){const v=UKD[Math.floor(ms/86400000)];return v||UK}
-setInterval(()=>{fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCUSDT').then(r=>r.json()).then(t=>{const v=+t.price;if(v>.98&&v<1.02)UK=v}).catch(()=>{})},300000);
+// ปรับเทียบกับราคาทองสปอต (gold-api.com) อีกชั้น: ราคา Binance (หลังแปลง USDC) ยังสูงกว่าสปอตราว 0.1-0.2%
+// เก็บอัตราส่วน Binance/สปอตหลายครั้ง ใช้ค่ากลาง (median) ภายใน 24 ชม. → CAL = ส่วนที่เหลือหลังหารด้วย USDC แล้ว
+let CAL=1,calSamples=(store.get('d_cal',[])||[]).filter(x=>x&&Date.now()-x[0]<86400000&&x[1]>.99&&x[1]<1.02);
+const median=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:null};
+function setCal(){const m=median(calSamples.map(x=>x[1]));if(m&&UK)CAL=Math.max(.99,Math.min(1.02,m/UK))}
+async function sampleCal(){try{
+ const g=await fetch('https://api.gold-api.com/price/XAU',{cache:'no-store'}).then(r=>r.json());
+ const ts=Date.parse(g.updatedAt),spot=+g.price;if(!(spot>100)||!(ts>0)||Date.now()-ts>180000)return;
+ const k=await fetch(REST.f+'?symbol=XAUUSDT&interval=1m&limit=1&startTime='+(Math.floor(ts/60000)*60000)).then(r=>r.json());
+ if(!Array.isArray(k)||!k[0])return;const o=+k[0][1],c=+k[0][4],fr=(ts%60000)/60000,est=o+(c-o)*fr,r=est/spot;
+ if(!(r>.99&&r<1.02))return;
+ if(calSamples.length&&calSamples[calSamples.length-1][2]===g.updatedAt)return;
+ calSamples.push([Date.now(),r,g.updatedAt]);calSamples=calSamples.slice(-12);store.set('d_cal',calSamples);setCal()}catch(e){}}
+let ukP0=null;function ukReady(){if(!ukP0)ukP0=Promise.race([loadUK().then(()=>{setCal();return calSamples.length?null:sampleCal()}),new Promise(r=>setTimeout(r,4000))]);return ukP0}
+setInterval(sampleCal,120000);
+function ukAt(ms){const v=UKD[Math.floor(ms/86400000)];return (v||UK)*CAL}
+setInterval(()=>{fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCUSDT').then(r=>r.json()).then(t=>{const v=+t.price;if(v>.98&&v<1.02){UK=v;setCal()}}).catch(()=>{})},300000);
 const ukP=(v,u)=>Math.round(v/u*100)/100;
 function parseK(k){const u=ukAt(k[0]);return{time:Math.floor(k[0]/1000)+TZ,open:ukP(+k[1],u),high:ukP(+k[2],u),low:ukP(+k[3],u),close:ukP(+k[4],u)}}
 
@@ -408,7 +422,7 @@ function openWS(my){
   if(my!==loadId)return;wsLast=Date.now();
   let d;try{d=JSON.parse(ev.data)}catch(e){return}
   const k=d.k;if(!k)return;
-  const u=UK;let b={time:Math.floor(k.t/1000)+TZ,open:ukP(+k.o,u),high:ukP(+k.h,u),low:ukP(+k.l,u),close:ukP(+k.c,u)};
+  const u=UK*CAL;let b={time:Math.floor(k.t/1000)+TZ,open:ukP(+k.o,u),high:ukP(+k.h,u),low:ukP(+k.l,u),close:ukP(+k.c,u)};
   if(isOanda()&&closedNY(b.time-TZ))return;
   if(A){const lh=hours[hours.length-1];
    if(lh&&b.time===lh.time)hours[hours.length-1]=b;else if(!lh||b.time>lh.time)hours.push(b);else return;
@@ -803,7 +817,7 @@ function putNow(S,snapItems,seq){
   if(full&&seq===saveSeq)store.set('drawdirty_'+S,0);foot(full?'saved':'savefail');return r});
  return saveRun}
 function save(){
- const S=SYMS[symI].s;if(ukKnown())for(const it of items)if(!it.u)it.u=1;store.set('draw_'+S,items);
+ const S=SYMS[symI].s;{const lv=calKnown()?2:ukKnown()?1:0;if(lv)for(const it of items)if(!it.u||it.u<lv)it.u=lv}store.set('draw_'+S,items);
  if(!authed)return;
  store.set('drawdirty_'+S,Date.now());
  clearTimeout(saveT);saveSym=S;const snapItems=items.slice(),seq=++saveSeq;
@@ -830,15 +844,19 @@ async function loadDrawings(force){
  items=r.items||[];if(migUSD(items))save();store.set('draw_'+S,items);showSel()
 }
 // เส้นที่ตีไว้ก่อนเปลี่ยนเป็นราคา USD: แปลงราคาให้ยังอยู่ที่แท่งเทียนเดิม (ทำครั้งเดียว ติดธง u)
-const ukKnown=()=>UK!==1||Object.keys(UKD).length>0;
-function migUSD(arr){let ch=false;if(!ukKnown())return false;
- for(const it of arr){if(it.u)continue;for(const p of it.pts||[])if(p&&typeof p.p==='number'){const ts=p.t>1e12?p.t:p.t*1000;p.p=Math.round(p.p/ukAt(ts)*100)/100}it.u=1;ch=true}
+const ukKnown=()=>UK!==1||Object.keys(UKD).length>0,calKnown=()=>ukKnown()&&calSamples.length>0;
+// u=1: แปลง USDT→USD แล้ว, u=2: ปรับเทียบสปอตแล้ว — แปลงเส้นเก่าให้อยู่ที่แท่งเทียนเดิม
+function migUSD(arr){let ch=false;if(!ukKnown())return false;const lv=calKnown()?2:1;
+ for(const it of arr){const cur=it.u||0;if(cur>=lv)continue;
+  for(const p of it.pts||[])if(p&&typeof p.p==='number'){const ts=p.t>1e12?p.t:p.t*1000;const d=Math.floor(ts/86400000),uk=UKD[d]||UK;
+   const f=cur===0?(lv===2?uk*CAL:uk):CAL;p.p=Math.round(p.p/f*100)/100}
+  it.u=lv;ch=true}
  return ch}
 let stT=null;
 function saveState(){if(!authed)return;clearTimeout(stT);stT=setTimeout(async()=>{const g=await api('state');const st=(g.ok&&g.state)||{};const od=st.draw||{};st.draw={sym:SYMS[symI].s,tf:EMB?od.tf:tf[0],ema:EMB?od.ema:emaOn,sto:EMB?od.sto:stoOn,layout:EMB?od.layout:layout,brk,magnet,favs,favpos:store.get('d_favpos',null)};await api('state',{method:'PUT',body:JSON.stringify({state:st})})},900)}
 function foot(s){
  const base=authed?'<span style="color:var(--up)">●</span> เส้นทั้งหมดบันทึกในบัญชีอัตโนมัติ เปิดเครื่องไหนก็อยู่':'<span style="color:var(--gold)">●</span> ยังไม่ได้เข้าสู่ระบบ: เส้นจำไว้ในเครื่องนี้เท่านั้น · <a href="/chart/">เข้าสู่ระบบที่ห้องกราฟ</a> เพื่อบันทึกทุกเครื่อง';
- const t=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก'+' · ราคาแปลงจาก USDT เป็น USD ตามอัตรา USDC/USDT รายวันแล้ว'
+ const t=base+(s==='savefail'?' · <b style="color:var(--dn)">บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ลองใหม่</b>':'')+' · เลือก HFM/Exness เพื่อให้เวลาเปิดปิดแท่งเทียนตรงกับโบรก'+' · ราคาแปลงจาก USDT เป็น USD และปรับเทียบกับราคาทองสปอตอัตโนมัติ'
   +' · <b>ข้อมูลราคาและข้อจำกัดการใช้งาน:</b> กราฟวางแผนเทรดใช้ข้อมูลราคา XAUUSDT จาก Binance Futures โดยปรับช่วงเวลาแท่งเทียนให้สอดคล้องกับเวลาของโบรกเกอร์ที่ผู้ใช้งานเลือก ราคา รูปแบบแท่งเทียน และอินดิเคเตอร์อาจแตกต่างจากกราฟของโบรกเกอร์จริง เครื่องมือนี้จัดทำขึ้นเพื่อการศึกษา วิเคราะห์ และวางแผนการเทรดเท่านั้น ผู้ใช้งานควรตรวจสอบราคาจากแพลตฟอร์มซื้อขายของตนเองก่อนตัดสินใจทุกครั้ง'
   +' · Chart powered by <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>';
  // แถบล่างบรรทัดเดียว: ถ้ายาวเกินจอให้ข้อความวิ่ง กราฟจะได้สูงขึ้น
