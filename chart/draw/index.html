@@ -313,16 +313,17 @@ async function loadUK(){try{
  const v=+t.price;if(v>.98&&v<1.02)UK=v}catch(e){}}
 // ปรับส่วนต่างสัญญา (premium): ราคาซื้อขาย XAUUSDT มักสูงกว่าดัชนีทองสปอตของ Binance เล็กน้อย (~0.03-0.06%)
 // เก็บอัตราส่วน ราคาล่าสุด/ดัชนี หลายครั้ง ใช้ค่ากลาง (median) ภายใน 24 ชม. → CAL ; ดัชนี÷USDC ≈ ราคาทองสปอต USD
-let CAL=1,calSamples=(store.get('d_cal2',[])||[]).filter(x=>x&&Date.now()-x[0]<86400000&&x[1]>.995&&x[1]<1.005);
+const CAL_AGE=1800000; // ใช้ค่าในช่วง 30 นาทีล่าสุด ส่วนต่างสัญญาเปลี่ยนเร็ว
+let CAL=1,calSamples=(store.get('d_cal2',[])||[]).filter(x=>x&&Date.now()-x[0]<CAL_AGE&&x[1]>.995&&x[1]<1.005);
 const median=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:null};
-function setCal(){const m=median(calSamples.map(x=>x[1]));if(m)CAL=m}
+function setCal(){const m=median(calSamples.filter(x=>Date.now()-x[0]<CAL_AGE).map(x=>x[1]));if(m)CAL=m}
 async function sampleCal(){try{
  const [t,p]=await Promise.all([fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=XAUUSDT').then(r=>r.json()),fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=XAUUSDT').then(r=>r.json())]);
  const r=(+t.price)/(+p.indexPrice);if(!(r>.995&&r<1.005))return;
- calSamples.push([Date.now(),r]);calSamples=calSamples.slice(-30);store.set('d_cal2',calSamples);setCal()}catch(e){}}
+ calSamples.push([Date.now(),r]);calSamples=calSamples.filter(x=>Date.now()-x[0]<CAL_AGE).slice(-15);store.set('d_cal2',calSamples);setCal()}catch(e){}}
 setCal();
 let ukP0=null;function ukReady(){if(!ukP0)ukP0=Promise.race([Promise.all([loadUK(),calSamples.length?null:sampleCal()]),new Promise(r=>setTimeout(r,4000))]);return ukP0}
-setInterval(sampleCal,60000);
+setInterval(sampleCal,30000);
 function ukAt(ms){const v=UKD[Math.floor(ms/86400000)];return (v||UK)*CAL}
 setInterval(()=>{fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCUSDT').then(r=>r.json()).then(t=>{const v=+t.price;if(v>.98&&v<1.02)UK=v}).catch(()=>{})},300000);
 const ukP=(v,u)=>Math.round(v/u*100)/100;
