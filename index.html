@@ -677,7 +677,7 @@ h1,h2,h3{letter-spacing:-.01em}
   <div class="co-box">
     <div class="co-head">
       <div class="eyebrow">สมัครเรียน · ชำระเงิน</div>
-      <h3 id="coTitle" style="margin-top:4px">เลือกคอร์ส แล้วสแกนจ่าย</h3>
+      <h3 id="coTitle" style="margin-top:4px">สแกนจ่าย แล้วส่งสลิปทาง LINE</h3>
       <button class="co-x" type="button" id="coClose" aria-label="ปิด">×</button>
     </div>
     <div class="co-body">
@@ -736,6 +736,8 @@ h1,h2,h3{letter-spacing:-.01em}
   function fmt(n){return n.toLocaleString('en-US');}
   function set(k){
     var r=co.querySelector('input[value="'+k+'"]'); if(r) r.checked=true;
+    // แสดงเฉพาะคอร์สที่กดเลือก (คอร์สปี 2570 = นักเรียนใหม่ 3,999 เท่านั้น)
+    co.querySelectorAll('.co-pk label').forEach(function(l){ var i=l.querySelector('input'); l.style.display = (i && i.value===k) ? '' : 'none'; });
     var it=PK[k]; document.getElementById('coAmt').textContent=fmt(it.p); document.getElementById('coAmt2').textContent=fmt(it.p);
     document.getElementById('coTravel').hidden = (it.y||k==='live');
     document.getElementById('coAfter').innerHTML = it.y ? 'ระบบตรวจสลิปแล้วส่ง <b>รหัสเข้าเรียน</b> + ลิงก์ห้องเรียน + ลิงก์กลุ่มคอร์สปี 2570 ให้ในแชต · แล้วส่งชื่อ ที่อยู่ เบอร์โทร (รับสมุด)' : k==='online' ? 'ทีมงานตรวจสลิปแล้วส่ง <b>รหัส VIP</b> + ลิงก์ห้องเรียนให้ในแชต' : (k==='live' ? 'ทีมงานตรวจสลิปแล้วส่ง <b>ลิงก์ Google Meet</b> และรายละเอียดการเรียนให้ในแชต' : 'ทีมงานตรวจสลิปแล้วนัดวันเริ่มเรียนกับโค้ชสุขาในแชต');
