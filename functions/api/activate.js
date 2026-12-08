@@ -1,6 +1,6 @@
 // POST /api/activate  { name, code }  -> { ok, token, name }
 // รหัส 1 รหัส = นักเรียน 1 คน (ชื่อต้องตรงกับครั้งแรก) เข้าได้ทีละ 1 เครื่อง: ล็อกอินเครื่องใหม่ เครื่องเก่าหลุดอัตโนมัติ
-import { json, bad, normCode, randomToken, readJSON } from "../_lib.js";
+import { json, bad, normCode, randomToken, readJSON, learnExpired, LEARN_EXPIRED_MSG } from "../_lib.js";
 
 export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.SUKA_KV) return bad("ระบบยังไม่พร้อม (KV)", 500);
@@ -21,6 +21,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (!raw) return bad("รหัสไม่ถูกต้อง ตรวจตัวสะกดอีกครั้ง หรือทักแชต LINE @zuka");
   const rec = JSON.parse(raw);
   if (rec.revoked) return bad("รหัสนี้ถูกยกเลิกแล้ว ทักแชต LINE @zuka");
+  if (learnExpired(rec)) return bad(LEARN_EXPIRED_MSG);
   if (rec.kind === "chart") return bad("รหัสนี้เป็นรหัสสมาชิกห้องกราฟ ใช้เข้าที่ zuka-t4tacademy.com/chart/ ค่ะ (เข้าห้องเรียนไม่ได้)");
 
   let firstLogin = false;

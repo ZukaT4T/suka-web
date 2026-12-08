@@ -3,7 +3,7 @@
 // POST   /api/admin/codes {count, note, type} -> สร้างรหัสใหม่ (type: "course" | "chart2" | "chart4" = ห้องกราฟ 30 วัน)
 // PATCH  /api/admin/codes {code, days, tier} -> ต่ออายุรหัสห้องกราฟ
 // DELETE /api/admin/codes {code}     -> ยกเลิกรหัส (revoke) / {code, restore:true} คืนสถานะ
-import { json, bad, isAdmin, randomCode, normCode, readJSON, extendChart } from "../../_lib.js";
+import { json, bad, isAdmin, randomCode, normCode, readJSON, extendChart, Y2570_UNTIL } from "../../_lib.js";
 
 export async function onRequest({ request, env }) {
   if (!env.SUKA_KV) return bad("ระบบยังไม่พร้อม (KV)", 500);
@@ -34,6 +34,7 @@ export async function onRequest({ request, env }) {
       let code; do { code = randomCode(chart ? "CHART" : "SUKA"); } while (await env.SUKA_KV.get("code:" + code));
       const rec = chart ? extendChart({ createdAt: Date.now(), note }, body.type === "chart4" ? 4 : 2, Math.min(Math.max(parseInt(body.days || 30, 10), 1), 400))
         : { createdAt: Date.now(), note, course: "beginner48" };
+      if (body.type === "y2570") { rec.plan = "y2570"; rec.learnUntil = Y2570_UNTIL; } // คอร์สปี 2570: ใช้ได้ถึง 31 ธ.ค. 2570 · "course" = ตลอดชีพ (ไว้ออกรหัสแทนให้นักเรียนเก่า 1,490)
       if (body.type === "private") { rec.student = true; rec.tier = 2; rec.expiresAt = Date.now() + 100 * 365 * 86400000; } // นักเรียนไพรเวท: ห้องกราฟฟรีตลอด
       await env.SUKA_KV.put("code:" + code, JSON.stringify(rec));
       made.push(code);

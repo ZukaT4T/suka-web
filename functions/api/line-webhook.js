@@ -5,7 +5,7 @@
 //   อื่นๆ / ไม่ผ่าน = ตอบว่าแอดมินจะตรวจให้ (ไม่ออกรหัส)
 // ต้องตั้งค่า secret: LINE_CHANNEL_SECRET, LINE_CHANNEL_TOKEN, EASYSLIP_KEY  และ KV: SUKA_KV
 // (ไม่บังคับ) SHEET_URL + SHEET_SECRET = ส่งผลตรวจสลิปลง Google Sheet "ออเดอร์และตรวจสลิป โค้ชสุขา"
-import { randomCode, CHART_PLANS, extendChart, thDate } from "../_lib.js";
+import { randomCode, CHART_PLANS, extendChart, thDate, Y2570_UNTIL } from "../_lib.js";
 import { planBot } from "../_planbot.js";
 
 const PACKAGES = {
@@ -109,7 +109,7 @@ const Y2570 = { text: "สนใจคอร์สแผนวิเคราะ
     "🎁 พิเศษ: สมัครภายใน 20 ธ.ค. 2569 รับสมุดบันทึกการเทรด จดได้ 3 เดือนเต็มๆ\n\n" +
     "ราคาดูแลทั้งปี (ทุกรุ่นได้ครบเหมือนกัน)\n• นักเรียนเก่า รุ่นเศรษฐีทองคำ 1,111 บาท\n• นักเรียนเก่า รุ่นอื่นๆ 1,499 บาท\n• นักเรียนใหม่ 3,999 บาท\n\n" +
     "วิธีสมัคร\n1. แจ้งในแชตนี้ว่าเป็นนักเรียนรุ่นไหน หรือนักเรียนใหม่\n2. โอนตามราคา ธ.กสิกรไทย 746-2-43028-5 ชื่อ ปุญภัช ภูธาราพงษ์ แล้วส่งรูปสลิปในแชตนี้\n3. ส่งชื่อ ที่อยู่ เบอร์โทร สำหรับจัดส่งสมุด\n\n" +
-    "ระบบตรวจสลิปแล้วส่งรหัสเข้าเรียน + ลิงก์ห้องเรียน + ลิงก์กลุ่มคอร์สปี 2570 ให้ทันทีค่ะ\nรายละเอียด 👉 " + SITE + "\n\nการเทรดมีความเสี่ยง คอร์สนี้สอนวางแผน ไม่แจกซิก ไม่การันตีกำไร" };
+    "ระบบตรวจสลิปแล้วส่งรหัสเข้าเรียน + ลิงก์ห้องเรียน + ลิงก์กลุ่มคอร์สปี 2570 ให้ทันทีค่ะ\nรายละเอียด 👉 " + SITE + "\nใช้ห้องเรียนได้ถึง 31 ธ.ค. 2570 เวลา 23:59 น.\n\nการเทรดมีความเสี่ยง คอร์สนี้สอนวางแผน ไม่แจกซิก ไม่การันตีกำไร" };
 PICK_BY_TEXT[norm(Y2570.text)] = Y2570;
 PICK_BY_TEXT[norm(PICK.online.text)] = Y2570; // คอร์ส 1,490 ปิดขายแล้ว -> แนะนำคอร์สปี 2570 แทน
 // การ์ดคอร์สในไลน์: เหลือเฉพาะคอร์สปี 2570 (ตั้งแต่ 8 ธ.ค. 2569)
@@ -297,7 +297,7 @@ async function handleEvent(ev, env) {
 
   if (pk.key === "y2570") {
     let code; do { code = randomCode(); } while (await env.SUKA_KV.get("code:" + code));
-    await env.SUKA_KV.put("code:" + code, JSON.stringify({ createdAt: Date.now(), note: `อัตโนมัติ · คอร์สปี 2570 · ${amount} · LINE: ${name} · ${transRef}`, course: "beginner48", plan: "y2570", lineUserId: userId, auto: true }));
+    await env.SUKA_KV.put("code:" + code, JSON.stringify({ createdAt: Date.now(), note: `อัตโนมัติ · คอร์สปี 2570 · ${amount} · LINE: ${name} · ${transRef}`, course: "beginner48", plan: "y2570", learnUntil: Y2570_UNTIL, lineUserId: userId, auto: true }));
     if (userId) {
       const mine = (await env.SUKA_KV.get("user:" + userId, "json")) || [];
       if (!mine.includes(code)) mine.push(code);
@@ -310,7 +310,8 @@ async function handleEvent(ev, env) {
       `ได้รับยอด ${amount.toLocaleString("en-US")} บาทเรียบร้อยค่ะ ขอบคุณที่สมัคร${Y2570_NAME}นะคะ 🙏\n\n` +
       `รหัสเข้าเรียน: ${code}\n\n` +
       `เข้าห้องเรียนที่ ${LEARN_URL}\n` +
-      `กรอกชื่อ + รหัสเข้าเรียน ครั้งเดียว ครั้งต่อไปเข้าได้เลยค่ะ\n\n` +
+      `กรอกชื่อ + รหัสเข้าเรียน ครั้งเดียว ครั้งต่อไปเข้าได้เลยค่ะ\n` +
+      `ใช้ได้ถึง 31 ธ.ค. 2570 เวลา 23:59 น.\n\n` +
       `คุณได้รับคำเชิญให้เข้าร่วม "คอร์สประจำปี 2570 โค้ชสุขา🇺🇸" โปรดแตะลิงก์ด้านล่างเพื่อเข้าร่วมโอเพนแชทนี้\n${Y2570_OPENCHAT_URL}\n` +
       `ตอนกดขอเข้ากลุ่ม ใส่รหัสเข้าเรียน ${code} เป็นคำตอบนะคะ แอดมินจะอนุมัติให้ค่ะ\n\n` +
       (book ? `🎁 รับสมุดบันทึกการเทรด: รบกวนส่ง ชื่อ ที่อยู่ เบอร์โทร ในแชตนี้ สุขาจัดส่งให้สิ้นเดือนธันวาคมค่ะ\n\n` : "") +

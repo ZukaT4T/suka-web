@@ -39,11 +39,18 @@ export async function getSession(request, env) {
 
 // เข้าระบบได้ทีละเครื่อง: token ต้องเป็นเครื่องล่าสุดที่ล็อกอินด้วยรหัสนี้ (rec.session)
 // รหัสเก่าที่ยังไม่มี rec.session -> เครื่องแรกที่เรียกเข้ามาหลังอัปเดตจะได้สิทธิ์ เครื่องอื่นหลุด
+// คอร์สประจำปี 2570: รหัสที่ออกตั้งแต่ 8 ธ.ค. 2569 ใช้ห้องเรียนได้ถึง 31 ธ.ค. 2570 เวลา 23:59 น. (เวลาไทย)
+// รหัสเก่า (คอร์ส 1,490) ไม่มี learnUntil = ใช้ได้ตลอดชีพ
+export const Y2570_UNTIL = Date.UTC(2027, 11, 31, 16, 59, 59, 999);
+export const LEARN_EXPIRED_MSG = "รหัสนี้หมดอายุแล้ว (คอร์สประจำปี 2570 ใช้ได้ถึง 31 ธ.ค. 2570 เวลา 23:59 น.) ต่ออายุ ทักแชต LINE @zuka ค่ะ";
+export function learnExpired(rec, now = Date.now()) { return !!(rec && rec.learnUntil && now > rec.learnUntil); }
+
 export async function checkActive(s, env) {
   const raw = await env.SUKA_KV.get("code:" + s.code);
   if (!raw) return { ok: false };
   const rec = JSON.parse(raw);
   if (rec.revoked) return { ok: false, revoked: true };
+  if (learnExpired(rec)) return { ok: false, expired: true };
   if (s.kicked) return { ok: false, kicked: true };
   if (!rec.session) { rec.session = s.token; await env.SUKA_KV.put("code:" + s.code, JSON.stringify(rec)); return { ok: true }; }
   if (rec.session !== s.token) { await env.SUKA_KV.put("session:" + s.token, JSON.stringify({ kicked: true, code: s.code }), { expirationTtl: 7 * 86400 }); return { ok: false, kicked: true }; }
@@ -59,7 +66,7 @@ export async function sessionStatus(request, env) {
   if (!raw) return { s: null };
   const s = JSON.parse(raw); s.token = token;
   const a = await checkActive(s, env);
-  return a.ok ? { s } : { s: null, kicked: !!a.kicked, revoked: !!a.revoked };
+  return a.ok ? { s } : { s: null, kicked: !!a.kicked, revoked: !!a.revoked, expired: !!a.expired };
 }
 
 export function isAdmin(request, env) {
