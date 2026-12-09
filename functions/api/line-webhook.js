@@ -186,6 +186,7 @@ async function handleEvent(ev, env) {
   const userId = ev.source?.userId || "";
   if (ev.message?.type === "text") {
     const t = norm(ev.message.text);
+    if (userId && (await bookAddress(ev, env, userId))) return;
     if (await planBot(ev, env, userId, { replyMessages, displayName, pushText, adminUser: ADMIN_LINE_USER })) return;
     // ลูกค้า IB: "ต่อIB 12345678" -> ส่งคำขอให้แอดมินตรวจ
     const ibm = t.match(/^(?:ต่อ|ขอ|ขอสิทธิ์)?ib(?:ฟรี)?[:：#\-]?(\d{5,15})$/);
@@ -304,6 +305,12 @@ async function handleEvent(ev, env) {
     let paidAt = Date.parse(d.date || ""); if (!Number.isFinite(paidAt)) paidAt = Date.now();
     const book = paidAt < Y2570_BOOK_UNTIL;
     await logSlip(env, { at: Date.now(), userId, name, result: "issued", amount, transRef, code, pkg: pk.name + (book ? " · ได้สมุด" : "") }, d);
+    if (book) {
+      // รอที่อยู่จัดส่งสมุด: ลงแท็บ "ส่งสมุดบันทึก" ก่อน แล้วรอข้อความที่อยู่จากลูกค้า (30 วัน)
+      const kind = amount === 3999 ? "นักเรียนใหม่" : amount === 1499 ? "นักเรียนเก่า รุ่นอื่นๆ" : "นักเรียนเก่า รุ่นเศรษฐีทองคำ";
+      await bookSheet(env, { stage: "paid", code, name, kind, amount, paidAt, userId }).catch(() => {});
+      if (userId) await env.SUKA_KV.put("bookwait:" + userId, JSON.stringify({ code, name, kind, amount, paidAt }), { expirationTtl: 30 * 86400 });
+    }
     return reply(ev.replyToken, env,
       `ได้รับยอด ${amount.toLocaleString("en-US")} บาทเรียบร้อยค่ะ ขอบคุณที่สมัคร${Y2570_NAME}นะคะ 🙏\n\n` +
       `รหัสเข้าเรียน: ${code}\n\n` +
@@ -421,6 +428,31 @@ async function ibRequest(ev, env, userId, acct) {
   await pushText(env, ADMIN_LINE_USER, `🔔 คำขอสิทธิ์ลูกค้า IB\nชื่อ LINE: ${name || "-"}\nเลขบัญชีเทรด: ${acct}\n\nเช็คในหน้า Partner ของโบรก แล้วกดอนุมัติในหน้าแอดมิน (หัวข้อ คำขอสิทธิ์ลูกค้า IB)`);
   return reply(ev.replyToken, env, `ได้รับเลขบัญชีเทรด ${acct} แล้วค่ะ 🙏\nแอดมินจะตรวจว่าอยู่ในสายงานสุขา แล้วแจ้งผลในแชตนี้นะคะ`);
 }
+// ที่อยู่จัดส่งสมุดบันทึกการเทรด (คอร์สปี 2570 สมัครภายใน 20 ธ.ค. 2569)
+// หลังสลิปผ่าน บอทรอข้อความที่ดูเหมือนที่อยู่ (ยาวพอ + มีรหัสไปรษณีย์ 5 หลัก หรือเบอร์โทร) แล้วลงแท็บ "ส่งสมุดบันทึก"
+function looksLikeAddress(raw) {
+  const t = String(raw || "");
+  if (t.replace(/\s+/g, "").length < 20) return false;
+  const digits = t.replace(/[\s-]/g, "");
+  return /\d{5}/.test(digits) && (/0\d{8,9}/.test(digits) || /\b\d{5}\b/.test(t));
+}
+async function bookAddress(ev, env, userId) {
+  const w = await env.SUKA_KV.get("bookwait:" + userId, "json");
+  if (!w) return false;
+  const raw = String(ev.message?.text || "").trim();
+  if (!looksLikeAddress(raw)) return false;
+  const pm = raw.replace(/[\s-]/g, "").match(/0\d{8,9}/);
+  await bookSheet(env, { stage: "addr", code: w.code, name: w.name, kind: w.kind, amount: w.amount, paidAt: w.paidAt, userId, address: raw.slice(0, 500), phone: pm ? pm[0] : "" }).catch(() => {});
+  await env.SUKA_KV.delete("bookwait:" + userId);
+  await reply(ev.replyToken, env, "ได้รับชื่อ ที่อยู่ และเบอร์โทรเรียบร้อยแล้วค่ะ 🙏\nสุขาจะจัดส่งสมุดบันทึกการเทรดให้สิ้นเดือนธันวาคมนะคะ\n(ถ้าต้องแก้ที่อยู่ พิมพ์แจ้งแอดมินในแชตนี้ได้เลยค่ะ)");
+  return true;
+}
+async function bookSheet(env, b) {
+  if (!env.SHEET_URL || !env.SHEET_SECRET) return;
+  await fetch(env.SHEET_URL, { method: "POST", headers: { "content-type": "application/json" }, redirect: "follow",
+    body: JSON.stringify({ secret: env.SHEET_SECRET, type: "book", ...b }) });
+}
+
 async function pushText(env, to, text) {
   try {
     await fetch("https://api.line.me/v2/bot/message/push", {
