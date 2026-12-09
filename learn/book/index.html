@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ตำราสุขาสอนเทรด · ห้องเรียน</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap">
+<style>
+/* ตำราสุขาสอนเทรด แบบเปิดหนังสืออ่าน · เฉพาะนักเรียนที่ล็อกอินห้องเรียน
+   กันบันทึกภาพ: หน้าหนังสือวาดบน canvas (ไม่มีไฟล์ภาพให้คลิกขวาบันทึก) · ปิดคลิกขวา/ลาก/เลือก/Ctrl+S/P
+   แคปหน้าจอ: ออกจากหน้าต่าง กด PrintScreen หรือปุ่มลัดแคปของ Mac -> จอดำทันที · ลายน้ำชื่อ+รหัสนักเรียนทับทุกหน้า */
+:root{--bg:#0d1f3b;--gold:#d4a537;--gold2:#f3d77a;--ink:#eef2f8;--mute:#a7b4c9;--display:"Mitr","Sarabun",system-ui,sans-serif;--body:"Sarabun","Mitr",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(110% 80% at 50% 10%,#1c3866 0%,var(--bg) 62%,#091629 100%);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  min-height:100vh;display:flex;flex-direction:column;overflow-x:clip;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+@media print{body *{display:none!important}body::after{content:"ตำรานี้ไม่อนุญาตให้พิมพ์หรือบันทึก";display:block;padding:40px;font-size:20px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(4vw,16px)}
+.top a.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1px solid rgba(212,165,55,.5);border-radius:999px;padding:6px 12px;font-size:14px}
+.top h1{margin:0;font-family:var(--display);font-size:19px;font-weight:600;color:var(--gold2)}
+.top .cnt{margin-left:auto;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.top .cnt b{color:var(--gold2)}
+
+.desk{flex:1;display:flex;align-items:center;justify-content:center;padding:6px max(2vw,8px) 4px;position:relative}
+.bookwrap{position:relative;width:min(100%,1180px,calc((100vh - 185px) * 1.41));margin:0 auto}
+#book{margin:0 auto}
+.wm{position:absolute;inset:0;pointer-events:none;z-index:20;overflow:hidden;opacity:.16;
+  background-repeat:repeat;background-size:320px 200px}
+.msg{color:var(--mute);text-align:center;padding:40px 16px;font-size:16px}
+.msg b{display:block;font-family:var(--display);color:var(--gold2);font-size:18px;margin-bottom:6px}
+.prog{width:min(320px,70vw);height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin:14px auto 0;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+
+.bar{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 16px 2px}
+.nav{width:48px;height:48px;border-radius:50%;border:1px solid rgba(212,165,55,.6);background:rgba(20,43,78,.85);font-size:22px;color:var(--gold2)}
+.nav:disabled{opacity:.3;cursor:default}
+.slider{width:min(420px,52vw);accent-color:var(--gold)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px max(4vw,16px) 14px;justify-content:safe center;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid rgba(212,165,55,.45);background:rgba(255,255,255,.04);border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px;white-space:nowrap;font-family:var(--display)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#12223f;font-weight:600}
+.foot{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 16px;margin:0}
+
+/* จอดำกันแคป */
+.shield{position:fixed;inset:0;background:#000;z-index:9999;display:none;align-items:center;justify-content:center;color:#666;font-size:15px;text-align:center;padding:20px}
+.shield.on{display:flex}
+</style>
+</head>
+<body oncontextmenu="return false">
+
+<header class="top">
+  <a class="back" href="../">← ห้องเรียน</a>
+  <h1>ตำราสุขาสอนเทรด</h1>
+  <span class="cnt" id="cntWrap" hidden>หน้า <b id="cur">1</b> / 68</span>
+</header>
+
+<main class="desk">
+  <div class="bookwrap" id="wrap">
+    <div id="book"></div>
+    <div class="wm" id="wm" hidden></div>
+    <div class="msg" id="msg"><b>กำลังเปิดตำรา…</b><span id="msgT">ตรวจสิทธิ์นักเรียน</span><div class="prog"><i id="progI"></i></div></div>
+  </div>
+</main>
+
+<div id="ctrls" hidden>
+  <div class="bar">
+    <button class="nav" id="prev" aria-label="หน้าก่อน">‹</button>
+    <input class="slider" id="slider" type="range" min="1" max="68" value="1" aria-label="เลื่อนไปหน้า">
+    <button class="nav" id="next" aria-label="หน้าถัดไป">›</button>
+  </div>
+  <nav class="chips" id="chips"></nav>
+  <p class="foot">คลิกหรือลากมุมกระดาษเพื่อพลิกหน้า · สงวนสิทธิ์เฉพาะนักเรียน ห้ามบันทึก แคป หรือเผยแพร่ต่อ · © สุขาสอนเทรด</p>
+</div>
+
+<div class="shield" id="shield">ตำรานี้สงวนสิทธิ์เฉพาะนักเรียน<br>ไม่อนุญาตให้บันทึกหรือแคปหน้าจอ<br><br>คลิกที่หน้านี้เพื่ออ่านต่อ</div>
+
+<script src="page-flip.js?v=1"></script>
+<script>
+(function(){
+  var N = 68, RATIO = 1191 / 840;
+  var parts = [['ปก',1],['สารบัญ',3],['คำนำ',4],['บทที่ 1',7],['บทที่ 2',12],['บทที่ 3',18],['บทที่ 4',24],['บทที่ 5',29],
+    ['บทที่ 6',34],['บทที่ 7',39],['บทที่ 8',44],['บทที่ 9',50],['บทที่ 10',56],['อภิธานศัพท์',64],['ปกหลัง',68]];
+  var token = ''; try { token = localStorage.getItem('suka.token') || ''; } catch (e) {}
+  var msg = document.getElementById('msg'), msgT = document.getElementById('msgT'), progI = document.getElementById('progI');
+  var shield = document.getElementById('shield');
+  function fail(t, back){ msg.innerHTML = '<b>เปิดตำราไม่ได้</b>' + t + (back ? '<br><br><a href="../" style="color:#f3d77a">ไปหน้าเข้าห้องเรียน</a>' : ''); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  // ---------- กันบันทึก / กันแคป ----------
+  var black = function(){ shield.classList.add('on'); };
+  var unblack = function(){ shield.classList.remove('on'); };
+  ['contextmenu','dragstart','selectstart','copy','cut'].forEach(function(t){ document.addEventListener(t, function(e){ e.preventDefault(); }, true); });
+  document.addEventListener('keydown', function(e){
+    var k = (e.key || '').toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    if (k === 'printscreen' || e.keyCode === 44) { black(); e.preventDefault(); return; }
+    if (e.metaKey && e.shiftKey) { black(); return; }                       // Mac: Cmd+Shift+3/4/5
+    if (e.key === 'Meta' || e.key === 'OS') { black(); return; }            // Windows: Win+Shift+S
+    if (mod && ['s','p','u','c'].indexOf(k) >= 0) { e.preventDefault(); return; }
+    if (k === 'f12' || (mod && e.shiftKey && ['i','j','c'].indexOf(k) >= 0)) { e.preventDefault(); return; }
+  }, true);
+  document.addEventListener('keyup', function(e){
+    if ((e.key || '').toLowerCase() === 'printscreen' || e.keyCode === 44) {
+      black(); try { navigator.clipboard.writeText('ไม่อนุญาตให้แคปหน้าจอตำราสุขาสอนเทรด'); } catch (x) {}
+    }
+  }, true);
+  window.addEventListener('blur', black);                                     // สลับไปโปรแกรมแคป / หน้าต่างอื่น
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) black(); });
+  window.addEventListener('beforeprint', black);
+  shield.addEventListener('click', unblack);
+  window.addEventListener('focus', function(){ setTimeout(unblack, 400); });
+
+  // ---------- ตรวจสิทธิ์ ----------
+  if (!token) { fail('กรุณาเข้าสู่ระบบห้องเรียนก่อน', true); return; }
+  var auth = { 'authorization': 'Bearer ' + token };
+  fetch('/api/me', { headers: auth }).then(function(r){ return r.json(); }).then(function(me){
+    if (!me.ok) { fail(me.error || 'กรุณาเข้าสู่ระบบห้องเรียนก่อน', true); return; }
+    stamp(me.name, me.code);
+    loadPages();
+  }).catch(function(){ fail('ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองรีเฟรชอีกครั้ง'); });
+
+  // ลายน้ำชื่อ + รหัสนักเรียน ทับทุกหน้า (ภาพที่แคปไปจะมีชื่อคนแคปติดไปด้วย)
+  function stamp(name, code){
+    var t = esc(name + ' · ' + code);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><text x="160" y="110" text-anchor="middle" transform="rotate(-28 160 100)" ' +
+      'font-family="Sarabun,sans-serif" font-size="17" font-weight="600" fill="#8a6a1c">' + t + '</text></svg>';
+    var wm = document.getElementById('wm');
+    wm.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+  }
+
+  // ---------- โหลดหน้าหนังสือ (ผ่าน API ที่เช็กล็อกอิน) ----------
+  function loadPages(){
+    msgT.textContent = 'กำลังโหลดหน้าหนังสือ';
+    var urls = new Array(N), done = 0, failed = false, next = 0, CONC = 6;
+    function one(){
+      if (failed) return; var i = next++; if (i >= N) return;
+      var n = String(i + 1).padStart(2, '0');
+      fetch('/api/book/' + n, { headers: auth }).then(function(r){
+        if (r.status === 401) throw new Error('auth');
+        if (!r.ok) throw new Error('http');
+        return r.blob();
+      }).then(function(b){
+        urls[i] = URL.createObjectURL(b); done++;
+        progI.style.width = (done / N * 100) + '%';
+        if (done === N) build(urls); else one();
+      }).catch(function(err){
+        if (failed) return; failed = true;
+        fail(err.message === 'auth' ? 'หมดเวลาเข้าสู่ระบบ หรือมีการเข้าใช้จากเครื่องอื่น' : 'โหลดหน้าหนังสือไม่สำเร็จ ลองรีเฟรชอีกครั้ง', err.message === 'auth');
+      });
+    }
+    for (var c = 0; c < CONC; c++) one();
+  }
+
+  // ---------- หนังสือพลิกหน้า (วาดบน canvas) ----------
+  function build(urls){
+    if (!window.St || !St.PageFlip) { fail('โหลดตัวเปิดหนังสือไม่ได้ ลองรีเฟรชอีกครั้ง'); return; }
+    msg.hidden = true; document.getElementById('ctrls').hidden = false; document.getElementById('cntWrap').hidden = false;
+    var w = Math.min((Math.min(window.innerWidth - 32, 1180)) / (window.innerWidth > 760 ? 2 : 1), Math.max(320, window.innerHeight - 185) / RATIO);
+    var book = document.getElementById('book');
+    var flip = new St.PageFlip(book, {
+      width: 560, height: Math.round(560 * RATIO), size: 'stretch',
+      minWidth: 260, maxWidth: Math.floor(w), minHeight: Math.round(260 * RATIO), maxHeight: Math.floor(w * RATIO),
+      showCover: true, usePortrait: true, autoSize: true, maxShadowOpacity: 0.45, flippingTime: 800, mobileScrollSupport: true
+    });
+    flip.loadFromImages(urls);
+    var wm = document.getElementById('wm'); wm.hidden = false;
+    var cur = document.getElementById('cur'), slider = document.getElementById('slider');
+    var prev = document.getElementById('prev'), next = document.getElementById('next'), chips = document.getElementById('chips');
+    chips.innerHTML = parts.map(function(p){ return '<button class="chip" data-p="' + p[1] + '">' + p[0] + '</button>'; }).join('');
+    function mark(idx){
+      var p = idx + 1, land = flip.getOrientation && flip.getOrientation() === 'landscape';
+      cur.textContent = (land && p > 1 && p < N) ? (p % 2 === 0 ? p + '–' + (p + 1) : (p - 1) + '–' + p) : p;
+      slider.value = p; prev.disabled = idx <= 0; next.disabled = idx >= N - 1;
+      var act = 1; parts.forEach(function(x){ if (x[1] <= p) act = x[1]; });
+      chips.querySelectorAll('.chip').forEach(function(c){ c.classList.toggle('on', +c.dataset.p === act); });
+      try { localStorage.setItem('suka.bookPage', p); } catch (e) {}
+    }
+    flip.on('flip', function(e){ mark(e.data); });
+    prev.addEventListener('click', function(){ flip.flipPrev(); });
+    next.addEventListener('click', function(){ flip.flipNext(); });
+    slider.addEventListener('change', function(){ flip.turnToPage(+slider.value - 1); mark(+slider.value - 1); });
+    slider.addEventListener('input', function(){ cur.textContent = slider.value; });
+    chips.addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (b) flip.flip(+b.dataset.p - 1); });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'ArrowRight') { e.preventDefault(); flip.flipNext(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); flip.flipPrev(); }
+    });
+    var start = 1; try { start = +localStorage.getItem('suka.bookPage') || 1; } catch (e) {}
+    if (start > 1 && start <= N) { flip.turnToPage(start - 1); mark(start - 1); } else mark(0);
+  }
+})();
+</script>
+</body>
+</html>

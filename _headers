@@ -6,3 +6,6 @@
   Cache-Control: no-cache
 /chart/*
   Cache-Control: no-cache
+/learn/book/*
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex
