@@ -1,7 +1,7 @@
 // แอดมิน (header x-admin-key = ADMIN_KEY)
 // GET    /api/admin/codes            -> รายการรหัสทั้งหมด
 // POST   /api/admin/codes {count, note, type} -> สร้างรหัสใหม่ (type: "course" | "chart2" | "chart4" = ห้องกราฟ 30 วัน)
-// PATCH  /api/admin/codes {code, days, tier} -> ต่ออายุรหัสห้องกราฟ
+// PATCH  /api/admin/codes {code, days, tier} -> ต่ออายุรหัสห้องกราฟ · {code, setName} -> เปลี่ยนชื่อที่ใช้เข้าห้องเรียน
 // DELETE /api/admin/codes {code}     -> ยกเลิกรหัส (revoke) / {code, restore:true} คืนสถานะ
 import { json, bad, isAdmin, randomCode, normCode, readJSON, extendChart, Y2570_UNTIL } from "../../_lib.js";
 
@@ -46,6 +46,13 @@ export async function onRequest({ request, env }) {
     const body = await readJSON(request);
     const code = normCode(body.code);
     const rec = await env.SUKA_KV.get("code:" + code, "json");
+    // {code, setName} = เปลี่ยนชื่อที่ใช้เข้าห้องเรียน (ชื่อว่าง = ให้กรอกชื่อใหม่ได้ตอนเข้าครั้งต่อไป)
+    if (rec && body.setName !== undefined) {
+      const nm = String(body.setName || "").trim().slice(0, 60);
+      if (nm) rec.usedBy = nm; else delete rec.usedBy;
+      await env.SUKA_KV.put("code:" + code, JSON.stringify(rec));
+      return json({ ok: true, code, usedBy: rec.usedBy || "" });
+    }
     if (!rec || rec.kind !== "chart") return bad("ไม่พบรหัสห้องกราฟ", 404);
     extendChart(rec, body.tier === 4 ? 4 : body.tier === 2 ? 2 : rec.tier, Math.min(Math.max(parseInt(body.days || 30, 10), 1), 400));
     await env.SUKA_KV.put("code:" + code, JSON.stringify(rec));
