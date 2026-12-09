@@ -480,6 +480,7 @@ const TOOLS=[
  ['cursor','เลือก / เลื่อนกราฟ','<path d="M5 3l12 8-5 1.2 3 6-2.2 1-3-6L5 17z" fill="currentColor"/>'],
  ['hline','เส้นแนวนอน','<path d="M3 12h18" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/>'],
  ['trend','เส้นเทรนด์','<path d="M4 19L20 5" stroke="currentColor" stroke-width="2"/><circle cx="4" cy="19" r="2.2" fill="currentColor"/><circle cx="20" cy="5" r="2.2" fill="currentColor"/>'],
+ ['pline','เส้นราคา (ลากแล้วโชว์ราคาที่ปลาย)','<path d="M3 18L15 8" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round"/><circle cx="3" cy="18" r="2" fill="currentColor"/><rect x="14" y="4" width="8" height="7" rx="1.5" fill="currentColor"/>'],
  ['path','เส้นต่อหลายจุด (Path)','<path d="M3 18l5-7 4 4 5-8" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M14 6.5l4-1.5.5 4.2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'],
  ['ray','เส้นต่อขยาย (แนวนอน)','<path d="M5 12h16" stroke="currentColor" stroke-width="2"/><circle cx="5" cy="12" r="2.4" fill="currentColor"/><path d="M17 8l4 4-4 4" stroke="currentColor" stroke-width="2" fill="none"/>'],
  ['rect','กล่องโซน','<rect x="4" y="7" width="16" height="10" rx="1" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/>'],
@@ -490,8 +491,8 @@ const TOOLS=[
  ['text','ข้อความ','<path d="M5 5h14v3M12 5v14M9 19h6" stroke="currentColor" stroke-width="2" fill="none"/>']
 ];
 const TOOLMAP=Object.fromEntries(TOOLS.map(t=>[t[0],t]));
-const TWO=new Set(['trend','rect','fib','prange']);
-const DEFCOL={prange:'#2962ff',path:'#131722',hline:'#1e40af',trend:'#131722',ray:'#131722',rect:'#1e40af',fib:'#f57c00',up:'#089981',dn:'#f23645',text:'#131722'};
+const TWO=new Set(['trend','rect','fib','prange','pline']);
+const DEFCOL={pline:'#089981',prange:'#2962ff',path:'#131722',hline:'#1e40af',trend:'#131722',ray:'#131722',rect:'#1e40af',fib:'#f57c00',up:'#089981',dn:'#f23645',text:'#131722'};
 // สี/ความหนาล่าสุดที่เลือก จำไว้เป็นค่าเริ่มต้นของเครื่องมือนั้น
 let lastStyle=store.get('d_style',{});
 function txtFs(it){return it.fs||[0,13,15,19][it.w||1]} // ขนาดตัวอักษร 10-44 (ของเก่าใช้ความหนา 3 ระดับ)
@@ -509,7 +510,7 @@ function fitOv(){const {w,h}=paneSize(),r=devicePixelRatio||1;for(const [cv,cx] 
 
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 function drawItem(it,W,H,isSel,preview){
- const c=it.color||DEFCOL[it.type];ctx.strokeStyle=c;ctx.fillStyle=c;const lw=LW[it.w]||LW[1];ctx.lineWidth=lw+(isSel?.8:0);ctx.lineCap=it.ls==='o'?'round':'butt';ctx.setLineDash(['hline','ray','trend','rect','fib','path'].includes(it.type)?dashFor(it.ls,lw):[]);
+ const c=it.color||DEFCOL[it.type];ctx.strokeStyle=c;ctx.fillStyle=c;const lw=LW[it.w]||LW[1];ctx.lineWidth=lw+(isSel?.8:0);const lsE=it.ls||(it.type==='pline'?'o':'s');ctx.lineCap=lsE==='o'?'round':'butt';ctx.setLineDash(['hline','ray','trend','rect','fib','path','pline'].includes(it.type)?dashFor(lsE,lw):[]);
  const A=posOf(it,0),B=it.pts[1]?toXY(it.pts[1]):null;
  const handles=[];
  if(it.type==='hline'){if(!A)return;ctx.beginPath();ctx.moveTo(0,A.y);ctx.lineTo(W,A.y);ctx.stroke();
@@ -518,6 +519,11 @@ function drawItem(it,W,H,isSel,preview){
   label(fmtP(it.pts[0].p),W-4,A.y-4,c,'right');handles.push(A)}
  else if(it.type==='trend'){if(!A||!B)return;
   ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();handles.push(A,B)}
+ else if(it.type==='pline'){if(!A||!B)return; // เส้นราคา: ลากจากจุดไหนก็ได้ ปลายเส้นขึ้นชื่อ + ราคาให้เอง
+  ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();ctx.setLineDash([]);
+  const t=(it.name?it.name+' ':'')+fmtP(it.pts[1].p);ctx.font='700 15px "IBM Plex Sans Thai","Inter Tight",sans-serif';
+  const tw=ctx.measureText(t).width,right=B.x>=A.x,tx=right?B.x+6:B.x-6-tw;ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(tx-3,B.y-11,tw+6,21);
+  ctx.fillStyle=c;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,tx,B.y);ctx.textBaseline='alphabetic';it._lb={x:tx-3,y:B.y-11,w:tw+6,h:21};handles.push(A,B)}
  else if(it.type==='rect'){if(!A||!B)return;const x=Math.min(A.x,B.x),y=Math.min(A.y,B.y),w=Math.abs(B.x-A.x),h=Math.abs(B.y-A.y);
   ctx.fillStyle=rgba(c,it.fo!=null?it.fo:.14);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
   if(isSel)handles.push(A,B,{x:A.x,y:B.y},{x:B.x,y:A.y})}
@@ -545,7 +551,7 @@ function drawItem(it,W,H,isSel,preview){
   if(it.z!=='b'){ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(A.x-3,A.y-fs-3,tw+6,fs+8)}ctx.fillStyle=c;ctx.fillText(it.text||'',A.x,A.y);ctx.restore();
   if(isSel){ctx.strokeStyle=c;ctx.lineWidth=1;ctx.strokeRect(A.x-3,A.y-fs-3,tw+6,fs+8)}
   if(it.pin&&isSel){ctx.font='12px sans-serif';ctx.fillText('📌',A.x+tw+5,A.y-fs+8)}}
- if(it.name&&it.type!=='text')drawName(it,A,B,W,c);
+ if(it.name&&it.type!=='text'&&it.type!=='pline')drawName(it,A,B,W,c);
  ctx.setLineDash([]);ctx.lineCap='butt';
  if(isSel&&!preview)for(const h of handles){ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,5,0,7);ctx.fill();ctx.stroke()}
 }
@@ -608,6 +614,7 @@ function hitItem(x,y){
  for(let i=items.length-1;i>=0;i--){const it=items[i],A=posOf(it,0),B=it.pts[1]?toXY(it.pts[1]):null;if(!A)continue;
   if(it.type==='hline'&&Math.abs(y-A.y)<7)return it;
   if((it.type==='trend')&&B&&dSeg(x,y,A,B)<7)return it;
+  if(it.type==='pline'&&B&&(dSeg(x,y,A,B)<7||(it._lb&&x>=it._lb.x&&x<=it._lb.x+it._lb.w&&y>=it._lb.y&&y<=it._lb.y+it._lb.h)))return it;
   if(it.type==='path'){const P=it.pts.map(toXY);for(let k=1;k<P.length;k++)if(P[k-1]&&P[k]&&dSeg(x,y,P[k-1],P[k])<7)return it}
   if(it.type==='prange'&&B&&x>=Math.min(A.x,B.x)-5&&x<=Math.max(A.x,B.x,Math.min(A.x,B.x)+30)+5&&y>=Math.min(A.y,B.y)-5&&y<=Math.max(A.y,B.y)+5)return it;
   if(it.type==='ray'&&x>=A.x-7&&Math.abs(y-A.y)<7)return it;
@@ -692,12 +699,12 @@ function showSel(){
  const it=items.find(i=>i.id===sel),b=$('selbar');
  if(!it){b.hidden=true;return}
  b.hidden=false;
- b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||'s')===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type==='rect'?rectCtl(it):'')+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:`<button type="button" class="nmb" data-etxt>✎ แก้ข้อความ</button><button type="button" class="nmb${it.pin?' on':''}" data-pin title="ปักหมุดไว้กับจอ เลื่อนกราฟแล้วข้อความไม่เลื่อนตาม">📌 ${it.pin?'เลิกปักหมุด':'ปักหมุด'}</button><button type="button" class="nmb" data-copy title="ทำสำเนาข้อความนี้">⧉ คัดลอก</button>`)+`<button type="button" class="del" data-del>ลบ</button>`;
+ b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||(it.type==='pline'?'o':'s'))===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type==='rect'?rectCtl(it):'')+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:`<button type="button" class="nmb" data-etxt>✎ แก้ข้อความ</button><button type="button" class="nmb${it.pin?' on':''}" data-pin title="ปักหมุดไว้กับจอ เลื่อนกราฟแล้วข้อความไม่เลื่อนตาม">📌 ${it.pin?'เลิกปักหมุด':'ปักหมุด'}</button><button type="button" class="nmb" data-copy title="ทำสำเนาข้อความนี้">⧉ คัดลอก</button>`)+`<button type="button" class="del" data-del>ลบ</button>`;
 }
 $('selbar').addEventListener('click',e=>{
  const it=items.find(i=>i.id===sel);if(!it)return;
  const c=e.target.closest('[data-col]');if(c){snap();it.color=c.dataset.col;rememberStyle(it);save();showSel();return}
- const l=e.target.closest('[data-ls]');if(l){snap();if(l.dataset.ls==='s')delete it.ls;else it.ls=l.dataset.ls;rememberStyle(it);save();showSel();return}
+ const l=e.target.closest('[data-ls]');if(l){snap();if(l.dataset.ls==='s'){if(it.type==='pline')it.ls='s';else delete it.ls}else it.ls=l.dataset.ls;rememberStyle(it);save();showSel();return}
  const w=e.target.closest('[data-w]');if(w){snap();it.w=+w.dataset.w;rememberStyle(it);save();showSel();return}
  const z=e.target.closest('[data-z]');if(z){snap();if(z.dataset.z==='b')it.z='b';else delete it.z;rememberStyle(it);save();showSel();return}
  if(e.target.closest('[data-etxt]')){editText(it);return}

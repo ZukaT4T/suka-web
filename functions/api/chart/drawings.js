@@ -2,19 +2,19 @@
 // เส้นที่ตีไว้ในหน้า "กราฟตีเส้น" — เก็บแยกตามบัญชีและสินทรัพย์ (ใช้ได้ทุกไทม์เฟรม)
 import { json, bad, readJSON, getChartSession } from "../../_lib.js";
 
-const TYPES = new Set(["hline", "trend", "ray", "rect", "fib", "up", "dn", "text", "path", "prange"]);
+const TYPES = new Set(["hline", "trend", "ray", "rect", "fib", "up", "dn", "text", "path", "prange", "pline"]);
 const SYM = /^[A-Z0-9]{3,20}$/;
 const MAX = 400;
 const num = (v) => (Number.isFinite(+v) ? +v : null);
 function clean(it) {
   if (!it || !TYPES.has(it.type) || !Array.isArray(it.pts)) return null;
   const pts = it.pts.slice(0, it.type === "path" ? 20 : 2).map((p) => ({ t: Math.round(num(p && p.t)), p: num(p && p.p) })).filter((p) => Number.isFinite(p.t) && p.p !== null);
-  const need = ["trend", "rect", "fib", "prange", "path"].includes(it.type) ? 2 : 1;
+  const need = ["trend", "rect", "fib", "prange", "path", "pline"].includes(it.type) ? 2 : 1;
   if (pts.length < need) return null;
   const out = { id: String(it.id || "").slice(0, 24) || Math.random().toString(36).slice(2, 10), type: it.type, pts: it.type === "path" ? pts : pts.slice(0, need) };
   if (/^#[0-9a-fA-F]{6}$/.test(it.color || "")) out.color = it.color;
   if ([1, 2, 3].includes(it.w)) out.w = it.w;
-  if (["d", "o"].includes(it.ls)) out.ls = it.ls;
+  if (["d", "o"].includes(it.ls) || (it.ls === "s" && it.type === "pline")) out.ls = it.ls;
   if (it.u === 1 || it.u === 2) out.u = it.u; // 1=แปลง USDT→USD แล้ว, 2=ปรับเทียบสปอตแล้ว
   if (it.name && it.type !== "text") out.name = String(it.name).slice(0, 40);
   if (["l", "c", "r"].includes(it.nh)) out.nh = it.nh;
