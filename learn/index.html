@@ -93,6 +93,19 @@ details.mod summary::-webkit-details-marker{display:none}
 .ep-doc{margin-top:14px;border-color:var(--gold,#c9a227);background:#fffaf0}
 .ep-doc[hidden]{display:none}
 .doc.off{border-style:dashed;color:var(--ink-2);border-color:var(--line)}
+
+/* แบนเนอร์ตำรา: เด่นบนสุดของห้องเรียน */
+.bookban{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;margin-top:18px;padding:18px 24px;border-radius:20px;
+  background:var(--navy-grad);color:#fff;text-decoration:none;box-shadow:var(--shadow-2);position:relative;overflow:hidden;border:1px solid rgba(212,165,55,.55)}
+.bookban::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 120% at 85% 0%,rgba(243,215,122,.22),transparent 60%);pointer-events:none}
+.bookban[hidden]{display:none}
+.bookban img{width:92px;aspect-ratio:840/1191;border-radius:4px 8px 8px 4px;box-shadow:-3px 0 0 #b1841f,0 10px 24px rgba(0,0,0,.45);transform:rotate(-3deg)}
+.bookban .tag{display:inline-block;font-family:var(--display);font-size:12px;font-weight:600;color:#2b1f06;background:var(--gold-grad);border-radius:999px;padding:3px 10px}
+.bookban h2{font-size:28px;color:#f3d77a;margin-top:8px}
+.bookban p{color:#dfe6f3;font-size:15px;margin-top:4px}
+.bookban .go{font-size:18px;padding:14px 26px;border-radius:999px;position:relative;z-index:1;white-space:nowrap}
+.bookban:hover .go{transform:translateY(-1px)}
+@media (max-width:700px){.bookban{grid-template-columns:auto 1fr;gap:16px;padding:16px}.bookban img{width:70px}.bookban h2{font-size:21px}.bookban .go{grid-column:1/-1;width:100%}}
 @media (max-width:900px){
   .app{grid-template-columns:1fr}
   .side{position:static;max-height:none}
@@ -121,6 +134,13 @@ details.mod summary::-webkit-details-marker{display:none}
   </form>
   <p class="small muted">ยังไม่มีรหัส? <a href="https://lin.ee/qyLgapx" target="_blank" rel="noopener">สมัครเรียนทาง LINE @zuka</a> · รหัสเข้าไม่ได้ ทักแชตเดิมได้เลย</p>
 </div>
+
+<!-- ตำราสุขาสอนเทรด -->
+<a class="bookban" id="bookBan" href="book/" hidden>
+  <img src="book/cover.jpg" alt="ปกตำราสุขาสอนเทรด" draggable="false">
+  <div><span class="tag">ใหม่ · เฉพาะนักเรียน</span><h2>ตำราสุขาสอนเทรด</h2><p>ตำราประกอบคอร์ส 10 บท 68 หน้า เปิดอ่านแบบพลิกหน้าได้ทุกที่</p></div>
+  <span class="btn btn-gold go">📖 เปิดอ่านตำรา</span>
+</a>
 
 <!-- ห้องเรียน -->
 <div class="app" id="app" hidden>
@@ -187,7 +207,7 @@ details.mod summary::-webkit-details-marker{display:none}
     me=m; videos=m.videos||{}; media=m.media||{};
     // รวมความคืบหน้า: เซิร์ฟเวอร์ + เครื่องนี้
     var sp=m.progress||{}; Object.keys(sp).forEach(function(k){ if(!prog[k]) prog[k]=sp[k]; }); save(KEY_PROG, JSON.stringify(prog)); syncProgress();
-    gate.hidden=true; app.hidden=false;
+    gate.hidden=true; app.hidden=false; document.getElementById('bookBan').hidden=false;
     var who=document.getElementById('who'); who.hidden=false;
     document.getElementById('whoName').textContent=m.name; document.getElementById('av').textContent=m.name.slice(0,1);
     var ask=document.getElementById('askBtn'); ask.href = D.openchat || D.lineOA;
@@ -198,7 +218,7 @@ details.mod summary::-webkit-details-marker{display:none}
   function renderDocs(){ var L=document.getElementById('docList'); if(!L) return; L.innerHTML='';
     [['DOC_MANUAL','คู่มือประกอบการเรียน'],['DOC_NOTEBOOK','สมุดบันทึก + เช็คลิสต์']].forEach(function(d){ var u=videos[d[0]]; var a=document.createElement(u?'a':'span'); a.className='doc'+(u?'':' off'); a.textContent=(u?'⬇ ':'')+d[1]+(u?'':' · เร็วๆ นี้'); if(u){a.href=u;a.target='_blank';a.rel='noopener';} L.appendChild(a); }); }
   // ใช้ได้ทีละเครื่อง: ถ้ามีการล็อกอินจากเครื่องอื่น เครื่องนี้ออกจากระบบ
-  function kickOut(msg){ try{localStorage.removeItem(KEY_TOKEN)}catch(e){} token=''; var p=document.getElementById('player'); if(p) p.innerHTML=''; app.hidden=true; gate.hidden=false; document.getElementById('who').hidden=true; err.textContent=msg||'ออกจากระบบแล้ว'; err.style.color=''; }
+  function kickOut(msg){ try{localStorage.removeItem(KEY_TOKEN)}catch(e){} token=''; var p=document.getElementById('player'); if(p) p.innerHTML=''; app.hidden=true; gate.hidden=false; document.getElementById('bookBan').hidden=true; document.getElementById('who').hidden=true; err.textContent=msg||'ออกจากระบบแล้ว'; err.style.color=''; }
   var lastCheck=0;
   function checkStill(){ if(!token || Date.now()-lastCheck<15000) return; lastCheck=Date.now(); api('/api/me').then(function(r){ if(!r.ok && r.kicked) kickOut(r.error); }).catch(function(){}); }
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') checkStill(); });
