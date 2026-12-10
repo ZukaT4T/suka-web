@@ -213,8 +213,18 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.06e
     var tb=$('slips').querySelector('tbody'); tb.innerHTML='';
     if(!r.slips.length){ tb.innerHTML='<tr><td colspan="5" class="muted">ยังไม่มีสลิป</td></tr>'; return; }
     r.slips.forEach(function(x){ var m=RES[x.result]||[x.result,'p-new']; var tr=document.createElement('tr');
-      tr.innerHTML='<td class="muted">'+fmt(x.at)+'</td><td>'+(x.name||'')+'</td><td>'+(x.amount?x.amount.toLocaleString('en-US'):'')+'</td><td><span class="pill '+m[1]+'">'+m[0]+'</span></td><td>'+(x.code?'<code>'+x.code+'</code>':(x.pkg||x.detail||''))+'</td>'; tb.appendChild(tr); });
+      tr.innerHTML='<td class="muted">'+fmt(x.at)+'</td><td>'+(x.name||'')+'</td><td>'+(x.amount?x.amount.toLocaleString('en-US'):'')+'</td><td><span class="pill '+m[1]+'">'+m[0]+'</span></td><td>'+(x.code?'<code>'+x.code+'</code>':(x.pkg||x.detail||''))+(x.result==='needs_admin'&&x.userId&&!x.done?'<div class="y70" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><span class="muted" style="font-size:12px;width:100%">เช็กยอดในแอปธนาคารแล้ว → ออกรหัสคอร์สปี 2570 + บอทส่งให้ลูกค้า:</span>'+[3999,1499,1111].map(function(a){return '<button type="button" style="padding:4px 10px;border-radius:999px;border:1px solid #1d5bff;background:#fff;color:#1d5bff;cursor:pointer" data-uid="'+x.userId+'" data-amt="'+a+'" data-at="'+x.at+'" data-name="'+(x.name||'').replace(/"/g,'&quot;')+'">'+a.toLocaleString('en-US')+'</button>'}).join('')+'</div>':'')+'</td>'; tb.appendChild(tr); });
   }); }
+  // แอดมินยืนยันยอดคอร์สปี 2570 เอง (สลิปตรวจไม่ผ่าน เช่น slip_pending)
+  $('slips').addEventListener('click',function(e){ var b=e.target.closest('button[data-amt]'); if(!b) return;
+    var amt=b.getAttribute('data-amt'), nm=b.getAttribute('data-name');
+    if(!confirm('ยืนยันว่าเงินเข้าแล้ว '+Number(amt).toLocaleString('en-US')+' บาท จาก '+nm+'\nระบบจะออกรหัสคอร์สปี 2570 และให้บอทส่งรหัสให้ลูกค้าทาง LINE')) return;
+    b.disabled=true;
+    api('/api/admin/y2570',{method:'POST',body:JSON.stringify({uid:b.getAttribute('data-uid'),amount:Number(amt),name:nm,paidAt:Number(b.getAttribute('data-at'))})}).then(function(r){
+      if(!r.ok){ alert(r.error||'ไม่สำเร็จ'); b.disabled=false; return; }
+      alert('ออกรหัส '+r.code+' แล้ว · '+(r.sent===true?'บอทส่งให้ลูกค้าแล้ว':'บอทส่งไม่สำเร็จ ('+r.sent+') — ส่งรหัสให้ลูกค้าเอง'));
+      loadSlips(); });
+  });
   $('slipReload').onclick=loadSlips;
 
 

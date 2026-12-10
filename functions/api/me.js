@@ -10,12 +10,13 @@ export async function onRequestGet({ request, env }) {
   if (st.revoked) return bad("รหัสถูกยกเลิก", 401);
   const s = st.s;
   if (!s) return bad("ไม่ได้เข้าสู่ระบบ", 401);
-  const [progress, videos, media] = await Promise.all([
+  const [progress, videos, media, rec] = await Promise.all([
     env.SUKA_KV.get("progress:" + s.code, "json"),
     env.SUKA_KV.get("videos", "json"),
     env.SUKA_KV.get("media", "json"),
+    env.SUKA_KV.get("code:" + s.code, "json"),
   ]);
-  return json({ ok: true, name: s.name, code: s.code, progress: progress || {}, videos: videos || {}, media: media || {} });
+  return json({ ok: true, name: s.name, code: s.code, plan: (rec && rec.plan) || "", progress: progress || {}, videos: videos || {}, media: media || {} });
 }
 
 // POST /api/me/logout

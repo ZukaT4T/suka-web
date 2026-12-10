@@ -295,33 +295,9 @@ async function handleEvent(ev, env) {
   }
 
   if (pk.key === "y2570") {
-    let code; do { code = randomCode(); } while (await env.SUKA_KV.get("code:" + code));
-    await env.SUKA_KV.put("code:" + code, JSON.stringify({ createdAt: Date.now(), note: `อัตโนมัติ · คอร์สปี 2570 · ${amount} · LINE: ${name} · ${transRef}`, course: "beginner48", plan: "y2570", learnUntil: Y2570_UNTIL, lineUserId: userId, auto: true }));
-    if (userId) {
-      const mine = (await env.SUKA_KV.get("user:" + userId, "json")) || [];
-      if (!mine.includes(code)) mine.push(code);
-      await env.SUKA_KV.put("user:" + userId, JSON.stringify(mine));
-    }
     let paidAt = Date.parse(d.date || ""); if (!Number.isFinite(paidAt)) paidAt = Date.now();
-    const book = paidAt < Y2570_BOOK_UNTIL;
-    await logSlip(env, { at: Date.now(), userId, name, result: "issued", amount, transRef, code, pkg: pk.name + (book ? " · ได้สมุด" : "") }, d);
-    if (book) {
-      // รอที่อยู่จัดส่งสมุด: ลงแท็บ "ส่งสมุดบันทึก" ก่อน แล้วรอข้อความที่อยู่จากลูกค้า (30 วัน)
-      const kind = amount === 3999 ? "นักเรียนใหม่" : amount === 1499 ? "นักเรียนเก่า รุ่นอื่นๆ" : "นักเรียนเก่า รุ่นเศรษฐีทองคำ";
-      await bookSheet(env, { stage: "paid", code, name, kind, amount, paidAt, userId }).catch(() => {});
-      if (userId) await env.SUKA_KV.put("bookwait:" + userId, JSON.stringify({ code, name, kind, amount, paidAt }), { expirationTtl: 30 * 86400 });
-    }
-    return reply(ev.replyToken, env,
-      `ได้รับยอด ${amount.toLocaleString("en-US")} บาทเรียบร้อยค่ะ ขอบคุณที่สมัคร${Y2570_NAME}นะคะ 🙏\n\n` +
-      `รหัสเข้าเรียน: ${code}\n\n` +
-      `เข้าห้องเรียนที่ ${LEARN_URL}\n` +
-      `กรอกชื่อ + รหัสเข้าเรียน ครั้งเดียว ครั้งต่อไปเข้าได้เลยค่ะ\n` +
-      `ใช้ได้ถึง 31 ธ.ค. 2570 เวลา 23:59 น.\n\n` +
-      `คุณได้รับคำเชิญให้เข้าร่วม "คอร์สประจำปี 2570 โค้ชสุขา🇺🇸" โปรดแตะลิงก์ด้านล่างเพื่อเข้าร่วมโอเพนแชทนี้\n${Y2570_OPENCHAT_URL}\n` +
-      `ตอนกดขอเข้ากลุ่ม ใส่รหัสเข้าเรียน ${code} เป็นคำตอบนะคะ แอดมินจะอนุมัติให้ค่ะ\n\n` +
-      (book ? `🎁 รับสมุดบันทึกการเทรด: รบกวนส่ง ชื่อ ที่อยู่ เบอร์โทร ในแชตนี้ สุขาจัดส่งให้สิ้นเดือนธันวาคมค่ะ\n\n` : "") +
-      `* รหัสนี้ใช้ได้ 1 คน กรุณาอย่าแชร์นะคะ\n* ลืมรหัส พิมพ์ "ขอรหัส"`,
-      code);
+    const r = await issueY2570(env, { userId, name, amount, transRef, paidAt, pkgName: pk.name, slip: d });
+    return reply(ev.replyToken, env, r.text, r.code);
   }
 
   if (pk.key === "online") {
@@ -441,7 +417,8 @@ async function bookAddress(ev, env, userId) {
   if (!w) return false;
   const raw = String(ev.message?.text || "").trim();
   if (!looksLikeAddress(raw)) return false;
-  const pm = raw.replace(/[\s-]/g, "").match(/0\d{8,9}/);
+  // เบอร์โทร: หาเลขที่ขึ้นต้น 0 ยาว 9-10 หลักในแต่ละบรรทัด/ช่วง (ไม่เอาไปปนกับรหัสไปรษณีย์)
+  const pm = raw.split(/[\n,]|\s{2,}|โทร|tel/i).map((x) => x.replace(/[\s-]/g, "")).map((x) => x.match(/(?:^|\D)(0\d{8,9})(?!\d)/)).filter(Boolean).map((m) => [m[1]])[0];
   await bookSheet(env, { stage: "addr", code: w.code, name: w.name, kind: w.kind, amount: w.amount, paidAt: w.paidAt, userId, address: raw.slice(0, 500), phone: pm ? pm[0] : "" }).catch(() => {});
   await env.SUKA_KV.delete("bookwait:" + userId);
   await reply(ev.replyToken, env, "ได้รับชื่อ ที่อยู่ และเบอร์โทรเรียบร้อยแล้วค่ะ 🙏\nสุขาจะจัดส่งสมุดบันทึกการเทรดให้สิ้นเดือนธันวาคมนะคะ\n(ถ้าต้องแก้ที่อยู่ พิมพ์แจ้งแอดมินในแชตนี้ได้เลยค่ะ)");
@@ -498,6 +475,38 @@ async function alertAdmin(env, text) {
     });
   } catch (_) {}
 }
+
+// คอร์สปี 2570: ออกรหัส + ลงชีท + รอที่อยู่ส่งสมุด -> คืนข้อความที่จะส่งให้ลูกค้า
+// ใช้ทั้งตอนบอทตรวจสลิปผ่าน และตอนแอดมินยืนยันยอดเอง (/api/admin/y2570)
+export async function issueY2570(env, { userId, name, amount, transRef = "", paidAt = Date.now(), pkgName, slip, manual }) {
+  pkgName = pkgName || (PACKAGES[amount] && PACKAGES[amount].name) || Y2570_NAME;
+  let code; do { code = randomCode(); } while (await env.SUKA_KV.get("code:" + code));
+  await env.SUKA_KV.put("code:" + code, JSON.stringify({ createdAt: Date.now(), note: `${manual ? "แอดมินยืนยันยอดเอง" : "อัตโนมัติ"} · คอร์สปี 2570 · ${amount} · LINE: ${name} · ${transRef}`, course: "beginner48", plan: "y2570", learnUntil: Y2570_UNTIL, lineUserId: userId, auto: !manual }));
+  if (userId) {
+    const mine = (await env.SUKA_KV.get("user:" + userId, "json")) || [];
+    if (!mine.includes(code)) mine.push(code);
+    await env.SUKA_KV.put("user:" + userId, JSON.stringify(mine));
+  }
+  const book = paidAt < Y2570_BOOK_UNTIL;
+  await logSlip(env, { at: Date.now(), userId, name, result: "issued", amount, transRef, code, pkg: pkgName + (book ? " · ได้สมุด" : "") + (manual ? " · แอดมินยืนยันยอด" : "") }, slip || { amount: { amount }, date: new Date(paidAt).toISOString() });
+  if (book) {
+    const kind = amount === 3999 ? "นักเรียนใหม่" : amount === 1499 ? "นักเรียนเก่า รุ่นอื่นๆ" : "นักเรียนเก่า รุ่นเศรษฐีทองคำ";
+    await bookSheet(env, { stage: "paid", code, name, kind, amount, paidAt, userId }).catch(() => {});
+    if (userId) await env.SUKA_KV.put("bookwait:" + userId, JSON.stringify({ code, name, kind, amount, paidAt }), { expirationTtl: 30 * 86400 });
+  }
+  const text =
+    `ได้รับยอด ${amount.toLocaleString("en-US")} บาทเรียบร้อยค่ะ ขอบคุณที่สมัคร${Y2570_NAME}นะคะ 🙏\n\n` +
+    `รหัสเข้าเรียน: ${code}\n\n` +
+    `เข้าห้องเรียนที่ ${LEARN_URL}\n` +
+    `กรอกชื่อ + รหัสเข้าเรียน ครั้งเดียว ครั้งต่อไปเข้าได้เลยค่ะ\n` +
+    `ใช้ได้ถึง 31 ธ.ค. 2570 เวลา 23:59 น.\n\n` +
+    `คุณได้รับคำเชิญให้เข้าร่วม "คอร์สประจำปี 2570 โค้ชสุขา🇺🇸" โปรดแตะลิงก์ด้านล่างเพื่อเข้าร่วมโอเพนแชทนี้\n${Y2570_OPENCHAT_URL}\n` +
+    `ตอนกดขอเข้ากลุ่ม ใส่รหัสเข้าเรียน ${code} เป็นคำตอบนะคะ แอดมินจะอนุมัติให้ค่ะ\n\n` +
+    (book ? `🎁 รับสมุดบันทึกการเทรด: รบกวนส่ง ชื่อ ที่อยู่ เบอร์โทร ในแชตนี้ สุขาจัดส่งให้สิ้นเดือนธันวาคมค่ะ\n\n` : "") +
+    `* รหัสนี้ใช้ได้ 1 คน กรุณาอย่าแชร์นะคะ\n* ลืมรหัส พิมพ์ "ขอรหัส"`;
+  return { code, text, book };
+}
+export { pushText, displayName };
 
 async function logSlip(env, entry, slip) {
   const list = (await env.SUKA_KV.get("sliplog", "json")) || [];
