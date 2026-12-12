@@ -20,6 +20,9 @@ export async function onRequestPost({ request, env }) {
   const name = String(b.name || "").trim() || (await displayName(uid, env)) || "";
   const paidAt = Number(b.paidAt) || Date.now();
   const r = await issueY2570(env, { userId: uid, name, amount, transRef: "แอดมินยืนยันยอด", paidAt, manual: true });
+  // ยกเลิกการตรวจซ้ำอัตโนมัติของลูกค้าคนนี้ (กันออกรหัสซ้ำ)
+  const pend = await env.SUKA_KV.list({ prefix: "slippend:" });
+  for (const k of pend.keys) if (k.name.endsWith(":" + uid)) await env.SUKA_KV.delete(k.name);
   // ซ่อนปุ่มยืนยันยอดของสลิปที่ค้างของลูกค้าคนนี้ (กันออกรหัสซ้ำ)
   const log = (await env.SUKA_KV.get("sliplog", "json")) || [];
   let ch = false;
