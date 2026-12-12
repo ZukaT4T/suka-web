@@ -40,7 +40,7 @@ export async function onRequestPost(context) {
   }
   let payload; try { payload = JSON.parse(body); } catch { return new Response("ok"); }
   const work = (payload.events || []).map((ev) => handleEvent(ev, env).catch((e) => logSlip(env, { at: Date.now(), result: "error", detail: String(e).slice(0, 200) })));
-  context.waitUntil(Promise.all(work));
+  context.waitUntil(Promise.all(work).then(() => retryPendingSlips(env, { throttle: true })).catch(() => {}));
   return new Response("ok"); // ตอบ LINE ทันที แล้วทำงานต่อเบื้องหลัง
 }
 
@@ -210,6 +210,13 @@ async function handleEvent(ev, env) {
   if (!img.ok) return; // ไม่ใช่รูปที่ดึงได้ ปล่อยให้แอดมินดูเอง
   const b64 = toBase64(await img.arrayBuffer());
 
+  return verifySlip(env, { replyToken: ev.replyToken, userId, b64 });
+}
+
+// ตรวจสลิปกับ EasySlip แล้วทำตามผล (ออกรหัส/ลงชีท/ตอบลูกค้า)
+// retry=true = เรียกจากตัวตรวจซ้ำ (slip_pending) -> ตอบลูกค้าแบบ push แทน reply
+export async function verifySlip(env, { replyToken, userId, b64, retry = false, pendKey = "" }) {
+  const ev = { replyToken: retry ? "push:" + userId : replyToken };
   // 2) ตรวจกับ EasySlip
   const r = await fetch("https://developer.easyslip.com/api/v1/verify", {
     method: "POST",
@@ -226,6 +233,14 @@ async function handleEvent(ev, env) {
   if (!r.ok || res?.status !== 200 || !res?.data) {
     const why = String(res?.message || r.status);
     // ระบบตรวจสลิปขัดข้อง (หมดอายุ/โควตาหมด/เซิร์ฟเวอร์ล่ม) หรือธนาคารยังไม่ออกสลิป -> แจ้งลูกค้าว่าได้รับแล้ว + เตือนแอดมิน
+    // ธนาคารยังไม่ยืนยันรายการ (มักเป็นธนาคารกรุงเทพ ช้าไม่กี่นาที) -> เก็บสลิปไว้ให้ตัวตรวจซ้ำ ทุก 5 นาที ไม่เกิน ~1 ชม.
+    if (why === "slip_pending" && retry) return { pending: true };
+    if (why === "slip_pending" && userId) {
+      const key = "slippend:" + Date.now() + ":" + userId;
+      await env.SUKA_KV.put(key, JSON.stringify({ at: Date.now(), userId, name, b64, tries: 0 }), { expirationTtl: 3 * 3600 });
+      await logSlip(env, { at: Date.now(), userId, name, result: "pending_retry", detail: why });
+      return reply(ev.replyToken, env, "ได้รับสลิปเรียบร้อยค่ะ 🙏\nธนาคารยังยืนยันรายการโอนไม่เสร็จ (ปกติใช้เวลาไม่กี่นาที) ระบบจะตรวจซ้ำให้อัตโนมัติ แล้วส่งรหัส/ลิงก์เข้าเรียนให้ในแชตนี้เลยค่ะ ไม่ต้องส่งสลิปซ้ำนะคะ");
+    }
     if (SLIP_SERVICE_DOWN.includes(why) || r.status >= 500 || r.status === 401 || r.status === 403 || why === "slip_pending") {
       await logSlip(env, { at: Date.now(), userId, name, result: "needs_admin", detail: why }, {});
       await alertAdmin(env, `⚠️ บอทตรวจสลิปอัตโนมัติไม่ได้ (${why})\nมีสลิปจาก ${name || "ลูกค้า"} รอแอดมินตรวจในแชต @zuka` +
@@ -443,6 +458,14 @@ async function pushText(env, to, text) {
 async function reply(replyToken, env, text, code) {
   const messages = [{ type: "text", text }];
   if (code) messages.push({ type: "text", text: code }); // แยกรหัสไว้ให้กดค้างคัดลอกง่าย
+  if (String(replyToken || "").startsWith("push:")) { // ตอบแบบ push (ตรวจซ้ำภายหลัง ไม่มี replyToken แล้ว)
+    await fetch("https://api.line.me/v2/bot/message/push", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${env.LINE_CHANNEL_TOKEN}` },
+      body: JSON.stringify({ to: replyToken.slice(5), messages }),
+    });
+    return;
+  }
   await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${env.LINE_CHANNEL_TOKEN}` },
@@ -569,4 +592,38 @@ function toBase64(buf) {
   const bytes = new Uint8Array(buf); let s = "";
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
+}
+
+
+// ตรวจสลิปที่ค้าง slip_pending ซ้ำ: เรียกจาก /api/slip-retry (ตั้งเวลาทุก 5 นาที) และหลังมี event เข้ามา (ไม่เกินทุก 4 นาที)
+export async function retryPendingSlips(env, { throttle = false } = {}) {
+  if (throttle) {
+    const last = Number(await env.SUKA_KV.get("slipretry:last")) || 0;
+    if (Date.now() - last < 4 * 60 * 1000) return { skipped: true };
+  }
+  await env.SUKA_KV.put("slipretry:last", String(Date.now()), { expirationTtl: 3600 });
+  const list = await env.SUKA_KV.list({ prefix: "slippend:", limit: 20 });
+  const out = [];
+  for (const k of list.keys) {
+    const p = await env.SUKA_KV.get(k.name, "json");
+    if (!p) continue;
+    const age = Date.now() - (p.at || 0);
+    if (age < 3 * 60 * 1000) { out.push({ key: k.name, wait: true }); continue; } // รอให้ธนาคารยืนยันก่อนสัก 3 นาที
+    if (age > 75 * 60 * 1000 || (p.tries || 0) >= 14) {
+      // ครบเวลาแล้วยังไม่ผ่าน -> ให้แอดมินตรวจเอง (มีปุ่มยืนยันยอดในหน้าแอดมิน)
+      await env.SUKA_KV.delete(k.name);
+      await logSlip(env, { at: Date.now(), userId: p.userId, name: p.name, result: "needs_admin", detail: "slip_pending (ตรวจซ้ำ 1 ชม. ยังไม่ผ่าน)" }, {});
+      await alertAdmin(env, `⚠️ สลิปจาก ${p.name || "ลูกค้า"} ธนาคารยังไม่ยืนยันหลังตรวจซ้ำ 1 ชม.\nเช็กยอดในแอปธนาคาร แล้วกดปุ่มยืนยันยอดในหน้าแอดมินได้เลย`);
+      await pushText(env, p.userId, "ขออภัยที่ล่าช้าค่ะ 🙏 ระบบยังตรวจสลิปจากธนาคารไม่ได้ แอดมินจะตรวจสอบยอดโอนและส่งรหัส/ลิงก์เข้าเรียนให้ในแชตนี้โดยเร็วนะคะ");
+      out.push({ key: k.name, gaveUp: true });
+      continue;
+    }
+    p.tries = (p.tries || 0) + 1;
+    await env.SUKA_KV.put(k.name, JSON.stringify(p), { expirationTtl: 3 * 3600 });
+    const r = await verifySlip(env, { userId: p.userId, b64: p.b64, retry: true }).catch((e) => ({ error: String(e) }));
+    if (r && r.pending) { out.push({ key: k.name, tries: p.tries, pending: true }); continue; }
+    await env.SUKA_KV.delete(k.name);
+    out.push({ key: k.name, done: true });
+  }
+  return { ok: true, checked: out };
 }
