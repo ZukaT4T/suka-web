@@ -453,10 +453,34 @@ h1,h2,h3{letter-spacing:-.01em}
 .confetti{position:fixed;top:0;left:0;width:10px;height:14px;z-index:80;pointer-events:none;border-radius:3px}
 @media (max-width:820px){.stage .sticker{font-size:26px}.stage .sticker.s2{font-size:30px}.ticker-track{font-size:14px}}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.stage .sticker,.stage .pricecard.imgcard,.fun-badge,.ticker-track,.btn-gold::after{animation:none}}
+
+/* ---- ธีมคริสต์มาส (เปิดอัตโนมัติถึง 31 ธ.ค. 2569 · หลังจากนั้นกลับเป็นโหมดสนุกปกติ) ---- */
+body.xmas .fun-badge{background:linear-gradient(90deg,#e53935,#ff6b6b);color:#fff;box-shadow:0 6px 16px rgba(229,57,53,.35);position:relative}
+body.xmas .fun-badge::before{content:"🎅";position:absolute;left:-14px;top:-16px;font-size:24px;transform:rotate(-18deg)}
+body.xmas .ticker{background:linear-gradient(90deg,#b71c1c,#1b5e20 50%,#b71c1c);background-size:200% 100%;animation:xmasbar 8s linear infinite}
+@keyframes xmasbar{from{background-position:0 0}to{background-position:200% 0}}
+body.xmas .countdown b{box-shadow:inset 0 0 0 2px #e53935,0 4px 10px rgba(229,57,53,.2);color:#e53935}
+body.xmas .btn-gold{background:linear-gradient(135deg,#e53935 0%,#c62828 60%,#8e0000 100%);box-shadow:0 8px 20px rgba(229,57,53,.35)}
+body.xmas .gold-text{color:#c62828}
+body.xmas .eyebrow{color:#2e7d32}
+body.xmas .eyebrow::before{background:linear-gradient(90deg,#e53935,#2e7d32)}
+body.xmas .final{background:linear-gradient(160deg,#1b5e20 0%,#0b3d17 60%,#06240d 100%)}
+body.xmas .level:hover,body.xmas details.mod[open]{border-color:#e53935}
+.xmas-lights{display:none}
+body.xmas .xmas-lights{display:flex;justify-content:space-around;position:relative;height:22px;margin:0 -16px;overflow:hidden;pointer-events:none}
+body.xmas .xmas-lights::before{content:"";position:absolute;left:0;right:0;top:2px;height:8px;border-bottom:2px solid #33691e;border-radius:0 0 50% 50%/0 0 100% 100%}
+body.xmas .xmas-lights i{width:10px;height:14px;border-radius:50% 50% 45% 45%;margin-top:8px;animation:blink 1.4s ease-in-out infinite;box-shadow:0 0 10px currentColor;background:currentColor}
+body.xmas .xmas-lights i:nth-child(4n+1){color:#ff3b3b}body.xmas .xmas-lights i:nth-child(4n+2){color:#ffd23f;animation-delay:.35s}
+body.xmas .xmas-lights i:nth-child(4n+3){color:#2ecc71;animation-delay:.7s}body.xmas .xmas-lights i:nth-child(4n){color:#3b9bff;animation-delay:1.05s}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
+@media (prefers-reduced-motion:reduce){body.xmas .ticker,body.xmas .xmas-lights i{animation:none}#snow{display:none}}
 </style>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="xmas-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <a class="chartbar" href="chart/"><span><b>ใหม่!</b> ห้องกราฟฟรี — ดูกราฟทองสด เครื่องคำนวณล็อต และบันทึกเทรด</span><span class="go">เปิดห้องกราฟ →</span></a>
 <div class="wrap">
 
@@ -868,6 +892,24 @@ h1,h2,h3{letter-spacing:-.01em}
       var a=Math.random()*Math.PI*2, v=6+Math.random()*9, dx=Math.cos(a)*v, dy=Math.sin(a)*v-8, px=x, py=y, rot=Math.random()*360, t=0;
       (function(el,dx,dy,px,py,rot,t){ function step(){ t++; dy+=.45; px+=dx; py+=dy; rot+=12; el.style.transform='translate('+px+'px,'+py+'px) rotate('+rot+'deg)'; el.style.opacity=1-t/70; if(t<70) requestAnimationFrame(step); else el.remove(); } step(); })(c,dx,dy,px,py,rot,t); } }
   document.addEventListener('click',function(e){ var a=e.target.closest('[data-buy]'); if(a) burst(e.clientX,e.clientY); },true);
+})();
+</script>
+<script>
+// ธีมคริสต์มาส: ถึง 31 ธ.ค. 2569 เวลาไทย · สติกเกอร์คริสต์มาส + หิมะตก + ไฟประดับ
+(function(){
+  var now=Date.now(), end=Date.UTC(2026,11,31,17,0,0); if(now>end) return;
+  document.body.classList.add('xmas');
+  var st=['🎄','🎅','❄️','🎁'];
+  document.querySelectorAll('.stage .sticker').forEach(function(e,i){ e.textContent=st[i%st.length]; });
+  var b=document.querySelector('.fun-badge'); if(b) b.textContent='🎄 เปิดรับสมัครแล้ว · คอร์สประจำปี 2570';
+  var tr=document.querySelector('.ticker-track'); if(tr){ var x=document.createElement('span'); x.textContent='🎄 Merry Christmas & Happy New Year 2027 🎁'; tr.insertBefore(x,tr.firstChild); var y=x.cloneNode(true); y.setAttribute('aria-hidden','true'); var half=tr.children.length/2; tr.insertBefore(y,tr.children[Math.ceil(half)]||null); }
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var c=document.getElementById('snow'); if(!c) return; var g=c.getContext('2d'), W,H,d,fl=[];
+  function rs(){ d=Math.min(devicePixelRatio||1,2); W=c.width=innerWidth*d; H=c.height=innerHeight*d; c.style.width=innerWidth+'px'; c.style.height=innerHeight+'px'; var n=Math.round(innerWidth/14); fl=[]; for(var i=0;i<n;i++) fl.push({x:Math.random()*W,y:Math.random()*H,r:(1.5+Math.random()*3)*d,v:(.4+Math.random()*1.1)*d,w:Math.random()*6.28}); }
+  function dr(){ g.clearRect(0,0,W,H); g.fillStyle='rgba(255,255,255,.95)'; g.shadowColor='rgba(120,150,200,.6)'; g.shadowBlur=4*d;
+    fl.forEach(function(f){ f.y+=f.v; f.w+=.02; f.x+=Math.sin(f.w)*.6*d; if(f.y>H+5){ f.y=-5; f.x=Math.random()*W; } g.beginPath(); g.arc(f.x,f.y,f.r,0,6.283); g.fill(); });
+    requestAnimationFrame(dr); }
+  addEventListener('resize',rs); rs(); dr();
 })();
 </script>
 </body>
