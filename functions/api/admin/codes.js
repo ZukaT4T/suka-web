@@ -46,6 +46,12 @@ export async function onRequest({ request, env }) {
     const body = await readJSON(request);
     const code = normCode(body.code);
     const rec = await env.SUKA_KV.get("code:" + code, "json");
+    // {code, staff:true|false} = รหัสทีมงาน: ห้องกราฟเต็มทุกฟังก์ชัน (บันทึกเทรด + กราฟวางแผนเทรด) ไม่หมดอายุ
+    if (rec && typeof body.staff === "boolean") {
+      if (body.staff) rec.staff = true; else delete rec.staff;
+      await env.SUKA_KV.put("code:" + code, JSON.stringify(rec));
+      return json({ ok: true, code, staff: !!rec.staff });
+    }
     // {code, setName} = เปลี่ยนชื่อที่ใช้เข้าห้องเรียน (ชื่อว่าง = ให้กรอกชื่อใหม่ได้ตอนเข้าครั้งต่อไป)
     if (rec && body.setName !== undefined) {
       const nm = String(body.setName || "").trim().slice(0, 60);

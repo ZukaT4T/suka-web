@@ -109,6 +109,8 @@ export const CHART_DAYS = 30;
 export const CHART_PLANS = { 69: { tier: 2, days: 30, name: "สมาชิกห้องกราฟ 1 เดือน" }, 599: { tier: 2, days: 365, name: "สมาชิกห้องกราฟ 1 ปี" }, 99: { tier: 2, days: 30, name: "สมาชิกห้องกราฟ 1 เดือน" } }; // 99 = ราคาเดิม (ยังรับไว้) // จอไม่ล็อก — สมาชิก = บันทึกการเทรด + ปฏิทินเทรด
 export function chartAccess(rec, now = Date.now()) {
   if (!rec || rec.revoked) return { tier: 1, why: "revoked" };
+  // รหัสทีมงาน (สุขา / EK): ใช้ห้องกราฟได้ทุกฟังก์ชัน ไม่มีวันหมดอายุ (ตั้งที่หน้าแอดมิน PATCH {code, staff:true})
+  if (rec.staff) return { tier: 4, expiresAt: Date.UTC(2099, 0, 1), kind: "staff" };
   if (rec.kind === "chart") {
     if (!rec.expiresAt || rec.expiresAt < now) return { tier: 1, why: "expired", expiresAt: rec.expiresAt || 0, kind: "chart" };
     if (rec.student) return { tier: 1, expiresAt: 0, kind: "student" }; // รหัสนักเรียนไพรเวท: ใช้ฟรีเฉพาะห้องกราฟ (ยกเลิกบันทึกเทรดฟรีสำหรับนักเรียน 1 ธ.ค. 2026)
