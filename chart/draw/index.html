@@ -655,7 +655,8 @@ $('chart').addEventListener('pointerdown',e=>{
  tapC={id:hit?hit.id:null,x:e.clientX,y:e.clientY};
 },true);
 let tapC=null;
-$('chart').addEventListener('dblclick',e=>{const {x,y}=local(e);const hit=hitItem(x,y);if(hit&&hit.type==='text'){e.stopPropagation();sel=hit.id;showSel();editText(hit)}},true);
+$('chart').addEventListener('dblclick',e=>{const {x,y}=local(e);const hit=hitItem(x,y);if(hit&&hit.type==='text'){e.stopPropagation();sel=hit.id;showSel();editText(hit)}
+ else if(hit&&PRICE_EDIT.includes(hit.type)){e.stopPropagation();e.preventDefault();sel=hit.id;showSel();editPrice(hit)}},true);
 addEventListener('pointermove',e=>{if(tapC&&Math.hypot(e.clientX-tapC.x,e.clientY-tapC.y)>8)tapC=null},true);
 addEventListener('pointerup',()=>{if(!tapC)return;const id=tapC.id;tapC=null;if(id!==sel){sel=id;showSel()}},true);
 for(const ev of ['mousedown','touchstart'])$('chart').addEventListener(ev,e=>{if(eat){e.stopPropagation();if(ev==='touchstart')e.preventDefault()}},{capture:true,passive:false});
@@ -699,7 +700,7 @@ function showSel(){
  const it=items.find(i=>i.id===sel),b=$('selbar');
  if(!it){b.hidden=true;return}
  b.hidden=false;
- b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||(it.type==='pline'?'o':'s'))===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type==='rect'?rectCtl(it):'')+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:`<button type="button" class="nmb" data-etxt>✎ แก้ข้อความ</button><button type="button" class="nmb${it.pin?' on':''}" data-pin title="ปักหมุดไว้กับจอ เลื่อนกราฟแล้วข้อความไม่เลื่อนตาม">📌 ${it.pin?'เลิกปักหมุด':'ปักหมุด'}</button><button type="button" class="nmb" data-copy title="ทำสำเนาข้อความนี้">⧉ คัดลอก</button>`)+`<button type="button" class="del" data-del>ลบ</button>`;
+ b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||(it.type==='pline'?'o':'s'))===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type==='rect'?rectCtl(it):'')+(PRICE_EDIT.includes(it.type)?`<button type="button" class="nmb" data-price title="พิมพ์ราคาเพื่อย้ายเส้น (ดับเบิลคลิกที่เส้นก็ได้)">⌨ ใส่ราคา</button>`:'')+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:`<button type="button" class="nmb" data-etxt>✎ แก้ข้อความ</button><button type="button" class="nmb${it.pin?' on':''}" data-pin title="ปักหมุดไว้กับจอ เลื่อนกราฟแล้วข้อความไม่เลื่อนตาม">📌 ${it.pin?'เลิกปักหมุด':'ปักหมุด'}</button><button type="button" class="nmb" data-copy title="ทำสำเนาข้อความนี้">⧉ คัดลอก</button>`)+`<button type="button" class="del" data-del>ลบ</button>`;
 }
 $('selbar').addEventListener('click',e=>{
  const it=items.find(i=>i.id===sel);if(!it)return;
@@ -717,6 +718,7 @@ $('selbar').addEventListener('click',e=>{
   if(n.pin)n.pin=[Math.min(1,n.pin[0]+24/w),Math.min(1,n.pin[1]+28/h)];else{const pt=fromXY(A.x+24,A.y+28);if(pt)n.pts=[pt]}
   items.push(n);sel=n.id;save();showSel();try{navigator.clipboard&&navigator.clipboard.writeText(it.text||'')}catch(_){}
   flashHint('คัดลอกแล้ว ลากสำเนาไปวางตรงไหนก็ได้ (ข้อความถูกคัดลอกไว้ วางที่อื่นได้ด้วย)');return}
+ if(e.target.closest('[data-price]')){editPrice(it);return}
  if(e.target.closest('[data-name]')){editName(it);return}
  if(e.target.closest('[data-del]'))delSel();
 });
@@ -737,6 +739,17 @@ function editName(it){const b=$('selbar');
  f.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();done(inp.value)});
  f.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-clr]'))return done('');
   const np=e.target.closest('[data-np]');if(np){const [k,v]=np.dataset.np.split(':');snap();it[k]=v;save();f.querySelectorAll(`[data-np^="${k}:"]`).forEach(x=>x.classList.toggle('on',x===np));inp.focus()}});
+ inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')showSel()})}
+// พิมพ์ราคาเพื่อย้ายเส้น: เส้นราคา = เลื่อนทั้งเส้นให้ปลายเส้นอยู่ที่ราคานี้ (มุมเอียงเท่าเดิม) · เส้นแนวนอน/เส้นแนวนอนครึ่งเดียว = ย้ายไปราคานี้
+const PRICE_EDIT=['pline','hline','ray'];
+function editPrice(it){const b=$('selbar');const k=it.type==='pline'?1:0;const cur=it.pts[k]&&it.pts[k].p;if(cur==null)return;
+ const dp=SYMS[symI].dp;
+ b.innerHTML=`<form class="nmf" id="prf"><input id="prv" inputmode="decimal" placeholder="พิมพ์ราคา เช่น 3646.06" value="${Number(cur).toFixed(dp)}" autocomplete="off"><button type="submit">ย้ายเส้น</button><button type="button" data-cancel>ยกเลิก</button></form>`;
+ const f=$('prf'),inp=$('prv');inp.focus();inp.select();
+ f.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const v=parseFloat(String(inp.value).replace(/[,\s]/g,''));
+  if(!isFinite(v)||v<=0){inp.focus();inp.select();flashHint('พิมพ์ราคาเป็นตัวเลข เช่น 3646.06');return}
+  snap();const d=v-cur;if(it.type==='pline')it.pts.forEach(q=>{q.p+=d});else it.pts[0].p=v;save();showSel()});
+ f.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-cancel]'))showSel()});
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')showSel()})}
 function rememberStyle(it){lastStyle[it.type]={color:it.color,w:it.w||1,ls:it.ls||'s',...(it.type==='text'?{fs:it.fs,op:it.op||1,z:it.z||'f'}:{}),...(it.type==='rect'&&it.fo!=null?{fo:it.fo}:{})};store.set('d_style',lastStyle)}
 function delSel(){if(!sel)return;snap();items=items.filter(i=>i.id!==sel);sel=null;showSel();save()}
