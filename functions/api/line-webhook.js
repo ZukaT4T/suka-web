@@ -49,7 +49,7 @@ const RESEND_WORDS = ["ขอรหัส", "ขอรหัสvip", "ขอร�
 
 // ลูกค้าพิมพ์ "สมัคร" / "สนใจ" หรือกดปุ่ม "รายละเอียดคอร์ส" ในริชเมนู = ส่งการ์ดคอร์สรูปเต็ม (Flex) + ลิงก์เว็บ
 const COURSE_WORDS = ["สมัคร", "สนใจ", "ขอรายละเอียด", "ดูคอร์ส", "รายละเอียดคอร์ส", "สมัครเรียน", "ดูคอร์สทั้งหมด"];
-const SITE = "https://www.สุขาสอนเทรด.com";
+const SITE = "https://www.zuka-t4tacademy.com"; // ใช้โดเมนอังกฤษ: LINE ทำเป็นลิงก์กดได้ (โดเมนภาษาไทยในไลน์กดไม่ได้)
 const IMG_BASE = "https://www.zuka-t4tacademy.com"; // รูปใน Flex ต้องเป็นโดเมนอังกฤษ
 const PAY_SITE = "https://www.zuka-t4tacademy.com"; // ลิงก์จ่ายเงินใช้โดเมนอังกฤษ แชร์ต่อแล้วไม่เพี้ยน
 // แตะการ์ด = ส่งข้อความนี้เข้าแชท แล้วบอทตอบลิงก์เว็บของคอร์สนั้น
@@ -113,6 +113,9 @@ const Y2570 = { text: "สนใจคอร์สแผนวิเคราะ
 PICK_BY_TEXT[norm(Y2570.text)] = Y2570;
 PICK_BY_TEXT[norm(PICK.online.text)] = Y2570; // คอร์ส 1,490 ปิดขายแล้ว -> แนะนำคอร์สปี 2570 แทน
 // การ์ดคอร์สในไลน์: คอร์สปี 2570 + Private (ตั้งแต่ 9 ธ.ค. 2569)
+Y2570.url = "https://www.zuka-t4tacademy.com/?from=line";
+PICK.pv2.url = "https://www.zuka-t4tacademy.com/?from=line#private";
+PICK.pv6.url = "https://www.zuka-t4tacademy.com/?from=line#private";
 const cards = () => [Y2570, PICK.pv2, PICK.pv6]; // คอร์สปี 2570 + Private 2/6 เดือน
 
 function courseFlex() {
@@ -125,7 +128,11 @@ function courseFlex() {
         type: "bubble",
         size: "giga",
         hero: { type: "image", url: p.imgUrl || IMG_BASE + "/assets/cards/" + p.img, size: "full", aspectRatio: "2:3", aspectMode: "cover",
-          action: { type: "message", label: p.label, text: p.text } },
+          action: p.url ? { type: "uri", label: p.label, uri: p.url } : { type: "message", label: p.label, text: p.text } },
+        footer: p.url ? { type: "box", layout: "vertical", paddingAll: "10px", contents: [
+          { type: "button", style: "primary", color: "#1f6feb", height: "sm", action: { type: "uri", label: "ดูรายละเอียดที่เว็บไซต์", uri: p.url } },
+          { type: "button", style: "link", height: "sm", action: { type: "message", label: "สนใจ สอบถามแอดมิน", text: p.text } },
+        ] } : undefined,
       })),
     },
   };
@@ -140,7 +147,7 @@ async function replyMessages(replyToken, env, messages) {
 }
 
 async function sendCourseCards(ev, env) {
-  await replyMessages(ev.replyToken, env, [courseFlex(), { type: "text", text: "👉 ดูรายละเอียดคอร์สทั้งหมดที่เว็บไซต์ได้เลยค่ะ\n" + SITE }]);
+  await replyMessages(ev.replyToken, env, [courseFlex(), { type: "text", text: "👉 กดดูรายละเอียดคอร์สทั้งหมดที่เว็บไซต์ได้เลยค่ะ\n" + SITE + "/?from=line" }]);
 }
 
 // ข้อความทักทายเพื่อนใหม่ (ส่งโดยบอท เพื่อใช้การ์ดรูปเต็มได้)
