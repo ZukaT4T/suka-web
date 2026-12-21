@@ -90,6 +90,7 @@ body.sto #chart{bottom:var(--stoh,26%)}
 .favbar{position:absolute;z-index:5;display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:3px}
 .favbar .grip{width:14px;align-self:stretch;cursor:grab;display:grid;place-items:center;color:#b5bac4;font-size:12px;touch-action:none}
 .favbar .tb{width:36px;height:36px}.favbar .tb svg{width:20px;height:20px}
+.altoast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:300;background:#f57c00;color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:15px;max-width:94vw}.altoast[hidden]{display:none}.altoast button{border:0;border-radius:8px;background:#fff;color:#f57c00;font-weight:700;padding:5px 12px;cursor:pointer}
 .favbar.mini{padding:2px;border-radius:8px}.favbar.mini .tb{width:30px;height:30px}.favbar.mini .tb svg{width:17px;height:17px}.favbar .fbt{color:var(--mute)}
 .favbar .empty{font-size:12px;color:var(--mute);padding:0 8px;white-space:nowrap}
 .selbar{position:absolute;z-index:6;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:5px 8px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px);row-gap:4px}.selbar>span:first-child{white-space:nowrap}
@@ -429,7 +430,7 @@ function openWS(my){
    b=nb}
   const last=bars[bars.length-1];
   if(last&&b.time===last.time)bars[bars.length-1]=b;else if(!last||b.time>last.time)bars.push(b);else return;
-  series.update(b);
+  series.update(b);checkAlerts(b.close);
   if(emaOn.length){const k2=bars.length;for(const n of emaOn){const a=ema(n);emaSeries[n].update(a[k2-1])}}
   updSto();
   setLegend();
@@ -486,13 +487,14 @@ const TOOLS=[
  ['rect','กล่องโซน','<rect x="4" y="7" width="16" height="10" rx="1" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/>'],
  ['fib','ฟีโบ','<path d="M3 5h18M3 10h18M3 14h18M3 19h18" stroke="currentColor" stroke-width="1.6"/><path d="M5 19L19 5" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/>'],
  ['prange','วัดระยะราคา','<path d="M12 4v16" stroke="currentColor" stroke-width="2"/><path d="M6 4h12M6 20h12" stroke="currentColor" stroke-width="2"/><path d="M9 7l3-3 3 3M9 17l3 3 3-3" stroke="currentColor" stroke-width="1.6" fill="none"/>'],
+ ['alert','ตั้งเตือนราคา (มีเสียงเมื่อราคาถึง)','<path d="M12 4a5 5 0 0 0-5 5v3.5L5.5 15h13L17 12.5V9a5 5 0 0 0-5-5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9"/>'],
  ['up','ลูกศร Buy','<path d="M12 4l7 8h-4.5v8h-5v-8H5z" fill="currentColor"/>'],
  ['dn','ลูกศร Sell','<path d="M12 20l7-8h-4.5V4h-5v8H5z" fill="currentColor"/>'],
  ['text','ข้อความ','<path d="M5 5h14v3M12 5v14M9 19h6" stroke="currentColor" stroke-width="2" fill="none"/>']
 ];
 const TOOLMAP=Object.fromEntries(TOOLS.map(t=>[t[0],t]));
 const TWO=new Set(['trend','rect','fib','prange','pline']);
-const DEFCOL={pline:'#089981',prange:'#2962ff',path:'#131722',hline:'#1e40af',trend:'#131722',ray:'#131722',rect:'#1e40af',fib:'#f57c00',up:'#089981',dn:'#f23645',text:'#131722'};
+const DEFCOL={alert:'#f57c00',pline:'#089981',prange:'#2962ff',path:'#131722',hline:'#1e40af',trend:'#131722',ray:'#131722',rect:'#1e40af',fib:'#f57c00',up:'#089981',dn:'#f23645',text:'#131722'};
 // สี/ความหนาล่าสุดที่เลือก จำไว้เป็นค่าเริ่มต้นของเครื่องมือนั้น
 let lastStyle=store.get('d_style',{});
 function txtFs(it){return it.fs||[0,13,15,19][it.w||1]} // ขนาดตัวอักษร 10-44 (ของเก่าใช้ความหนา 3 ระดับ)
@@ -515,6 +517,11 @@ function drawItem(it,W,H,isSel,preview){
  const handles=[];
  if(it.type==='hline'){if(!A)return;ctx.beginPath();ctx.moveTo(0,A.y);ctx.lineTo(W,A.y);ctx.stroke();
   label(fmtP(it.pts[0].p),W-4,A.y-4,c,'right');handles.push(A)}
+ else if(it.type==='alert'){if(!A)return; // เส้นเตือนราคา: เส้นประเต็มจอ + กระดิ่ง + ราคา
+  const off=!!it.fired;ctx.save();ctx.globalAlpha=off?.45:1;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(0,A.y);ctx.lineTo(W,A.y);ctx.stroke();ctx.setLineDash([]);
+  const t=(off?'✓ เตือนแล้ว ':'🔔 ')+(it.name?it.name+' ':'')+fmtP(it.pts[0].p);ctx.font='700 13px "IBM Plex Sans Thai","Inter Tight",sans-serif';
+  const tw=ctx.measureText(t).width,tx=Math.max(4,W-tw-96);ctx.fillStyle=off?'#9aa0a6':c;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(tx-6,A.y-11,tw+12,22,11);else ctx.rect(tx-6,A.y-11,tw+12,22);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,tx,A.y+1);ctx.textBaseline='alphabetic';ctx.restore();it._lb={x:tx-6,y:A.y-11,w:tw+12,h:22}}
  else if(it.type==='ray'){if(!A)return;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(W,A.y);ctx.stroke();
   label(fmtP(it.pts[0].p),W-4,A.y-4,c,'right');handles.push(A)}
  else if(it.type==='trend'){if(!A||!B)return;
@@ -551,7 +558,7 @@ function drawItem(it,W,H,isSel,preview){
   if(it.z!=='b'){ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(A.x-3,A.y-fs-3,tw+6,fs+8)}ctx.fillStyle=c;ctx.fillText(it.text||'',A.x,A.y);ctx.restore();
   if(isSel){ctx.strokeStyle=c;ctx.lineWidth=1;ctx.strokeRect(A.x-3,A.y-fs-3,tw+6,fs+8)}
   if(it.pin&&isSel){ctx.font='12px sans-serif';ctx.fillText('📌',A.x+tw+5,A.y-fs+8)}}
- if(it.name&&it.type!=='text'&&it.type!=='pline')drawName(it,A,B,W,c);
+ if(it.name&&it.type!=='text'&&it.type!=='pline'&&it.type!=='alert')drawName(it,A,B,W,c);
  ctx.setLineDash([]);ctx.lineCap='butt';
  if(isSel&&!preview)for(const h of handles){ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,5,0,7);ctx.fill();ctx.stroke()}
 }
@@ -604,7 +611,7 @@ function dSeg(px,py,a,b){const dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy;let t=L?((px-
 function hitHandle(it,x,y){
  const A=posOf(it,0),B=it.pts[1]?toXY(it.pts[1]):null,R=11;
  if(it.type==='path'){for(let k=it.pts.length-1;k>=0;k--){const q=toXY(it.pts[k]);if(q&&Math.hypot(x-q.x,y-q.y)<R)return k}return -1}
- if(A&&Math.hypot(x-A.x,y-A.y)<R&&it.type!=='hline')return 0;
+ if(A&&Math.hypot(x-A.x,y-A.y)<R&&it.type!=='hline'&&it.type!=='alert')return 0;
  if(B&&it.type!=='ray'&&Math.hypot(x-B.x,y-B.y)<R)return 1;
  if(it.type==='rect'&&A&&B){if(Math.hypot(x-A.x,y-B.y)<R)return 2;if(Math.hypot(x-B.x,y-A.y)<R)return 3}
  return -1;
@@ -612,7 +619,7 @@ function hitHandle(it,x,y){
 function hitItem(x,y){
  const {w}=paneSize();
  for(let i=items.length-1;i>=0;i--){const it=items[i],A=posOf(it,0),B=it.pts[1]?toXY(it.pts[1]):null;if(!A)continue;
-  if(it.type==='hline'&&Math.abs(y-A.y)<7)return it;
+  if((it.type==='hline'||it.type==='alert')&&Math.abs(y-A.y)<7)return it;
   if((it.type==='trend')&&B&&dSeg(x,y,A,B)<7)return it;
   if(it.type==='pline'&&B&&(dSeg(x,y,A,B)<7||(it._lb&&x>=it._lb.x&&x<=it._lb.x+it._lb.w&&y>=it._lb.y&&y<=it._lb.y+it._lb.h)))return it;
   if(it.type==='path'){const P=it.pts.map(toXY);for(let k=1;k<P.length;k++)if(P[k-1]&&P[k]&&dSeg(x,y,P[k-1],P[k])<7)return it}
@@ -678,7 +685,7 @@ addEventListener('pointermove',e=>{
 addEventListener('pointerup',()=>{eat=false;if(drag){if(drag.moved)save();else undo.pop();drag=null}});
 addEventListener('pointercancel',()=>{eat=false;drag=null;tapC=null});
 function finishPath(){if(!pending||pending.type!=='path')return;const P=pending.pts;pending=null;if(P.length<2){hideHint();return}snap();const it={id:uid(),type:'path',pts:P,...newStyle('path')};items.push(it);sel=it.id;afterCreate()}
-function afterCreate(){save();showSel();if(!lockTool)setTool('cursor');hideHint()}
+function afterCreate(){{const it=items.find(i=>i.id===sel);if(it&&it.type==='alert'){unlockAudio();askNotify();setTimeout(()=>flashHint('ตั้งเตือนแล้ว · ราคาวิ่งผ่านเส้นนี้จะมีเสียงเตือน (ต้องเปิดหน้านี้ค้างไว้)'),50)}}save();showSel();if(!lockTool)setTool('cursor');hideHint()}
 
 // text input
 let txtPt=null,txtEdit=null;
@@ -700,7 +707,7 @@ function showSel(){
  const it=items.find(i=>i.id===sel),b=$('selbar');
  if(!it){b.hidden=true;return}
  b.hidden=false;
- b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||(it.type==='pline'?'o':'s'))===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type==='rect'?rectCtl(it):'')+(PRICE_EDIT.includes(it.type)?`<button type="button" class="nmb" data-price title="พิมพ์ราคาเพื่อย้ายเส้น (ดับเบิลคลิกที่เส้นก็ได้)">⌨ ใส่ราคา</button>`:'')+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:`<button type="button" class="nmb" data-etxt>✎ แก้ข้อความ</button><button type="button" class="nmb${it.pin?' on':''}" data-pin title="ปักหมุดไว้กับจอ เลื่อนกราฟแล้วข้อความไม่เลื่อนตาม">📌 ${it.pin?'เลิกปักหมุด':'ปักหมุด'}</button><button type="button" class="nmb" data-copy title="ทำสำเนาข้อความนี้">⧉ คัดลอก</button>`)+`<button type="button" class="del" data-del>ลบ</button>`;
+ b.innerHTML=`<span style="font-size:13px;color:var(--mute)">${esc(TOOLMAP[it.type][1])}</span>`+`<span class="swg">`+COLORS.map(([c,n])=>`<button type="button" class="sw${(it.color||DEFCOL[it.type])===c?' on':''}" data-col="${c}" style="background:${c}" title="สี${n}" aria-label="สี${n}"></button>`).join('')+`</span>`+(it.type==='text'?txtCtl(it):`<span class="wg">`+WIDTHS.map(([w,n])=>`<button type="button" class="wb${(it.w||1)===w?' on':''}" data-w="${w}" title="เส้น${n}" aria-label="เส้น${n}"><i style="height:${w===1?1:w===2?2.5:4.5}px"></i></button>`).join('')+`</span>`)+(['up','dn','text'].includes(it.type)?'':`<span class="wg">`+LSTY.map(([v,n,css])=>`<button type="button" class="wb${(it.ls||(it.type==='pline'?'o':'s'))===v?' on':''}" data-ls="${v}" title="${n}" aria-label="${n}"><i class="ls" style="border-top:2.5px ${css} var(--ink)"></i></button>`).join('')+`</span>`)+(it.type==='rect'?rectCtl(it):'')+(it.type==='alert'&&it.fired?`<button type="button" class="nmb" data-rearm>🔔 เปิดเตือนอีกครั้ง</button>`:'')+(it.type==='alert'?`<button type="button" class="nmb" data-testal>▶ ทดลองเสียง</button>`:'')+(PRICE_EDIT.includes(it.type)?`<button type="button" class="nmb" data-price title="พิมพ์ราคาเพื่อย้ายเส้น (ดับเบิลคลิกที่เส้นก็ได้)">⌨ ใส่ราคา</button>`:'')+(it.type!=='text'?`<button type="button" class="nmb" data-name>✎ ${it.name?esc(it.name):'ตั้งชื่อเส้น'}</button>`:`<button type="button" class="nmb" data-etxt>✎ แก้ข้อความ</button><button type="button" class="nmb${it.pin?' on':''}" data-pin title="ปักหมุดไว้กับจอ เลื่อนกราฟแล้วข้อความไม่เลื่อนตาม">📌 ${it.pin?'เลิกปักหมุด':'ปักหมุด'}</button><button type="button" class="nmb" data-copy title="ทำสำเนาข้อความนี้">⧉ คัดลอก</button>`)+`<button type="button" class="del" data-del>ลบ</button>`;
 }
 $('selbar').addEventListener('click',e=>{
  const it=items.find(i=>i.id===sel);if(!it)return;
@@ -709,6 +716,8 @@ $('selbar').addEventListener('click',e=>{
  const w=e.target.closest('[data-w]');if(w){snap();it.w=+w.dataset.w;rememberStyle(it);save();showSel();return}
  const z=e.target.closest('[data-z]');if(z){snap();if(z.dataset.z==='b')it.z='b';else delete it.z;rememberStyle(it);save();showSel();return}
  if(e.target.closest('[data-etxt]')){editText(it);return}
+ if(e.target.closest('[data-rearm]')){snap();delete it.fired;save();showSel();return}
+ if(e.target.closest('[data-testal]')){playAlarm();return}
  if(e.target.closest('[data-pin]')){const A=posOf(it,0);if(!A)return;const {w,h}=paneSize();snap();
   if(it.pin){const pt=fromXY(A.x,A.y);if(!pt){undo.pop();return}it.pts=[pt];delete it.pin;flashHint('เลิกปักหมุดแล้ว ข้อความจะเลื่อนตามกราฟ')}
   else{it.pin=[Math.max(0,Math.min(1,A.x/w)),Math.max(0.02,Math.min(1,A.y/h))];flashHint('ปักหมุดแล้ว เลื่อนกราฟข้อความจะอยู่ที่เดิมบนจอ')}
@@ -882,6 +891,28 @@ function foot(s){
 }
 function footRun(){const f=$('foot'),sp=f.querySelector('.ftt>span');if(sp)f.classList.toggle('run',sp.offsetWidth>f.clientWidth)}
 addEventListener('resize',()=>{clearTimeout(footRun.t);footRun.t=setTimeout(footRun,200)});
+// ---------- เตือนราคา: ราคาสดวิ่งผ่านเส้นเตือน → เสียง + ป้าย + แจ้งเตือนเบราว์เซอร์ (ทำงานเมื่อเปิดหน้านี้ค้างไว้) ----------
+let lastPx=null,actx=null;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+addEventListener('pointerdown',unlockAudio,{passive:true});addEventListener('keydown',unlockAudio);
+function playAlarm(){unlockAudio();if(!actx)return;const t0=actx.currentTime+.05;
+ for(let r=0;r<3;r++)[880,1175,1568].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;const st=t0+r*0.9+i*0.16;
+  g.gain.setValueAtTime(0.0001,st);g.gain.linearRampToValueAtTime(.32,st+.02);g.gain.exponentialRampToValueAtTime(.001,st+.5);o.connect(g).connect(actx.destination);o.start(st);o.stop(st+.55)})}
+const docTitle=document.title;
+function alertToast(msg){let el=$('altoast');if(!el){el=document.createElement('div');el.id='altoast';el.className='altoast';el.setAttribute('role','alert');document.body.appendChild(el)}
+ el.innerHTML=`<b>🔔 ${esc(msg)}</b><button type="button">ปิด</button>`;el.hidden=false;el.querySelector('button').onclick=()=>{el.hidden=true;clearInterval(alertToast.t);document.title=docTitle};
+ let n=0;clearInterval(alertToast.t);alertToast.t=setInterval(()=>{n++;document.title=n%2?'🔔 '+msg:docTitle;if(n>30){clearInterval(alertToast.t);document.title=docTitle}},1000)}
+function fireAlert(it,px){const msg='ราคาถึง '+(it.name?it.name+' ':'')+fmtP(it.pts[0].p)+' แล้ว (ตอนนี้ '+fmtP(px)+')';
+ if(EMB&&window.parent!==window)window.parent.postMessage({t:'suka-alert',msg},location.origin);else{playAlarm();alertToast(msg)}
+ try{if('Notification' in window&&Notification.permission==='granted')new Notification('สุขาสอนเทรด · เตือนราคา XAUUSD',{body:msg,tag:'alert-'+it.id})}catch(e){}}
+function checkAlerts(px){
+ if(EMB&&PANE!==1){lastPx=px;return} // หลายจอ: ให้จอ 1 เป็นตัวเช็ก เสียงจะได้ไม่ซ้ำ
+ if(lastPx!=null&&px!==lastPx){let ch=false;for(const it of items){if(it.type!=='alert'||it.fired)continue;const lv=it.pts[0].p;
+  if((lastPx<lv&&px>=lv)||(lastPx>lv&&px<=lv)){it.fired=Date.now();ch=true;fireAlert(it,px)}}
+  if(ch){save();showSel()}}
+ lastPx=px}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.t==='suka-alert'){playAlarm();alertToast(e.data.msg)}});
+function askNotify(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
 // ---------- หลายจอ (2 / 4 จอ): แต่ละจอเป็นหน้าเดียวกันแบบฝัง ใช้เส้นชุดเดียวกัน ----------
 let layout=EMB?1:store.get('d_layout',1);
 const LAYIC={1:'<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>',2:'<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v16" stroke="currentColor" stroke-width="2"/>',4:'<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v16M3 12h18" stroke="currentColor" stroke-width="2"/>'};

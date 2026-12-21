@@ -2,7 +2,7 @@
 // เส้นที่ตีไว้ในหน้า "กราฟตีเส้น" — เก็บแยกตามบัญชีและสินทรัพย์ (ใช้ได้ทุกไทม์เฟรม)
 import { json, bad, readJSON, getChartSession } from "../../_lib.js";
 
-const TYPES = new Set(["hline", "trend", "ray", "rect", "fib", "up", "dn", "text", "path", "prange", "pline"]);
+const TYPES = new Set(["hline", "trend", "ray", "rect", "fib", "up", "dn", "text", "path", "prange", "pline", "alert"]);
 const SYM = /^[A-Z0-9]{3,20}$/;
 const MAX = 400;
 const num = (v) => (Number.isFinite(+v) ? +v : null);
@@ -15,6 +15,7 @@ function clean(it) {
   if (/^#[0-9a-fA-F]{6}$/.test(it.color || "")) out.color = it.color;
   if ([1, 2, 3].includes(it.w)) out.w = it.w;
   if (["d", "o"].includes(it.ls) || (it.ls === "s" && it.type === "pline")) out.ls = it.ls;
+  if (it.type === "alert" && num(it.fired) > 0) out.fired = Math.round(num(it.fired)); // เตือนแล้ว
   if (it.u === 1 || it.u === 2) out.u = it.u; // 1=แปลง USDT→USD แล้ว, 2=ปรับเทียบสปอตแล้ว
   if (it.name && it.type !== "text") out.name = String(it.name).slice(0, 40);
   if (["l", "c", "r"].includes(it.nh)) out.nh = it.nh;
