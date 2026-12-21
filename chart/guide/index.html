@@ -16,6 +16,7 @@ header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid v
 .logo{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:700;font-size:18px}
 .logo svg{width:26px;height:26px}.sp{flex:1}
 .back{color:var(--acc);text-decoration:none;font-weight:500;white-space:nowrap}
+@media(max-width:480px){.back .hl{display:none}}
 .toc{max-width:960px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
 .toc a{flex:none;font-size:13px;color:var(--mute);text-decoration:none;background:var(--soft);border-radius:99px;padding:4px 12px}
 main{max-width:960px;margin:0 auto;padding:18px 16px 60px}
@@ -38,7 +39,7 @@ ul,ol{padding-left:22px}li{margin:3px 0}
 </head>
 <body>
 <header>
- <div class="hd"><a class="logo" href="/chart/"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>คู่มือการใช้งาน</a><span class="sp"></span><a class="back" href="/chart/">← กลับห้องกราฟ</a></div>
+ <div class="hd"><a class="logo" href="/chart/"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#131722"/><path d="M6 18l4-5 4 3 6-8" stroke="#c9a227" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>คู่มือการใช้งาน</a><span class="sp"></span><a class="back" href="/" title="กลับหน้าหลักเว็บไซต์" aria-label="กลับหน้าหลักเว็บไซต์">🏠<span class="hl"> หน้าหลัก</span></a><a class="back" href="/chart/">← กลับห้องกราฟ</a></div>
  <nav class="toc" aria-label="สารบัญ"><a href="#who">ใครใช้อะไรได้</a><a href="#start">เข้าเว็บ</a><a href="#login">เข้าสู่ระบบ</a><a href="#chart">ห้องกราฟ</a><a href="#calc">เครื่องคำนวณ</a><a href="#news">ปฏิทินข่าว</a><a href="#journal">บันทึกเทรด</a><a href="#jacc">บัญชีเทรด</a><a href="#plan">กราฟวางแผนเทรด</a><a href="#faq">คำถามที่พบบ่อย</a></nav>
 </header>
 <main>
