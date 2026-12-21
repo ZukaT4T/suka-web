@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>การสมัครกองทุน FTMO และการบริหารพอร์ต | สุขาสอนเทรด</title>
+<meta name="description" content="คู่มือสมัครกองทุนเทรด FTMO แบบ 2 สเต็ป ทีละขั้นด้วยภาพจริง เงื่อนไขที่ต้องรู้ ทำไมเลือกบัญชี Swing และแผนบริหารพอร์ต (MM) + สูตรคำนวณ Lot ทองคำ โดยโค้ชสุขา">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="สุขาสอนเทรด">
+<meta property="og:title" content="การสมัครกองทุน FTMO และการบริหารพอร์ต">
+<meta property="og:description" content="สมัคร FTMO แบบ 2 สเต็ป ทีละขั้นด้วยภาพจริง + แผน MM สอบผ่านแบบไม่ลุ้น โดยโค้ชสุขา">
+<meta property="og:url" content="https://www.zuka-t4tacademy.com/ftmo/">
+<meta property="og:image" content="https://www.zuka-t4tacademy.com/ftmo/img/ftmo-01.jpg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1350">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+:root{
+  --cream:#f7f1e6; --ink:#0d1b3e; --ink-2:#3d4762; --line:#e6dcc6;
+  --gold:#d4a537; --gold-deep:#9c7418; --gold-glow:rgba(212,165,55,.4);
+  --green:#2e8b57; --red:#c0392b; --navy:#13306f;
+  --display:"Prompt","Noto Sans Thai",system-ui,sans-serif; --body:"Noto Sans Thai","Prompt",system-ui,sans-serif;
+  --gold-grad:linear-gradient(135deg,#fbe7a6 0%,#e9c35a 35%,#d4a537 55%,#b1841f 100%);
+  --navy-grad:linear-gradient(160deg,#2353c4 0%,#13306f 55%,#0b1d4a 100%);
+  --shadow-1:0 1px 2px rgba(14,14,16,.06),0 4px 10px rgba(14,14,16,.06);
+  --shadow-2:0 2px 4px rgba(13,27,62,.06),0 12px 28px rgba(13,27,62,.12),0 30px 60px -20px rgba(212,165,55,.3);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.7;font-weight:500;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.3;margin:0;font-weight:600;color:var(--navy);text-wrap:balance}
+h1{font-size:clamp(30px,5vw,48px);font-weight:700}
+h2{font-size:clamp(24px,3.4vw,32px)}
+h3{font-size:20px}
+p{margin:10px 0}
+a{color:var(--navy)}
+.eyebrow{font-family:var(--display);font-size:13px;letter-spacing:.14em;color:var(--gold-deep);font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:22px;height:3px;border-radius:2px;background:var(--gold-grad)}
+.gold-text{color:var(--gold-deep)}
+.muted{color:var(--ink-2)}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px;flex-wrap:wrap}
+.logo{display:inline-flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:20px;color:var(--navy);text-decoration:none}
+.coin{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold-grad);color:#2b1f06;font-size:17px;box-shadow:var(--shadow-1)}
+.back{font-family:var(--display);font-size:15px;text-decoration:none;color:var(--ink-2)}
+.back:hover{color:var(--navy)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--display);font-weight:600;font-size:17px;
+  text-decoration:none;padding:14px 26px;border-radius:999px;transition:transform .15s,box-shadow .15s;text-align:center}
+.btn-gold{background:var(--gold-grad);color:#2b1f06;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(0,0,0,.18),0 6px 14px var(--gold-glow),0 14px 30px -10px rgba(14,14,16,.3)}
+.btn-gold:hover{transform:translateY(-2px)}
+.btn-ghost{background:#fff;color:var(--navy);box-shadow:var(--shadow-1),inset 0 0 0 1.5px var(--navy)}
+.btn-ghost:hover{transform:translateY(-2px)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.hero{padding-block:28px 20px}
+.hero .lead{font-size:19px;color:var(--ink-2);max-width:720px}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.toc{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;justify-content:flex-start;padding:0}
+.toc a{font-family:var(--display);font-size:14px;text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 14px;color:var(--ink-2)}
+.toc a:hover{border-color:var(--gold);color:var(--navy)}
+section{padding-block:36px;scroll-margin-top:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--shadow-1)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.stat small{display:block;color:var(--ink-2);font-size:14px}
+.stat b{font-family:var(--display);font-size:26px;color:var(--navy)}
+.stat b.g{color:var(--green)} .stat b.r{color:var(--red)} .stat b.y{color:var(--gold-deep)}
+.slides{display:grid;gap:26px;margin-top:20px}
+.slides:not(.pair) figure{max-width:640px;margin-inline:auto;width:100%}
+figure{margin:0}
+figure img{width:100%;height:auto;display:block;border-radius:18px;box-shadow:var(--shadow-2);background:#0b1124}
+figcaption{margin-top:10px;font-size:16px;color:var(--ink-2)}
+figcaption b{color:var(--navy);font-family:var(--display)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+table{width:100%;border-collapse:collapse;font-size:16px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+th{font-family:var(--display);font-weight:600;color:var(--navy);background:#fbf7ee}
+.tw{overflow-x:auto}
+.ok{color:var(--green);font-weight:600}.no{color:var(--red);font-weight:600}
+.note{background:#fff6e0;border:1px solid #f1dca4;border-radius:14px;padding:12px 16px;font-size:16px;color:#6b4a06;margin-top:14px}
+.formula{font-family:var(--display);font-size:clamp(18px,2.6vw,24px);color:var(--navy);background:#fbf7ee;border:1px dashed var(--gold);border-radius:16px;padding:16px;text-align:center;margin-top:12px}
+ul{padding-left:22px}li{margin:4px 0}
+.final{background:var(--navy-grad);color:#fff;border-radius:26px;padding:36px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;border:1px solid rgba(212,165,55,.5);box-shadow:var(--shadow-2)}
+.final h2{color:#fff}
+.final p{color:#dbe3f5}
+footer{padding-block:28px 40px;font-size:14px;color:var(--ink-2);border-top:1px solid var(--line);margin-top:30px}
+footer p{margin:6px 0}
+.sticky{position:fixed;left:0;right:0;bottom:0;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:rgba(247,241,230,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:none;z-index:9}
+.sticky .btn{width:100%;padding:12px}
+@media (max-width:720px){
+  body{font-size:17px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .pair{grid-template-columns:1fr}
+  .final{grid-template-columns:1fr;padding:26px}
+  .card{padding:18px}
+  .sticky{display:block}
+  footer{padding-bottom:96px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <a class="logo" href="/"><span class="coin">ส</span>สุขาสอนเทรด</a>
+  <a class="back" href="/">← กลับหน้าหลัก</a>
+</nav>
+
+<header class="hero">
+  <div class="eyebrow">คู่มือสมัครกองทุนเทรด (Prop Firm)</div>
+  <h1 style="margin-top:10px">การสมัครกองทุน <span class="gold-text">FTMO</span> และการบริหารพอร์ต</h1>
+  <p class="lead">สมัคร FTMO แบบ 2 สเต็ป ทีละขั้นด้วยภาพจริง เงื่อนไขที่ต้องรู้ ทำไมสุขาแนะนำบัญชี Swing และแผนบริหารพอร์ต (MM) ที่ช่วยให้สอบผ่านแบบไม่ต้องลุ้น</p>
+  <div class="cta-row">
+    <a class="btn btn-gold" href="https://join.ftmo.com/kArRURUwGIXgMyJgmtWk" target="_blank" rel="noopener sponsored">สมัครพอร์ตกองทุน FTMO →</a>
+    <a class="btn btn-ghost" href="#steps">ดูขั้นตอนสมัคร</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><small>เป้ากำไร เฟส 1 → 2</small><b class="g">10% → 5%</b></div>
+    <div class="stat"><small>ขาดทุนรายวันสูงสุด</small><b class="r">5%</b></div>
+    <div class="stat"><small>ขาดทุนรวมสูงสุด</small><b class="r">10%</b></div>
+    <div class="stat"><small>ส่วนแบ่งกำไร</small><b class="y">สูงสุด 90%</b></div>
+  </div>
+  <nav class="toc" aria-label="สารบัญ">
+    <a href="#path">เส้นทาง 2 สเต็ป</a>
+    <a href="#steps">ขั้นตอนสมัคร</a>
+    <a href="#swing">ทำไมเลือก Swing</a>
+    <a href="#rules">เงื่อนไขที่ต้องรู้</a>
+    <a href="#mm">แผนบริหารพอร์ต</a>
+    <a href="#lot">สูตรคำนวณ Lot</a>
+  </nav>
+</header>
+
+<section id="path">
+  <div class="eyebrow">ภาพรวม</div>
+  <h2 style="margin-top:8px">เส้นทาง 2 สเต็ป 3 ด่าน</h2>
+  <div class="pair slides">
+    <figure><img src="img/ftmo-01.jpg" width="1080" height="1350" alt="สมัคร FTMO แบบ 2 สเต็ป: เป้ากำไร 10% แล้ว 5%, ขาดทุนรายวันสูงสุด 5%, ขาดทุนรวมสูงสุด 10%, ส่วนแบ่งกำไรสูงสุด 90%"></figure>
+    <figure><img src="img/ftmo-02.jpg" width="1080" height="1350" loading="lazy" alt="เฟส 1 FTMO Challenge ทำกำไร 10% เทรดอย่างน้อย 4 วัน, เฟส 2 Verification ทำกำไร 5%, ผ่านแล้วได้ FTMO Account รับส่วนแบ่งกำไรสูงสุด 90% และคืนค่าสมัคร 100%"></figure>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <ul>
+      <li><b>เฟส 1 · FTMO Challenge</b> ทำกำไรให้ถึง 10% เทรดอย่างน้อย 4 วัน ไม่จำกัดเวลา</li>
+      <li><b>เฟส 2 · Verification</b> ทำกำไรให้ถึง 5% กฎความเสี่ยงเหมือนเดิม แล้วยืนยันตัวตน (KYC) + เซ็นสัญญา</li>
+      <li><b>FTMO Account</b> ไม่มีเป้ากำไรแล้ว คุมความเสี่ยงอย่างเดียว รับส่วนแบ่งกำไรสูงสุด 90% และได้ค่าสมัครคืน 100% กับการถอนรางวัลครั้งแรก</li>
+    </ul>
+  </div>
+</section>
+
+<section id="steps">
+  <div class="eyebrow">ขั้นตอนสมัคร</div>
+  <h2 style="margin-top:8px">สมัครทีละขั้นด้วยภาพจริง</h2>
+  <p class="muted">สมัครผ่านลิงก์ของสุขาได้เลย หน้าเว็บจะพาไปที่ ftmo.com โดยตรง</p>
+  <div class="slides">
+    <figure><img src="img/ftmo-03.jpg" width="1080" height="1350" loading="lazy" alt="ขั้นตอนที่ 1 เข้าเว็บ ftmo.com เลือก 2-Step FTMO Challenge แล้วกดปุ่ม Start FTMO Challenge">
+      <figcaption><b>ขั้นตอนที่ 1</b> เข้าหน้า 2-Step FTMO Challenge แล้วกด “Start FTMO Challenge” · ระวังเว็บปลอม ใช้ลิงก์ที่ถูกต้องเท่านั้น</figcaption></figure>
+    <figure><img src="img/ftmo-04.jpg" width="1080" height="1350" loading="lazy" alt="ขั้นตอนที่ 2 เลือกสกุลเงิน USD และขนาดบัญชี ตารางค่าสมัครและเป้ากำไรแต่ละขนาดบัญชี">
+      <figcaption><b>ขั้นตอนที่ 2</b> กดเลือก <b>USD</b> (บัญชีเทรดเป็นดอลลาร์) แล้วเลือกขนาดบัญชี ทุกขนาดกฎเดียวกัน · ราคา ณ 21 ธ.ค. 69</figcaption></figure>
+    <figure><img src="img/ftmo-05.jpg" width="1080" height="1350" loading="lazy" alt="ขั้นตอนที่ 3 สร้างโปรไฟล์ด้วยอีเมลหรือ Google และขั้นตอนที่ 4 กรอกฟอร์มสั่งซื้อ เลือก 2-Step, USD, บัญชี Swing แล้วชำระเงิน">
+      <figcaption><b>ขั้นตอนที่ 3–4</b> สร้างโปรไฟล์ (ใช้ชื่อจริงตรงบัตรประชาชน) แล้วกรอกฟอร์มสั่งซื้อ: 2-Step → ขนาดบัญชี → USD → <b>Swing</b> → แพลตฟอร์ม เช่น MT5 → ชำระเงิน</figcaption></figure>
+    <figure><img src="img/ftmo-07.jpg" width="1080" height="1350" loading="lazy" alt="ขั้นตอนที่ 5 รับรหัสเข้าเทรด Credentials ในหน้า Client Area และขั้นตอนที่ 6 ผ่าน 2 เฟส ยืนยันตัวตน รับรางวัล">
+      <figcaption><b>ขั้นตอนที่ 5–6</b> กด “Credentials” ในหน้า Client Area เอา Login / Password / Server ไปล็อกอิน MT5 แล้วเริ่มเทรด · ผ่าน 2 เฟส → ยืนยันตัวตน → รับส่วนแบ่งกำไร</figcaption></figure>
+  </div>
+  <div class="cta-row" style="justify-content:center;margin-top:26px">
+    <a class="btn btn-gold" href="https://join.ftmo.com/kArRURUwGIXgMyJgmtWk" target="_blank" rel="noopener sponsored">เริ่มสมัคร FTMO ที่นี่ →</a>
+  </div>
+</section>
+
+<section id="swing">
+  <div class="eyebrow">สุขาแนะนำ</div>
+  <h2 style="margin-top:8px">ทำไมต้องเลือกบัญชี <span class="gold-text">Swing</span></h2>
+  <div class="slides">
+    <figure><img src="img/ftmo-06.jpg" width="1080" height="1350" loading="lazy" alt="เปรียบเทียบบัญชี Standard กับ Swing: Swing เทรดชนข่าวได้และถือข้ามเสาร์อาทิตย์ได้"></figure>
+  </div>
+  <div class="card tw" style="margin-top:20px">
+    <table>
+      <thead><tr><th></th><th>Standard (ปกติ)</th><th>Swing ⭐</th></tr></thead>
+      <tbody>
+        <tr><td>เทรดช่วงข่าวแรง</td><td class="no">ห้ามเปิด/ปิดไม้ ±2 นาทีรอบข่าว (รวม SL/TP ที่โดนชน)</td><td class="ok">เทรดชนข่าวได้</td></tr>
+        <tr><td>ถือข้ามเสาร์อาทิตย์</td><td class="no">ต้องปิดก่อนตลาดหยุด</td><td class="ok">ถือได้</td></tr>
+        <tr><td>ช่วงสอบ 2 เฟส</td><td class="ok">ได้</td><td class="ok">ได้</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="font-size:16px">ทองคำ XAUUSD โดนข่าว USD ทั้งหมด (NFP, CPI, FOMC) ข้อห้ามของ Standard จะมีผลตอนได้ FTMO Account แล้ว ถ้าพลาดอาจโดนปิดบัญชี</p>
+    <div class="note">⚠️ บัญชี Swing ที่ซื้อตั้งแต่ 17 ธ.ค. 69 ในบางประเทศ เป้าเฟส 2 = 6% และขาดทุนรายวัน 3% ให้เช็กในหน้าชำระเงินก่อนจ่ายค่ะ</div>
+  </div>
+</section>
+
+<section id="rules">
+  <div class="eyebrow">กติกา</div>
+  <h2 style="margin-top:8px">เงื่อนไข 2 สเต็ปที่ต้องรู้</h2>
+  <div class="slides">
+    <figure><img src="img/ftmo-08.jpg" width="1080" height="1350" loading="lazy" alt="เงื่อนไข FTMO 2 สเต็ป: เป้ากำไร 10% และ 5%, ขาดทุนรวม 10%, ขาดทุนรายวัน 5%, เทรดขั้นต่ำ 4 วัน, ไม่จำกัดเวลา"></figure>
+  </div>
+  <div class="card tw" style="margin-top:20px">
+    <table>
+      <tbody>
+        <tr><th>เป้ากำไร</th><td>เฟส 1 = 10% · เฟส 2 = 5% (ต้องปิดออเดอร์หมดก่อน)</td></tr>
+        <tr><th>ขาดทุนรายวัน 5%</th><td>คิดจาก Equity รวมออเดอร์ที่ยังเปิด · รีเซ็ต 06:00 น. เวลาไทย (ช่วงซัมเมอร์ยุโรป 05:00 น.)</td></tr>
+        <tr><th>ขาดทุนรวม 10%</th><td>เส้นตายคงที่ เช่น บัญชี $100K ห้ามต่ำกว่า $90,000</td></tr>
+        <tr><th>วันเทรดขั้นต่ำ</th><td>เปิดออเดอร์อย่างน้อย 4 วัน (นับวันที่เปิดไม้)</td></tr>
+        <tr><th>ระยะเวลา</th><td>ไม่จำกัด ค่อย ๆ ทำได้</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="mm">
+  <div class="eyebrow">การบริหารพอร์ต</div>
+  <h2 style="margin-top:8px">แผน MM สอบผ่านแบบไม่ลุ้น</h2>
+  <p class="muted">ตัวอย่างบัญชี $100,000 (เป็นแนวทางของสุขา ไม่ใช่กฎของ FTMO)</p>
+  <div class="slides">
+    <figure><img src="img/ftmo-09.jpg" width="1080" height="1350" loading="lazy" alt="แผน MM: เสี่ยงต่อไม้ 0.5 ถึง 1 เปอร์เซ็นต์, หยุดเทรดวันนั้นเมื่อเสีย 2 เปอร์เซ็นต์, ไม่เกิน 2 ถึง 3 ไม้ต่อวัน, Risk Reward 1 ต่อ 2 ขึ้นไป"></figure>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <ul>
+      <li><b>เสี่ยงต่อไม้ 0.5–1%</b> = $500–1,000</li>
+      <li><b>เสียถึง 2% ในวันนั้น หยุดเทรด</b> (กันชนก่อนถึงเส้น 5%)</li>
+      <li><b>ไม่เกิน 2–3 ไม้ต่อวัน</b> ไม่ไล่แก้มือ</li>
+      <li><b>Risk : Reward 1 : 2 ขึ้นไป</b> ได้ 2 เท่าของที่ยอมเสีย</li>
+    </ul>
+    <p>ถ้าเสี่ยง 1% และ RR 1:2 เฟส 1 ใช้ไม้ชนะสุทธิราว 5 ไม้ เฟส 2 ราว 3 ไม้ และแพ้ติดกันได้ถึง 10 ไม้ (เสี่ยง 0.5% = 20 ไม้) ก่อนชนเส้น 10%</p>
+    <p>✅ ใส่ Stop Loss ทุกไม้ · ❌ ห้ามถัวขาดทุน/เบิ้ลไม้ · ✅ กำไรเกิน 50% ของเป้าแล้ว ลดความเสี่ยงเหลือครึ่ง · ✅ เฟส 2 เป้าแค่ 5% ไม่ต้องรีบ</p>
+  </div>
+</section>
+
+<section id="lot">
+  <div class="eyebrow">เครื่องมือ</div>
+  <h2 style="margin-top:8px">สูตรคำนวณ Lot ทองคำ (XAUUSD)</h2>
+  <div class="slides">
+    <figure><img src="img/ftmo-10.jpg" width="1080" height="1350" loading="lazy" alt="สูตรคำนวณ Lot ทองคำ: Lot เท่ากับเงินที่ยอมเสีย หารด้วย ระยะ SL เป็นดอลลาร์ คูณ 100 พร้อมตารางลัด SL ห่าง 5 ดอลลาร์"></figure>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <div class="formula">Lot = เงินที่ยอมเสีย ÷ (ระยะ SL เป็น $ × 100)</div>
+    <p>ทอง 1 lot = 100 ออนซ์ ราคาขยับ $1 = กำไร/ขาดทุน $100 ต่อ 1 lot</p>
+    <p><b>ตัวอย่าง:</b> บัญชี $100,000 เสี่ยง 1% = $1,000 ตั้ง SL ห่าง $5 → Lot = 1,000 ÷ (5 × 100) = <b class="gold-text">2.00 lot</b></p>
+    <p class="muted" style="font-size:16px">อยากคำนวณเร็ว ๆ ใช้ <a href="/chart/">เครื่องคำนวณล็อตในห้องกราฟฟรี</a> ได้เลย · เช็ก Contract size ใน MT5 (คลิกขวาที่ XAUUSD → Specification) ก่อนเทรดจริง</p>
+  </div>
+</section>
+
+<section>
+  <div class="final">
+    <div>
+      <h2>พร้อมสมัครพอร์ตกองทุน FTMO แล้วใช่ไหมคะ</h2>
+      <p>สมัครผ่านลิงก์ของสุขา แล้วทำตามขั้นตอนด้านบน เลือก <b>USD</b> + บัญชี <b>Swing</b> มีคำถามทักไลน์ @zuka ได้เลยค่ะ</p>
+    </div>
+    <a class="btn btn-gold" href="https://join.ftmo.com/kArRURUwGIXgMyJgmtWk" target="_blank" rel="noopener sponsored">สมัคร FTMO →</a>
+  </div>
+</section>
+
+<footer>
+  <p><b>สุขาสอนเทรด</b> · โค้ชสุขา · <a href="/">หน้าหลัก</a> · <a href="https://www.facebook.com/zukatrader/" target="_blank" rel="noopener">Facebook</a> · <a href="https://lin.ee/qyLgapx" target="_blank" rel="noopener">LINE @zuka</a></p>
+  <p>ข้อมูลและภาพหน้าจอจาก ftmo.com อัปเดต 21 ธ.ค. 2569 เงื่อนไขและราคาอาจเปลี่ยน ให้ยึดตามหน้าเว็บ FTMO ก่อนชำระเงิน ลิงก์สมัครในหน้านี้เป็นลิงก์พาร์ทเนอร์ของสุขาสอนเทรด</p>
+  <p>การเทรดมีความเสี่ยง เนื้อหานี้เป็นความรู้ทั่วไป ไม่ใช่คำแนะนำทางการเงินเฉพาะบุคคล</p>
+</footer>
+</div>
+
+<div class="sticky"><a class="btn btn-gold" href="https://join.ftmo.com/kArRURUwGIXgMyJgmtWk" target="_blank" rel="noopener sponsored">สมัครพอร์ตกองทุน FTMO →</a></div>
+</body>
+</html>
