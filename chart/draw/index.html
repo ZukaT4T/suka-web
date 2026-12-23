@@ -616,21 +616,28 @@ function hitHandle(it,x,y){
  if(it.type==='rect'&&A&&B){if(Math.hypot(x-A.x,y-B.y)<R)return 2;if(Math.hypot(x-B.x,y-A.y)<R)return 3}
  return -1;
 }
+// เลือกชิ้นที่นิ้ว/เมาส์จิ้มโดน: เส้นที่ใกล้ที่สุดมาก่อน (ขอบกล่องนับเป็นเส้น) ถ้าไม่โดนเส้นไหนเลยค่อยเลือกพื้นที่ที่เล็กที่สุด
+// กล่องโซนจึงไม่บังเส้น ข้อความ หรือกล่องเล็กที่อยู่ข้างใน
 function hitItem(x,y){
- const {w}=paneSize();
+ let line=null,lineD=Infinity,area=null,areaS=Infinity;
+ const onLine=(it,d)=>{if(d<lineD){line=it;lineD=d}};
+ const onArea=(it,x1,y1,x2,y2)=>{if(x<x1||x>x2||y<y1||y>y2)return false;const s=(x2-x1)*(y2-y1);if(s<areaS){area=it;areaS=s}return true};
  for(let i=items.length-1;i>=0;i--){const it=items[i],A=posOf(it,0),B=it.pts[1]?toXY(it.pts[1]):null;if(!A)continue;
-  if((it.type==='hline'||it.type==='alert')&&Math.abs(y-A.y)<7)return it;
-  if((it.type==='trend')&&B&&dSeg(x,y,A,B)<7)return it;
-  if(it.type==='pline'&&B&&(dSeg(x,y,A,B)<7||(it._lb&&x>=it._lb.x&&x<=it._lb.x+it._lb.w&&y>=it._lb.y&&y<=it._lb.y+it._lb.h)))return it;
-  if(it.type==='path'){const P=it.pts.map(toXY);for(let k=1;k<P.length;k++)if(P[k-1]&&P[k]&&dSeg(x,y,P[k-1],P[k])<7)return it}
-  if(it.type==='prange'&&B&&x>=Math.min(A.x,B.x)-5&&x<=Math.max(A.x,B.x,Math.min(A.x,B.x)+30)+5&&y>=Math.min(A.y,B.y)-5&&y<=Math.max(A.y,B.y)+5)return it;
-  if(it.type==='ray'&&x>=A.x-7&&Math.abs(y-A.y)<7)return it;
-  if(it.type==='rect'&&B&&x>=Math.min(A.x,B.x)-5&&x<=Math.max(A.x,B.x)+5&&y>=Math.min(A.y,B.y)-5&&y<=Math.max(A.y,B.y)+5)return it;
-  if(it.type==='fib'&&B&&x>=Math.min(A.x,B.x)-5&&x<=Math.max(A.x,B.x,Math.min(A.x,B.x)+40)+5&&y>=Math.min(A.y,B.y)-6&&y<=Math.max(A.y,B.y)+6)return it;
-  if((it.type==='up'||it.type==='dn')&&Math.abs(x-A.x)<12&&(it.type==='up'?(y>=A.y&&y<=A.y+30):(y<=A.y&&y>=A.y-30)))return it;
-  if(it.type==='text'){const fs=txtFs(it);ctxF.font=(fs>=19?'600 ':'500 ')+fs+'px "IBM Plex Sans Thai",sans-serif';const tw=ctxF.measureText(it.text||'').width;if(x>=A.x-4&&x<=A.x+tw+4&&y>=A.y-fs-4&&y<=A.y+6)return it}
+  const near=d=>{if(d<7)onLine(it,d)};
+  if(it.type==='hline'||it.type==='alert')near(Math.abs(y-A.y));
+  else if(it.type==='ray'){if(x>=A.x-7)near(Math.abs(y-A.y))}
+  else if(it.type==='trend'){if(B)near(dSeg(x,y,A,B))}
+  else if(it.type==='pline'){if(B){near(dSeg(x,y,A,B));const l=it._lb;if(l&&x>=l.x&&x<=l.x+l.w&&y>=l.y&&y<=l.y+l.h)onLine(it,3)}}
+  else if(it.type==='path'){const P=it.pts.map(toXY);for(let k=1;k<P.length;k++)if(P[k-1]&&P[k])near(dSeg(x,y,P[k-1],P[k]))}
+  else if(it.type==='up'||it.type==='dn'){if(Math.abs(x-A.x)<12&&(it.type==='up'?(y>=A.y&&y<=A.y+30):(y<=A.y&&y>=A.y-30)))onLine(it,3)}
+  else if(it.type==='text'){const fs=txtFs(it);ctxF.font=(fs>=19?'600 ':'500 ')+fs+'px "IBM Plex Sans Thai",sans-serif';const tw=ctxF.measureText(it.text||'').width;
+   if(onArea(it,A.x-4,A.y-fs-4,A.x+tw+4,A.y+6)&&it.z!=='b')onLine(it,3)}
+  else if(B){const x1=Math.min(A.x,B.x),x2=Math.max(A.x,B.x),y1=Math.min(A.y,B.y),y2=Math.max(A.y,B.y);
+   if(it.type==='rect'){if(onArea(it,x1-5,y1-5,x2+5,y2+5)){const d=Math.min(Math.abs(x-x1),Math.abs(x-x2),Math.abs(y-y1),Math.abs(y-y2));if(d<=5)onLine(it,d+1.5)}} // เส้นที่ทับขอบกล่องพอดีได้ก่อน เพราะกล่องยังจิ้มที่พื้นได้
+   else if(it.type==='prange')onArea(it,x1-5,y1-5,Math.max(x2,x1+30)+5,y2+5);
+   else if(it.type==='fib')onArea(it,x1-5,y1-6,Math.max(x2,x1+40)+5,y2+6)}
  }
- return null;
+ return line||area;
 }
 
 // pointer handling (capture on the chart container so the chart doesn't pan while drawing/dragging)
