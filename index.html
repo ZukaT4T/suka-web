@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset=utf-8><title>clip relay</title><p id=s>loading</p><script>
+const ok=['https://www.facebook.com','https://business.facebook.com','https://www.instagram.com','https://studio.youtube.com','https://www.tiktok.com'];
+(async()=>{const o=new URLSearchParams(location.search).get('o');if(!ok.includes(o)||!opener){s.textContent='no opener';return}
+const g=async(u,t)=>new Blob([await(await fetch(u)).arrayBuffer()],{type:t});
+opener.postMessage({kd:1,v:await g('v.mp4','video/mp4'),c:await g('c.jpg','image/jpeg')},o);s.textContent='sent'})()</script>
