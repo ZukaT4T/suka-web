@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>relay</title><body style="font:20px sans-serif;padding:40px"><button id=c style="font-size:28px;padding:20px">COPY</button><pre id=o></pre><script>
+const f=new URLSearchParams(location.search).get('f')||'a45.jpg';const o=document.getElementById('o');
+(async()=>{const b=await(await fetch(f)).blob();o.textContent='loaded '+f+' '+b.size;
+if(window.opener){for(let i=0;i<5;i++){opener.postMessage({relay:1,name:'course2570_'+f,blob:b},'*');await new Promise(r=>setTimeout(r,400));}o.textContent+=' sent';}
+document.getElementById('c').onclick=async()=>{const p=createImageBitmap(b).then(m=>{const c=document.createElement('canvas');c.width=m.width;c.height=m.height;c.getContext('2d').drawImage(m,0,0);return new Promise(r=>c.toBlob(r,'image/png'))});
+await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);o.textContent+=' copied';};})();
+</script>
