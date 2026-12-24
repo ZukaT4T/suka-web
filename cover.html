@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset=utf-8><meta name=robots content=noindex><title>cover relay</title><p id=s>loading</p><script>
+(async()=>{const o='https://www.facebook.com';if(!opener){s.textContent='no opener';return}
+const b=new Blob([await(await fetch('xmas.jpg')).arrayBuffer()],{type:'image/jpeg'});
+opener.postMessage({xm:1,b},o);s.textContent='sent '+b.size})()</script>
