@@ -58,9 +58,21 @@ section{padding-block:64px}
 nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:16px;flex-wrap:wrap}
 .logo{font-family:var(--display);font-weight:600;font-size:21px;text-decoration:none;display:flex;align-items:center;gap:10px;color:var(--navy)}
 .coin{width:34px;height:34px;border-radius:50%;background:var(--gold-grad);box-shadow:inset 0 2px 3px rgba(255,255,255,.7),inset 0 -3px 4px rgba(0,0,0,.25),0 4px 10px var(--gold-glow);display:grid;place-items:center;font-size:15px;color:#3b2c0a;font-weight:700}
-.navlinks{display:flex;gap:22px;font-size:15px;flex-wrap:wrap}
+.navlinks{display:flex;gap:22px 18px;font-size:15px;flex-wrap:wrap}
 .navlinks a{text-decoration:none;color:var(--ink-2);font-family:var(--display);font-weight:400;padding:6px 0;border-bottom:2px solid transparent}
 .navlinks a:hover{color:var(--navy);border-color:var(--gold)}
+.brokermenu{position:relative}
+.brokermenu button{font:inherit;font-family:var(--display);color:var(--ink-2);background:none;border:0;border-bottom:2px solid transparent;padding:6px 0;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.brokermenu button:hover,.brokermenu.open button{color:var(--navy);border-color:var(--gold)}
+.brokermenu button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.brokermenu svg{transition:transform .15s}.brokermenu.open svg{transform:rotate(180deg)}
+.brokerlist{position:absolute;top:calc(100% + 8px);left:0;z-index:30;width:250px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 18px 40px -8px rgba(13,27,62,.35);visibility:hidden;opacity:0;transition:opacity .15s}
+.brokerlist::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.brokermenu.open .brokerlist{visibility:visible;opacity:1}
+.navlinks .brokerlist a{display:block;padding:9px 14px;border:0;border-radius:12px;line-height:1.35}
+.navlinks .brokerlist a:hover,.navlinks .brokerlist a:focus-visible{background:var(--blue-light)}
+.brokerlist b{display:block;font-weight:600;font-size:17px;color:var(--navy)}
+.brokerlist small{font-size:13px;color:var(--ink-2)}
 .navlinks a.cta{background:var(--navy-grad);color:#fff;padding:8px 16px;border-radius:999px;border:0;box-shadow:0 6px 14px rgba(19,48,111,.3)}
 .navlinks a.cta:hover{color:#fff}
 .navlinks a.chartlink{position:relative;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(160deg,#3cb878 0%,#2e8b57 55%,#1f6b42 100%);color:#fff;padding:9px 18px;border-radius:999px;border:0;font-weight:500;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(46,139,87,.4);animation:chartpulse 2.4s ease-out infinite}
@@ -493,11 +505,39 @@ body.xmas .xmas-lights i:nth-child(4n+3){color:#2ecc71;animation-delay:.7s}body.
     <a href="#private">คอร์สไพรเวท</a>
     <a href="#pay">วิธีชำระเงิน</a>
     <a href="#faq">คำถามที่พบบ่อย</a>
-    <a href="#ftmo">FTMO · โบรกเกอร์</a>
+    <div class="brokermenu" id="brokerMenu">
+      <button type="button" id="brokerBtn" aria-expanded="false" aria-controls="brokerList">FTMO · โบรกเกอร์<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
+      <div class="brokerlist" id="brokerList">
+        <a href="ftmo/"><b>FTMO</b><small>สมัครกองทุน 2 สเต็ป</small></a>
+        <a href="exness/"><b>Exness</b><small>สมัคร + ย้ายพาร์ทเนอร์</small></a>
+        <a href="hfm/"><b>HFM</b><small>สมัคร + ย้ายพาร์ทเนอร์</small></a>
+        <a href="vantage/"><b>Vantage</b><small>สมัคร + ย้ายพาร์ทเนอร์</small></a>
+      </div>
+    </div>
     <a class="chartlink" href="chart/"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l4.5-5 3.5 3 6-7"/><path d="M13 6h4v4"/></svg>ห้องกราฟฟรี<span class="newtag">ใหม่</span></a>
     <a class="cta" href="learn/">เข้าห้องเรียน</a>
   </div>
 </nav>
+
+<script>
+(function(){
+  var m=document.getElementById('brokerMenu'),b=document.getElementById('brokerBtn'),l=document.getElementById('brokerList'),byHover=false;
+  function set(o){
+    if(o){ /* กันเมนูล้นขอบจอมือถือ */
+      l.style.left='0px';
+      var r=l.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-12);
+      if(over>0)l.style.left=-Math.min(over,r.left-12)+'px';
+    }
+    m.classList.toggle('open',o);b.setAttribute('aria-expanded',o);
+  }
+  b.addEventListener('click',function(){var o=byHover||!m.classList.contains('open');byHover=false;set(o)});
+  m.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'&&!m.classList.contains('open')){byHover=true;set(true)}});
+  m.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse'){byHover=false;set(false)}});
+  document.addEventListener('click',function(e){if(!m.contains(e.target))set(false)});
+  m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget))set(false)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.classList.contains('open')){set(false);b.focus()}});
+})();
+</script>
 
 <section class="hero">
   <div>
