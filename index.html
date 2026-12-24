@@ -83,6 +83,14 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:16px;paddi
 .chartbar b{color:var(--gold-light);font-weight:500}
 .chartbar .go{background:var(--gold-grad);color:#2b1f06;padding:5px 14px;border-radius:999px;font-weight:500;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.navlinks a.chartlink{animation:none}}
+.brokerlogos{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:4px 0 8px}
+.brokerlogos a{display:grid;place-items:center;height:76px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow-1);transition:transform .15s,box-shadow .15s}
+.brokerlogos a.dark{background:#000;border-color:#000}
+.brokerlogos a:hover{transform:translateY(-2px);box-shadow:var(--shadow-2)}
+.brokerlogos a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.brokerlogos img{display:block;width:auto;max-width:78%;height:var(--h);object-fit:contain}
+@media (max-width:640px){.brokerlogos{grid-template-columns:1fr 1fr;gap:10px}.brokerlogos a{height:62px;border-radius:16px}}
+@media (prefers-reduced-motion:reduce){.brokerlogos a{transition:none}.brokerlogos a:hover{transform:none}}
 
 /* buttons (3D) */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--display);font-weight:500;font-size:16px;
@@ -538,6 +546,13 @@ body.xmas .xmas-lights i:nth-child(4n+3){color:#2ecc71;animation-delay:.7s}body.
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.classList.contains('open')){set(false);b.focus()}});
 })();
 </script>
+
+<div class="brokerlogos" role="group" aria-label="โบรกเกอร์และกองทุน กดที่โลโก้เพื่อดูวิธีสมัคร">
+  <a class="dark" href="ftmo/"><img src="assets/brokers/ftmo.png" width="581" height="150" style="--h:36px" alt="FTMO วิธีสมัคร"></a>
+  <a href="exness/"><img src="assets/brokers/exness.png" width="560" height="94" style="--h:26px" alt="Exness วิธีสมัคร"></a>
+  <a class="dark hfm" href="hfm/"><img src="assets/brokers/hfm.png" width="307" height="150" style="--h:46px" alt="HFM วิธีสมัคร"></a>
+  <a href="vantage/"><img src="assets/brokers/vantage.png" width="650" height="150" style="--h:36px" alt="Vantage วิธีสมัคร"></a>
+</div>
 
 <section class="hero">
   <div>
