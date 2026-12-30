@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset=utf-8><title>clip copy</title><button id=b style="font-size:40px;padding:60px;margin:60px" disabled>copy</button><p id=s>loading</p><script>
+const g=async u=>{const b=await(await fetch(u)).blob();return new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)})};
+(async()=>{const t='KD1|'+await g('v.mp4')+'|'+await g('c.jpg');s.textContent='ready '+t.length;b.disabled=false;
+b.onclick=async()=>{try{await navigator.clipboard.writeText(t);s.textContent='copied '+t.length}catch(e){s.textContent='err '+e}}})()</script>
