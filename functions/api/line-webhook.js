@@ -244,7 +244,7 @@ export async function verifySlip(env, { replyToken, userId, b64, retry = false, 
       const key = "slippend:" + Date.now() + ":" + userId;
       await env.SUKA_KV.put(key, JSON.stringify({ at: Date.now(), userId, name, b64, tries: 0 }), { expirationTtl: 3 * 3600 });
       await logSlip(env, { at: Date.now(), userId, name, result: "pending_retry", detail: why });
-      return reply(ev.replyToken, env, "ได้รับสลิปเรียบร้อยค่ะ 🙏\nธนาคารยังยืนยันรายการโอนไม่เสร็จ (ปกติใช้เวลาไม่กี่นาที) ระบบจะตรวจซ้ำให้อัตโนมัติ แล้วส่งรหัส/ลิงก์เข้าเรียนให้ในแชตนี้เลยค่ะ ไม่ต้องส่งสลิปซ้ำนะคะ");
+      return reply(ev.replyToken, env, "ได้รับสลิปเรียบร้อยค่ะ 🙏\nธนาคารกรุงเทพจะใช้เวลายืนยันรายการโอนซักครู่ (ปกติใช้เวลาไม่กี่นาที) หลังจากระบบตรวจสอบเรียบร้อยแล้ว จะส่งรหัส/ลิงก์เข้าเรียนให้ในแชตนี้เลยค่ะ ไม่ต้องส่งสลิปซ้ำนะคะ");
     }
     if (SLIP_SERVICE_DOWN.includes(why) || r.status >= 500 || r.status === 401 || r.status === 403 || why === "slip_pending") {
       await logSlip(env, { at: Date.now(), userId, name, result: "needs_admin", detail: why }, {});
